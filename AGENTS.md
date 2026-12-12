@@ -78,7 +78,8 @@ lake env lean scripts/HeadlineStatements.lean
 **Toolchain.** Lean `v4.36.0`, Mathlib `fc4f59e` (tag `v4.36.0`), the pin
 VCVio uses (see `lean-toolchain`, `lakefile.lean`). VCVio itself is pinned to
 the `swva-technologies/VCVio` fork (upstream main plus the generated-key HVZK
-patch and the Σ-protocol combinators) until those changes merge upstream.
+patch, the Σ-protocol combinators, and Rijndael and the NIST known-answer-test
+generator used downstream) until those changes merge upstream.
 
 **Cloud agent sessions.** The Mathlib cache host and
 `reservoir.lean-lang.org` may be blocked by the session's network policy.

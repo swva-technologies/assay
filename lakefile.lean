@@ -31,7 +31,7 @@ require mathlib from git "https://github.com/leanprover-community/mathlib4" @ "f
 -- which the multi-key signatures need, and the Σ-protocol products, parallel
 -- repetition and special HVZK moved there from this repository. Return to
 -- Verified-zkEVM/VCV-io once those changes are merged upstream.
-require VCVio from git "https://github.com/swva-technologies/VCVio" @ "3d9177a03498b78c43e3b70ff810293c4f52830d"
+require VCVio from git "https://github.com/swva-technologies/VCVio" @ "c9d2d3aa1db98b3173b7fbb1459a9edc1be3fc89"
 
 -- The explicit `andSubmodules` glob bounds the default target to the root
 -- module `TorsorLib` and every `TorsorLib.*` submodule, so stray files outside
