@@ -33,10 +33,7 @@ Torsor is a Lean 4 / Mathlib development with two goals. Its Lean library is
 **Structure.** This repository is the core library: the group-action
 interface and assumptions, the generic Σ-protocol and Fiat–Shamir results,
 and the isomorphism reductions. Applications go in downstream repositories
-that depend on it. The LESS instance (monomial code equivalence, the RREF
-canonical form, verified Gauss–Jordan elimination) is in
-[`torsor-less`](https://github.com/swva-technologies/torsor-less). Isogeny protocols (CSIDH key exchange, CSI-FiSh, threshold and ring
-signatures) will be built in a separate repository against a tagged release.
+that depend on it.
 
 The plan, with milestones, module structure and risks, is
 [`docs/planning/PLAN_2026-12_REDUCTIONS_AND_GA_SIGNATURES.md`](docs/planning/PLAN_2026-12_REDUCTIONS_AND_GA_SIGNATURES.md).
