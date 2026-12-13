@@ -22,9 +22,9 @@ removed because the cipher is broken; see `docs/CIPHER_RETROSPECTIVE.md`.
    a canonical-form quotient variant, the Fiat–Shamir signature with an
    EUF-CMA bound in the random-oracle model, and a linear-code-equivalence
    instance in the style of LESS.
-3. **The framework**: the known-answer-test harness, the shared CI gates and
-   the contract of a scheme repository (§ 4); a scheme-repository template
-   and a generic VOLE-in-the-head layer are next.
+3. **The framework**: the known-answer-test harness, the shared CI gates, the
+   contract of a scheme repository and its template (§ 4); a generic
+   VOLE-in-the-head layer is next.
 4. **Case study (later).** Class-revealing encryption from the diagonal
    action of a commutative group action, under a weak-PRF assumption.
 
@@ -299,6 +299,21 @@ A scheme joins the framework when its repository has:
 10. **The shared gates** in CI, through `assay-gates.yml`.
 
 Items 1–5 and 10 make a checked reference; items 6–9 make it a verified one.
+
+### 4.6 The template
+
+`template/` is a scheme repository with placeholders, and
+`scripts/new_scheme_repo.sh NAME DEST` makes a repository from it: the Lean
+library and namespace `NAME`, the repository name `assay-<name>` and Lake
+package `assay<Name>`, Assay pinned at this checkout's commit (or `--rev`) in
+`lakefile.lean`, in a `lake-manifest.json` that matches it and in the CI
+workflow, and `lean-toolchain` and `scripts/setup_lean_env.sh` copied from
+Assay. The result builds and passes the gates as it is: a `ParamSet`
+structure with no parameter sets yet, a `scripts/KnownAnswerTests.lean` that
+maps each parameter set to an `Assay.Kat.SignatureScheme`, a
+`scripts/fetch_kat.sh` to pin to the reference's commit, an empty headline
+freeze, the guidance files, and `docs/PLAN.md` with the contract of § 4.5 as a
+checklist. `scripts/test_template.sh` checks all of this in CI.
 
 ## 5. Conventions
 
