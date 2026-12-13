@@ -10,18 +10,21 @@ module
 
 public import Assay.Reductions
 public import Assay.Signatures
+public import Assay.Kat
 
 /-!
 # Assay
 
 Root import file. Assay is a framework for machine-checking cryptographic reference
 specifications: executable models of schemes checked against their known-answer tests, with
-theorems on the same definitions. The library has two parts so far:
+theorems on the same definitions. The library has three parts so far:
 
 * `Assay.Reductions` — finite group actions, canonical forms, and the isomorphism reductions
   (graph isomorphism to code equivalence and to tensor isomorphism), without VCVio.
 * `Assay.Signatures` — group-action Σ-protocols and their Fiat–Shamir signatures on VCVio,
   with EUF-CMA bounds, and the GGM seed tree.
+* `Assay.Kat` — the known-answer-test harness: `.rsp` parsing, the NIST generator, the
+  scheme interface and the runner, without Mathlib.
 
 Schemes are modelled in separate `assay-<scheme>` repositories that pin this one.
 -/

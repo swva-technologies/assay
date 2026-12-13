@@ -532,3 +532,20 @@ example (d : ℕ) : Assay.SeedTree.PrefixFree (Assay.SeedTree.depthLeaves d) :=
   Assay.SeedTree.prefixFree_depthLeaves d
 
 end SeedTree
+
+section Kat
+
+-- Known-answer-test harness: decoding the hexadecimal encoding of bytes returns the bytes.
+example (b : ByteArray) : Assay.Kat.Hex.decode (Assay.Kat.Hex.encode b) = .ok b :=
+  Assay.Kat.Hex.decode_encode b
+
+-- Known-answer-test harness: draws from a stream that expands the seed are its consecutive
+-- slices.
+example (expand : ByteArray → ByteArray) (seed : ByteArray) (m n : Nat) :
+    let r := Assay.Kat.Harness.RandomBytes.ofExpansion expand
+    let (a, s) := r.draw (r.init seed) m
+    let (b, _) := r.draw s n
+    a = (expand seed).extract 0 m ∧ b = (expand seed).extract m (m + n) :=
+  Assay.Kat.Harness.RandomBytes.draw_ofExpansion expand seed m n
+
+end Kat

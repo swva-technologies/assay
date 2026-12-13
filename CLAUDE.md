@@ -32,9 +32,12 @@ The library has these parts:
 2. **Group-action signatures** (`Assay.Signatures`: `Assay.Sigma.*`,
    `Assay.Signature`, `Assay.MultiTarget`, `Assay.SeedTree`): LESS-style
    identification and Fiat–Shamir signatures on group actions, on VCVio.
-3. **The framework** (being added): the known-answer-test harness, the shared
-   CI gates, a scheme-repository template, and a generic VOLE-in-the-head
-   layer.
+3. **The framework**: the known-answer-test harness (`Assay.Kat`: `.rsp`
+   parsing, the NIST generator, the `SignatureScheme` interface and the
+   runner; it imports no Mathlib) and the shared CI gates (`gates/`, the
+   reusable workflow `.github/workflows/assay-gates.yml`), which this
+   repository's own CI runs too. A scheme-repository template and a generic
+   VOLE-in-the-head layer are next.
 
 **This repository is public.** Never put unpublished findings about a
 reference implementation (counterexamples, crashes, vulnerabilities) here;
@@ -84,8 +87,11 @@ lake exe cache get              # Mathlib build cache (blocked in some cloud ses
 lake build                      # the Assay library
 lake build Assay.Reductions     # reductions only, without VCVio
 lake build Assay.Hardness.PetrankRoth   # one module
-lake env lean scripts/AxiomAudit.lean
+lake build Assay.Kat             # the known-answer-test harness alone, without Mathlib
+gates/axiom_audit.sh Assay        # axiom audit
 lake env lean scripts/HeadlineStatements.lean
+scripts/check_layering.sh         # the import layering below
+lake exe kat_selftest             # harness self-test
 ```
 
 **Toolchain.** Lean `v4.36.0`, Mathlib `fc4f59e` (tag `v4.36.0`), the pin
@@ -105,7 +111,9 @@ Before committing any `.lean` file, build that module:
 `lake build <Module.Path>`. `lake build` alone only covers modules reachable
 from `Assay.lean`. `Assay.Signatures` and the modules below it import VCVio;
 the modules under `Assay/GroupAction/` and `Assay/Hardness/` must never import
-VCVio or a signature module.
+VCVio or a signature module, and the modules under `Assay/Kat/` import only
+Lean's core, VCVio's pure algorithms (`VCVio.Algorithms.*`) and each other
+(`scripts/check_layering.sh`).
 
 ## Source layout
 
@@ -143,11 +151,27 @@ Assay/
   Signature.lean                    One-key, multi-key and canonical-form signatures, EUF-CMA bounds
   MultiTarget.lean                  Random self-reduction: two-key problem ≤ multi-target problem
   SeedTree.lean                     GGM seed tree: rebuild from the published cover recovers the revealed leaves
+  Kat.lean                          Import file of the known-answer-test harness (no Mathlib)
+  Kat/Hex.lean                      Hexadecimal decoding and encoding, decode_encode
+  Kat/Rsp.lean                      `.rsp` records, the signature-test fields, rendering
+  Kat/Harness.lean                  NIST harness seeds and messages; randomness sources, draw_ofExpansion
+  Kat/Scheme.lean                   SignatureScheme: sizes, randomness, keygen, sign, verify, rejection cases
+  Kat/Runner.lean                   The runner: layout, keys, signatures, verification, rejection; env config
+gates/                              Shared CI gates (also used by scheme repositories)
+  check_no_sorry.sh                 Comment-aware no-sorry grep
+  check_no_axiom_decls.sh           No axiom declarations
+  check_manifest_drift.py           lakefile.lean pins agree with lake-manifest.json
+  audit_hypothesis_consumption.py   Hypothesis-consumption gate
+  axiom_audit.sh                    Axiom audit over every constant under the given roots
+  check_naming.sh                   Naming rule on declarations added since a base commit
 scripts/
   setup_lean_env.sh                 Lean environment setup
-  AxiomAudit.lean                   Axiom audit over every Assay.* constant
   HeadlineStatements.lean           Headline statement freeze
-  audit_hypothesis_consumption.py   Hypothesis-consumption gate
+  check_layering.sh                 Import layering of the reductions and the harness
+  KatSelfTest.lean                  Harness self-test (`lake exe kat_selftest`)
+.github/workflows/
+  assay-gates.yml                   The shared gates as a reusable workflow
+  lean4-build.yml                   This repository's CI: the gates, layering, self-test
 paper/
   signatures/                       Draft paper on the signature library (LaTeX, acmart)
 docs/
@@ -414,20 +438,24 @@ speed.
 
 ## Pre-merge checks
 
-CI (`.github/workflows/lean4-build.yml`) runs:
+CI (`.github/workflows/lean4-build.yml`) runs the shared gates
+(`.github/workflows/assay-gates.yml`, scripts under `gates/`) on `Assay`, then
+this repository's own checks:
 
-1. `lake build Assay`.
-2. Comment-aware no-`sorry` grep.
-3. No `axiom` declarations.
-4. Reductions isolation: modules under `Assay/GroupAction/` and
-   `Assay/Hardness/` import only Mathlib and each other (no VCVio).
-5. `lake-manifest.json` drift check.
-6. Hypothesis-consumption gate (`scripts/audit_hypothesis_consumption.py`).
-7. Axiom audit (`lake env lean scripts/AxiomAudit.lean`): every `Assay.*`
-   constant depends only on `propext`, `Classical.choice`,
-   `Quot.sound`.
-8. Headline statement freeze (`lake env lean scripts/HeadlineStatements.lean`).
-9. Naming rule on declarations added by the pull request.
+1. `lake build Assay`, with no warnings.
+2. Comment-aware no-`sorry` grep (`gates/check_no_sorry.sh`).
+3. No `axiom` declarations (`gates/check_no_axiom_decls.sh`).
+4. `lake-manifest.json` drift check (`gates/check_manifest_drift.py`).
+5. Hypothesis-consumption gate (`gates/audit_hypothesis_consumption.py`).
+6. Axiom audit (`gates/axiom_audit.sh Assay`): every `Assay.*` constant
+   depends only on `propext`, `Classical.choice`, `Quot.sound`.
+7. Headline statement freeze (`lake env lean scripts/HeadlineStatements.lean`).
+8. Naming rule on declarations added by the pull request
+   (`gates/check_naming.sh`).
+9. Import layering (`scripts/check_layering.sh`): the reductions import only
+   Mathlib and each other; the harness only Lean's core, VCVio's pure
+   algorithms and itself.
+10. Harness self-test (`lake exe kat_selftest`), built with no warnings.
 
 ## Reference documents
 

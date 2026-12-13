@@ -1,0 +1,149 @@
+#
+# Assay - machine-checked cryptographic reference specifications
+# Copyright (C) 2026  Adam Hall
+# This program comes with ABSOLUTELY NO WARRANTY.
+# This is free software, and you are welcome to redistribute it
+# under certain conditions. See: https://github.com/hatter6822/Orbcrypt/blob/main/LICENSE
+#
+# The shared gates of every repository built on Assay, as a reusable workflow.
+# A scheme repository calls it from its own workflow, pinned to the same Assay
+# commit as its lakefile:
+#
+#   jobs:
+#     gates:
+#       uses: swva-technologies/assay/.github/workflows/assay-gates.yml@<commit>
+#       with:
+#         roots: SDitH
+#         test-command: ./scripts/fetch_kat.sh && lake exe kat
+#
+# The gate scripts are read from the Assay checkout under `.lake/packages/assay`
+# (from `.` in Assay itself), so they are the ones of the pinned commit.
+
+name: Assay gates
+
+on:
+  workflow_call:
+    inputs:
+      roots:
+        description: Space-separated Lean library roots to build and audit, e.g. "SDitH".
+        required: true
+        type: string
+      source-dirs:
+        description: Space-separated source directories for the text gates; defaults to the roots.
+        required: false
+        type: string
+        default: ""
+      assay-path:
+        description: Where the Assay checkout is, relative to the repository root.
+        required: false
+        type: string
+        default: .lake/packages/assay
+      allow-file:
+        description: Allow file of the hypothesis-consumption gate, if any.
+        required: false
+        type: string
+        default: ""
+      mathlib-cache:
+        description: Fetch Mathlib's build cache before building.
+        required: false
+        type: boolean
+        default: true
+      test-command:
+        description: Command run last, such as the known-answer tests.
+        required: false
+        type: string
+        default: ""
+      timeout-minutes:
+        description: Job timeout.
+        required: false
+        type: number
+        default: 240
+
+permissions:
+  contents: read
+
+jobs:
+  gates:
+    runs-on: ubuntu-latest
+    timeout-minutes: ${{ inputs.timeout-minutes }}
+    env:
+      ROOTS: ${{ inputs.roots }}
+      SOURCE_DIRS: ${{ inputs.source-dirs != '' && inputs.source-dirs || inputs.roots }}
+      ASSAY: ${{ inputs.assay-path }}
+      ALLOW_FILE: ${{ inputs.allow-file }}
+    defaults:
+      run:
+        # `bash -eo pipefail`, so a failing command piped into `tee` fails its step.
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Install elan (SHA-256 verified)
+        run: |
+          ./scripts/setup_lean_env.sh --quiet
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      - name: Cache toolchain and packages
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.elan/toolchains
+            .lake
+          # Exact key only: a `.lake` restored from another pin leaves package
+          # checkouts that `lake` cannot move to the new revision.
+          key: lake-${{ hashFiles('lean-toolchain', 'lakefile.lean', 'lake-manifest.json') }}
+
+      - name: Fetch dependencies
+        run: |
+          lake env true
+          if [ "${{ inputs.mathlib-cache }}" = "true" ]; then lake exe cache get || true; fi
+
+      - name: Build
+        run: lake build $ROOTS 2>&1 | tee build.log
+
+      - name: No warnings
+        run: |
+          if grep -E '^warning:' build.log; then
+            echo "ERROR: the build has warnings"
+            exit 1
+          fi
+
+      - name: No sorry
+        run: "$ASSAY/gates/check_no_sorry.sh $SOURCE_DIRS"
+
+      - name: No axiom declarations
+        run: "$ASSAY/gates/check_no_axiom_decls.sh $SOURCE_DIRS"
+
+      - name: Manifest drift
+        run: python3 "$ASSAY/gates/check_manifest_drift.py"
+
+      - name: Hypothesis consumption
+        run: |
+          if [ -n "$ALLOW_FILE" ]; then
+            python3 "$ASSAY/gates/audit_hypothesis_consumption.py" --allow "$ALLOW_FILE" $SOURCE_DIRS
+          else
+            python3 "$ASSAY/gates/audit_hypothesis_consumption.py" $SOURCE_DIRS
+          fi
+
+      - name: Axiom audit
+        run: "$ASSAY/gates/axiom_audit.sh $ROOTS"
+
+      - name: Headline statement freeze
+        run: |
+          if [ -f scripts/HeadlineStatements.lean ]; then
+            lake env lean scripts/HeadlineStatements.lean
+          else
+            echo "no scripts/HeadlineStatements.lean"
+          fi
+
+      - name: Naming rule on added declarations
+        if: github.event_name == 'pull_request'
+        run: |
+          git fetch --no-tags --depth=1 origin "${{ github.base_ref }}"
+          "$ASSAY/gates/check_naming.sh" FETCH_HEAD
+
+      - name: Tests
+        if: inputs.test-command != ''
+        run: ${{ inputs.test-command }}

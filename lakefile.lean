@@ -14,7 +14,7 @@ package "assay" where
   leanOptions := #[
     ⟨`autoImplicit, false⟩,           -- Enforce explicit universe/variable declarations
     ⟨`linter.unusedVariables, true⟩,
-    ⟨`linter.docPrime, true⟩
+    ⟨`weak.linter.docPrime, true⟩    -- weak: the harness imports no Mathlib, where it is defined
   ]
 
 -- Pinned to Mathlib4 commit fc4f59e (tag v4.36.0, matches lake-manifest.json)
@@ -43,3 +43,10 @@ lean_lib Assay where
   globs := #[
     .andSubmodules `Assay
   ]
+
+-- Self-test of the known-answer-test harness: the NIST generator against the harness's
+-- first seed and message, `.rsp` parsing and rendering, and the runner on a toy scheme
+-- with deliberate faults.
+lean_exe kat_selftest where
+  root := `KatSelfTest
+  srcDir := "scripts"

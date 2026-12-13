@@ -34,9 +34,14 @@ The library `Assay` has these parts:
    [VCVio](https://github.com/Verified-zkEVM/VCV-io): Σ-protocol, multi-key
    and parallel repetition, Fiat–Shamir with an EUF-CMA bound in the
    random-oracle model, canonical-form compression, and the GGM seed tree.
-3. **The framework** (being added): the known-answer-test harness, shared CI
-   gates, a template for scheme repositories, and a generic
-   VOLE-in-the-head layer.
+3. **The framework**. The known-answer-test harness (`Assay.Kat`): parsing
+   of the NIST `.rsp` files, the harness's AES-256 counter-mode generator, a
+   `SignatureScheme` interface and a runner that replays key generation,
+   signing, verification and rejection cases (it imports no Mathlib). The
+   shared CI gates (`gates/` and the reusable workflow
+   `.github/workflows/assay-gates.yml`), which this repository runs on
+   itself. A template for scheme repositories and a generic
+   VOLE-in-the-head layer are next.
 
 | Scheme repository | Scheme | Known-answer tests |
 |-------------------|--------|--------------------|
@@ -53,7 +58,7 @@ module structure and risks, is
 
 Zero `sorry`, zero custom axioms. Every declaration depends only on
 `propext`, `Classical.choice` and `Quot.sound` (checked in CI by
-`scripts/AxiomAudit.lean`).
+`gates/axiom_audit.sh`).
 
 | Result | Lean | Status |
 |--------|------|--------|
@@ -76,6 +81,7 @@ Zero `sorry`, zero custom axioms. Every declaration depends only on
 | LESS instance: monomial code equivalence, the RREF canonical form, verified Gauss–Jordan elimination, one-key and multi-key LESS bounds | in [assay-less](https://github.com/swva-technologies/assay-less) | See that repository's status table |
 | Random self-reduction: the multi-target problem is at most twice as easy as the two-key problem (given `(x₀, g • x₀)`, find `g'` with `g' • x₀ = g • x₀`), so the multi-key bounds hold on the same problem as the one-key signature | `Assay.mkSelfReduction_bound`, `mkSignature_euf_cma_twoKey_bound`, `mkSignatureSparse_euf_cma_twoKey_bound` | Proved; security is under the assumption that the two-key problem is hard for the key distribution |
 | GGM seed tree compressing the revealed round seeds, over any prefix-free leaf set (complete or truncated trees): rebuilding from the published maximal-full-subtree cover recovers the seed of every revealed leaf and of no other leaf (generic; the concrete layout, SHAKE expansion and byte encoding are the downstream LESS instance) | `Assay.SeedTree.seedAt_eq_descend_of_cover`, `exists_inCover_prefix`, `mem_of_inCover_prefix` | Proved |
+| Known-answer-test harness: decoding a hexadecimal encoding returns the bytes; draws from a seed-expansion randomness source are consecutive slices of the expansion | `Assay.Kat.Hex.decode_encode`, `Assay.Kat.Harness.RandomBytes.draw_ofExpansion` | Proved |
 
 "Proved" means no hypotheses beyond the theorem's arguments. "Statement
 only" means a `Prop` with no inhabitant yet; it is never cited as a result.
@@ -92,8 +98,10 @@ lake exe cache get                     # Mathlib build cache
 lake build                             # whole library
 lake build Assay.Reductions            # the reductions, without VCVio
 lake build Assay.Hardness.PetrankRoth  # one module
-lake env lean scripts/AxiomAudit.lean      # axiom audit
+lake build Assay.Kat                   # the harness alone, without Mathlib
+gates/axiom_audit.sh Assay             # axiom audit
 lake env lean scripts/HeadlineStatements.lean  # statement freeze
+lake exe kat_selftest                  # harness self-test
 ```
 
 Toolchain: Lean `v4.36.0`, Mathlib `fc4f59e` (tag `v4.36.0`), the pin
@@ -107,6 +115,8 @@ Assay/Hardness/            codeword-set equivalence, GL³ tensor action,
                            Petrank–Roth and Grochow–Qiao encoders and proofs
 Assay/Sigma/, Assay/Signature.lean, Assay/MultiTarget.lean, Assay/SeedTree.lean
                            group-action Σ-protocols and Fiat–Shamir signatures (VCVio)
+Assay/Kat/                 known-answer-test harness: .rsp files, NIST generator, runner
+gates/                     shared CI gates; .github/workflows/assay-gates.yml runs them
 paper/signatures/          draft paper on the signature library
 scripts/                   environment setup, axiom audit, statement freeze,
                            hypothesis-consumption gate

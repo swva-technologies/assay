@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+#
+# Assay - machine-checked cryptographic reference specifications
+# Copyright (C) 2026  Adam Hall
+# This program comes with ABSOLUTELY NO WARRANTY.
+# This is free software, and you are welcome to redistribute it
+# under certain conditions. See: https://github.com/hatter6822/Orbcrypt/blob/main/LICENSE
+#
+# The layering of the library, checked on direct imports (which makes it
+# transitive, since each part may import only itself and the layers listed):
+#
+# * the reductions (Assay/GroupAction/, Assay/Hardness/, Assay/Reductions.lean)
+#   import only Mathlib and each other, so they build without VCVio;
+# * the known-answer-test harness (Assay/Kat/, Assay/Kat.lean) imports only
+#   Lean's core, VCVio's pure algorithms and itself, so a scheme's test
+#   executable does not link Mathlib.
+#
+# Usage (from the repository root): scripts/check_layering.sh
+set -euo pipefail
+
+fail=0
+check() {
+  local what="$1" allowed="$2"
+  shift 2
+  local bad
+  bad="$(grep -rnE '^(public )?(meta )?import ' "$@" | grep -vE "import ($allowed)" || true)"
+  if [ -n "$bad" ]; then
+    echo "ERROR: $what import something outside their layer:"
+    printf '%s\n' "$bad"
+    fail=1
+  else
+    echo "OK: $what"
+  fi
+}
+
+check "the reductions" 'Mathlib(\.|$)|Assay\.(GroupAction|Hardness)\.' \
+  Assay/GroupAction Assay/Hardness Assay/Reductions.lean
+check "the known-answer-test harness" '(Init|Std)(\.|$)|VCVio\.Algorithms\.|Assay\.Kat\.' \
+  Assay/Kat Assay/Kat.lean
+exit "$fail"

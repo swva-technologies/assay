@@ -14,6 +14,9 @@ same diff.
   names the hypothesis.
 - **Statement only**: a `def … : Prop` with no inhabitant. Never cited as a
   result.
+- **Tested**: executable code checked by `lake exe kat_selftest` or by a
+  scheme repository's known-answer tests; not a theorem.
+- **Interface**: a structure that scheme repositories fill in.
 
 ## Reductions
 
@@ -94,3 +97,16 @@ hard for the key distribution.
 | `Assay.SeedTree.descend_append`, `seedAt_eq_descend_of_cover`, `exists_inCover_prefix`, `mem_of_inCover_prefix`, `prefixFree_depthLeaves` (GGM seed tree over any prefix-free leaf set, complete or truncated: rebuilding from the published maximal-full-subtree cover recovers the seed of every revealed leaf and of no other leaf) | `SeedTree.lean` | Proved |
 
 No declaration listed here is Statement only.
+
+## Known-answer-test harness
+
+Module paths are relative to `Assay/Kat/`. The harness imports no Mathlib.
+
+| Declaration | Module | Status |
+|-------------|--------|--------|
+| `Assay.Kat.Hex.decode`, `encode`, `ofHex`, `toHex`, `nibble_digits`, `decodeAux_flatMap_digits`, `decode_encode` (decoding an encoding returns the bytes) | `Hex.lean` | Proved |
+| `Assay.Kat.Rsp.parse`, `Record`, `SignTest`, `SignTest.ofRecord`, `readSignTests`, `render` | `Rsp.lean` | Tested: a rendered file reads back in `lake exe kat_selftest` |
+| `Assay.Kat.Harness.draws` (seeds and messages of `PQCgenKAT_sign`), `messageLength`, `nist` | `Harness.lean` | Tested: the seed and message of test 0 of the NIST files in `lake exe kat_selftest` |
+| `Assay.Kat.Harness.RandomBytes`, `RandomBytes.ofExpansion`, `RandomBytes.draw_ofExpansion` (draws are consecutive slices of the expansion) | `Harness.lean` | Proved |
+| `Assay.Kat.SignatureScheme`, `SignatureLength`, `RejectionCase`, `SignatureScheme.genericRejectionCases` | `Scheme.lean` | Interface |
+| `Assay.Kat.Runner.Config`, `Config.fromEnv`, `checkScheme`, `run` | `Runner.lean` | Tested: a toy scheme passes, and each of the injected faults (wrong key, wrong signature, accept-all verifier, wrong declared size, tampered seed) is reported, in `lake exe kat_selftest` |
