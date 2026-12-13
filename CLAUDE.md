@@ -36,8 +36,9 @@ The library has these parts:
    parsing, the NIST generator, the `SignatureScheme` interface and the
    runner; it imports no Mathlib) and the shared CI gates (`gates/`, the
    reusable workflow `.github/workflows/assay-gates.yml`), which this
-   repository's own CI runs too. A scheme-repository template and a generic
-   VOLE-in-the-head layer are next.
+   repository's own CI runs too, and the scheme-repository template
+   (`template/`, instantiated by `scripts/new_scheme_repo.sh`). A generic
+   VOLE-in-the-head layer is next.
 
 **This repository is public.** Never put unpublished findings about a
 reference implementation (counterexamples, crashes, vulnerabilities) here;
@@ -92,6 +93,7 @@ gates/axiom_audit.sh Assay        # axiom audit
 lake env lean scripts/HeadlineStatements.lean
 scripts/check_layering.sh         # the import layering below
 lake exe kat_selftest             # harness self-test
+scripts/new_scheme_repo.sh FAEST ../assay-faest   # a new scheme repository from template/
 ```
 
 **Toolchain.** Lean `v4.36.0`, Mathlib `fc4f59e` (tag `v4.36.0`), the pin
@@ -169,6 +171,9 @@ scripts/
   HeadlineStatements.lean           Headline statement freeze
   check_layering.sh                 Import layering of the reductions and the harness
   KatSelfTest.lean                  Harness self-test (`lake exe kat_selftest`)
+  new_scheme_repo.sh                Create an assay-<scheme> repository from template/
+  test_template.sh                  Instantiate the template and run its build, tests and gates
+template/                           The scheme-repository template (placeholders SCHEMENAME, ASSAYREV)
 .github/workflows/
   assay-gates.yml                   The shared gates as a reusable workflow
   lean4-build.yml                   This repository's CI: the gates, layering, self-test
@@ -456,6 +461,8 @@ this repository's own checks:
    Mathlib and each other; the harness only Lean's core, VCVio's pure
    algorithms and itself.
 10. Harness self-test (`lake exe kat_selftest`), built with no warnings.
+11. Template test (`scripts/test_template.sh`): a repository created from
+    `template/` builds without warnings and passes its tests and the gates.
 
 ## Reference documents
 

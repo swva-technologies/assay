@@ -6,8 +6,8 @@
 # under certain conditions. See: https://github.com/hatter6822/Orbcrypt/blob/main/LICENSE
 #
 # Assay's own CI runs the shared gates (`assay-gates.yml`, the same workflow
-# scheme repositories call) on the `Assay` library, then the layering check
-# and the harness self-test.
+# scheme repositories call) on the `Assay` library, then the layering check,
+# the harness self-test and the template test.
 
 name: Lean 4 Build
 
@@ -37,4 +37,5 @@ jobs:
         scripts/check_layering.sh &&
         lake build kat_selftest 2>&1 | tee selftest-build.log &&
         ! grep -E '^warning:' selftest-build.log &&
-        lake exe kat_selftest
+        lake exe kat_selftest &&
+        scripts/test_template.sh

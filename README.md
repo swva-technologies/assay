@@ -40,8 +40,9 @@ The library `Assay` has these parts:
    signing, verification and rejection cases (it imports no Mathlib). The
    shared CI gates (`gates/` and the reusable workflow
    `.github/workflows/assay-gates.yml`), which this repository runs on
-   itself. A template for scheme repositories and a generic
-   VOLE-in-the-head layer are next.
+   itself. A template for scheme repositories (`template/`;
+   `scripts/new_scheme_repo.sh NAME DEST` creates one pinned to this
+   commit). A generic VOLE-in-the-head layer is next.
 
 | Scheme repository | Scheme | Known-answer tests |
 |-------------------|--------|--------------------|
@@ -117,6 +118,7 @@ Assay/Sigma/, Assay/Signature.lean, Assay/MultiTarget.lean, Assay/SeedTree.lean
                            group-action Σ-protocols and Fiat–Shamir signatures (VCVio)
 Assay/Kat/                 known-answer-test harness: .rsp files, NIST generator, runner
 gates/                     shared CI gates; .github/workflows/assay-gates.yml runs them
+template/                  scheme-repository template (scripts/new_scheme_repo.sh)
 paper/signatures/          draft paper on the signature library
 scripts/                   environment setup, axiom audit, statement freeze,
                            hypothesis-consumption gate
