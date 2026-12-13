@@ -170,6 +170,7 @@ Assay/
   Kat/Scheme.lean                   SignatureScheme: sizes, randomness, keygen, sign, verify, rejection cases
   Kat/Runner.lean                   The runner: layout, keys, signatures, verification, rejection; env config
   Vole.lean                         Import file of the VOLE-in-the-head layer (Mathlib only)
+  Vole/HeapOrder.lean               Seed-tree nodes in heap order: ancestors, siblings, paths above hidden leaves
   Vole/Convert.lean                 VOLE from seed-tree leaves: q = v - [bit of δ] • u, independent of the hidden leaf
   Vole/Correlation.lean             The rows as field elements: the VOLE correlation Q = V - u • Δ
   Vole/Consistency.lean             Linear maps (the consistency check's hash) preserve the correlation

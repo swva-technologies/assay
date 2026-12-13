@@ -325,6 +325,13 @@ from the leaves of a GGM tree, check its consistency with a hash drawn by Fiat�
 check the witness's polynomial constraints with QuickSilver; the parts below are those three
 steps, stated once.
 
+- **Heap order** (`Vole/HeapOrder.lean`). Both schemes store the seed tree in heap order:
+  node `1` is the root and node `i` has children `2i` and `2i + 1`. `IsAncestor i a` says
+  `i = a / 2^k` for some `k`, and `OnPath H i` that `i` lies on the path from a node of `H`
+  to the root, the nodes an opening of the hidden leaves `H` keeps secret. A node and its
+  sibling `c ^^^ 1` have no common descendant (`not_isAncestor_both`), two ancestors of a node
+  are comparable (`IsAncestor.total`), and a proper ancestor is the parent of an ancestor
+  (`IsAncestor.exists_child`).
 - **VOLE from seeds** (`Vole/Convert.lean`). The `N` leaf strings `r x` of a repetition lie
   in any additive group, and each leaf carries a label in `Fin κ → Bool`. The prover's `u` is
   the sum of the strings, its row `v j` the sum of those whose label has bit `j` set

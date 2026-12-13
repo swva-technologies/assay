@@ -103,6 +103,7 @@ Module paths are relative to `Assay/Vole/`.
 
 | Declaration | Module | Status |
 |-------------|--------|--------|
+| `Assay.HeapOrder.IsAncestor`, `OnPath`, `IsAncestor.total` (two ancestors of a node are comparable), `IsAncestor.exists_child`, `isAncestor_one`, `sibling_eq`, `sibling_div_two`, `not_isAncestor_both` (a node and its sibling have no common descendant), `OnPath.parent`, `eq_or_eq_sibling_of_div_two`, `not_onPath_leaf` (a leaf outside `H` is off the paths above `H`) (seed-tree nodes in heap order) | `HeapOrder.lean` | Proved |
 | `Assay.Vole.voleU`, `voleV`, `voleQ`, `voleQ_eq` (the verifier's row is `v j - [bit j of δ] • u`), `voleQ_congr` (it does not depend on the hidden leaf's string), `voleQ_eq_sum_ne` (characteristic-two form) | `Convert.lean` | Proved |
 | `Assay.Vole.tag`, `key`, `globalKey`, `key_eq` (the VOLE correlation `Q i = V i - u i • Δ`), `key_congr` | `Correlation.lean` | Proved |
 | `Assay.Vole.hashBits`, `hashTags`, `hashTags_key`, `hashTags_key_eq` (a matrix over the bits preserves the correlation) | `Consistency.lean` | Proved |
