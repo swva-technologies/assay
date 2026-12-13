@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
 #
-# Torsor  - mechanised isomorphism reductions
+# Assay - machine-checked cryptographic reference specifications
 # Copyright (C) 2026  Adam Hall
 # This program comes with ABSOLUTELY NO WARRANTY.
 # This is free software, and you are welcome to redistribute it
 # under certain conditions. See: https://github.com/hatter6822/Orbcrypt/blob/main/LICENSE
 #
 
-# Torsor — Lean 4 Environment Setup
+# Assay — Lean 4 Environment Setup
 # Adapted from seLe4n (https://github.com/hatter6822/seLe4n)
-# Sets up elan, Lean 4 toolchain, and Mathlib for the Torsor project.
+# Sets up elan, Lean 4 toolchain, and Mathlib for the Assay project.
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

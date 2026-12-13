@@ -54,14 +54,14 @@ same diff.
 | `tensorAction`, `AreTensorIsomorphic`, `areTensorIsomorphic_{refl,symm}` | `Hardness/TensorAction.lean` | Proved |
 | `CanonicalForm`, `CanonicalForm.ofLexMin` | `GroupAction/Canonical.lean`, `GroupAction/CanonicalLexMin.lean` | Proved |
 
-## Signatures (`TorsorSig`, on VCVio)
+## Signatures (`Assay.Signatures`, on VCVio)
 
 The LESS instance of these signatures (monomial code equivalence, the RREF
 canonical form, Gauss–Jordan elimination) and its headline declarations are
-in [torsor-less](https://github.com/swva-technologies/torsor-less), in that
+in [assay-less](https://github.com/swva-technologies/assay-less), in that
 repository's `docs/API_SURFACE.md`.
 
-Paths are relative to `TorsorSig/`. The EUF-CMA theorem is an unconditional
+Paths are relative to `Assay/`. The EUF-CMA theorem is an unconditional
 bound: forgery probability is bounded by the success probability of an
 explicit key-recovery algorithm, with challenge term `2⁻ᵗ` for `t` rounds.
 Citing it as *security* of a scheme needs the assumption that key recovery is
@@ -69,28 +69,28 @@ hard for the key distribution.
 
 | Declaration | Module | Status |
 |-------------|--------|--------|
-| `TorsorSig.gaSigma_perfectlyComplete` | `Sigma/Basic.lean` | Proved |
-| `TorsorSig.gaSigma_speciallySound` | `Sigma/Basic.lean` | Proved |
-| `TorsorSig.gaSigma_perfectHVZK` (simulator `gaSimTranscript`) | `Sigma/Basic.lean` | Proved |
-| `TorsorSig.gaSigma_simCommitPredictability` (`β = k / \|G\|` when every stabiliser has at most `k` elements) | `Sigma/Basic.lean` | Proved |
+| `Assay.gaSigma_perfectlyComplete` | `Sigma/Basic.lean` | Proved |
+| `Assay.gaSigma_speciallySound` | `Sigma/Basic.lean` | Proved |
+| `Assay.gaSigma_perfectHVZK` (simulator `gaSimTranscript`) | `Sigma/Basic.lean` | Proved |
+| `Assay.gaSigma_simCommitPredictability` (`β = k / \|G\|` when every stabiliser has at most `k` elements) | `Sigma/Basic.lean` | Proved |
 | Products, transport along equivalences and `t`-fold parallel repetition of Σ-protocols, preserving the four properties (`β ↦ β ^ t`); special HVZK, its preservation, and perfect HVZK for any restricted challenge set (`ChallengeVerifyProtocol.SpecialHVZK.restrictChallenges`) | VCVio `CryptoFoundations/SigmaProtocol/Parallel.lean`, `SpecialHVZK.lean` (moved there from this repository; on the fork) | Proved (in VCVio) |
-| `TorsorSig.parallel_perfectlyComplete`, `parallel_perfectHVZK`, `parallel_simCommitPredictability`, `parallel_specialHVZK`, `parallel_specialSimCommitPredictability` (VCVio's results restated for the Σ-protocol `SigmaProtocol.parallel σ t`) | `Sigma/Parallel.lean` | Proved |
-| `TorsorSig.gaSigma_specialHVZK`, `gaSpecialSim_specialPredictability` | `Sigma/Basic.lean` | Proved |
-| `TorsorSig.FixedWeight.toBits_injective`, `FixedWeight.card` (`t.choose w` challenges) | `Sigma/FixedWeight.lean` | Proved |
-| `TorsorSig.gaSignature_perfectlyComplete` (`t` rounds) | `Signature.lean` | Proved |
-| `TorsorSig.gaSignature_euf_cma_bound` (`t` rounds, `β = (k / \|G\|) ^ t`, challenge term `2⁻ᵗ`) | `Signature.lean` | Proved (a bound; see above) |
-| `TorsorSig.gaSignatureFixedWeight_perfectlyComplete`, `gaSignatureFixedWeight_euf_cma_bound` (weight-`w` challenges, challenge term `1 / C(t, w)`) | `Signature.lean` | Proved (a bound; see above) |
-| `TorsorSig.mkSigma_speciallySound` (into the multi-target relation `mkCollision`), `mkSigma_perfectlyComplete`, `mkSigma_specialHVZK` (on honest witnesses `mkHonest`), `mkSpecialSim_specialPredictability` | `Sigma/MultiKey.lean` | Proved |
-| `TorsorSig.sigmaRelabel`, `parallel_sigmaRelabel`, `perfectlyCompleteOn_of_sigmaRelabel`, `hvzkOn_of_sigmaRelabel` (relabelling a protocol's relation) | `Sigma/MultiKey.lean` | Proved |
-| `TorsorSig.SparseChallenge.toDigits_injective`, `SparseChallenge.card` (`C(t, w) · n ^ w` challenges) | `Sigma/FixedWeight.lean` | Proved |
-| `TorsorSig.mkSignature_perfectlyComplete`, `mkSignature_euf_cma_bound` (`s` keys, challenge term `s⁻ᵗ`) | `Signature.lean` | Proved (a bound on the multi-target problem) |
-| `TorsorSig.mkSignatureSparse_perfectlyComplete`, `mkSignatureSparse_euf_cma_bound` (LESS shape, challenge term `1 / (C(t, w) · n ^ w)`) | `Signature.lean` | Proved (a bound on the multi-target problem) |
-| `TorsorSig.canonSigma_perfectlyComplete`, `canonSigma_speciallySound`, `canonSigma_perfectHVZK`, `canonSigma_simCommitPredictability`, `canonSigma_specialHVZK`, `canonSpecialSim_specialPredictability` (commitments are canonical forms under a second, commuting action `H`; `k` bounds `\|{g \| g • x ∈ H • x}\|`) | `Sigma/Canonical.lean` | Proved |
-| `TorsorSig.canonSignature_perfectlyComplete`, `canonSignature_euf_cma_bound` (challenge term `2⁻ᵗ`), `canonSignatureFixedWeight_perfectlyComplete`, `canonSignatureFixedWeight_euf_cma_bound` (challenge term `1 / C(t, w)`) | `Signature.lean` | Proved (a bound on finding `g` with `g • x₀ ∈ H • x₁`) |
-| `TorsorSig.mkCanonSigma_perfectlyComplete`, `mkCanonSigma_specialHVZK` (on honest witnesses `mkCanonHonest`), `mkCanonSigma_speciallySound` (into `mkCanonCollision`: `i ≠ j` and `g` with `g • x_i ∈ H • x_j`), `mkCanonSpecialSim_specialPredictability`, `mkCanonHonest_of_supportRel` (keys are canonical forms) | `Sigma/CanonicalMultiKey.lean` | Proved |
-| `TorsorSig.mkCanonSignature_perfectlyComplete`, `mkCanonSignature_euf_cma_bound` (challenge term `s⁻ᵗ`), `mkCanonSignatureSparse_perfectlyComplete`, `mkCanonSignatureSparse_euf_cma_bound` (the LESS shape: `n + 1` canonical keys, canonical commitments, challenge term `1 / (C(t, w) · n ^ w)`) | `Signature.lean` | Proved (a bound on the multi-target problem modulo `H`) |
-| `TorsorSig.mkSelfReduction_bound` (multi-target success ≤ 2 · two-key success of the named reduction `mkSelfReduction`) | `MultiTarget.lean` | Proved |
-| `TorsorSig.mkSignature_euf_cma_twoKey_bound`, `mkSignatureSparse_euf_cma_twoKey_bound` (the multi-key bounds on the two-key problem of `gaGenerable`, factor `2`) | `MultiTarget.lean` | Proved (a bound on the two-key problem, as for `gaSignature`) |
-| `TorsorSig.SeedTree.descend_append`, `seedAt_eq_descend_of_cover`, `exists_inCover_prefix`, `mem_of_inCover_prefix`, `prefixFree_depthLeaves` (GGM seed tree over any prefix-free leaf set, complete or truncated: rebuilding from the published maximal-full-subtree cover recovers the seed of every revealed leaf and of no other leaf) | `SeedTree.lean` | Proved |
+| `Assay.parallel_perfectlyComplete`, `parallel_perfectHVZK`, `parallel_simCommitPredictability`, `parallel_specialHVZK`, `parallel_specialSimCommitPredictability` (VCVio's results restated for the Σ-protocol `SigmaProtocol.parallel σ t`) | `Sigma/Parallel.lean` | Proved |
+| `Assay.gaSigma_specialHVZK`, `gaSpecialSim_specialPredictability` | `Sigma/Basic.lean` | Proved |
+| `Assay.FixedWeight.toBits_injective`, `FixedWeight.card` (`t.choose w` challenges) | `Sigma/FixedWeight.lean` | Proved |
+| `Assay.gaSignature_perfectlyComplete` (`t` rounds) | `Signature.lean` | Proved |
+| `Assay.gaSignature_euf_cma_bound` (`t` rounds, `β = (k / \|G\|) ^ t`, challenge term `2⁻ᵗ`) | `Signature.lean` | Proved (a bound; see above) |
+| `Assay.gaSignatureFixedWeight_perfectlyComplete`, `gaSignatureFixedWeight_euf_cma_bound` (weight-`w` challenges, challenge term `1 / C(t, w)`) | `Signature.lean` | Proved (a bound; see above) |
+| `Assay.mkSigma_speciallySound` (into the multi-target relation `mkCollision`), `mkSigma_perfectlyComplete`, `mkSigma_specialHVZK` (on honest witnesses `mkHonest`), `mkSpecialSim_specialPredictability` | `Sigma/MultiKey.lean` | Proved |
+| `Assay.sigmaRelabel`, `parallel_sigmaRelabel`, `perfectlyCompleteOn_of_sigmaRelabel`, `hvzkOn_of_sigmaRelabel` (relabelling a protocol's relation) | `Sigma/MultiKey.lean` | Proved |
+| `Assay.SparseChallenge.toDigits_injective`, `SparseChallenge.card` (`C(t, w) · n ^ w` challenges) | `Sigma/FixedWeight.lean` | Proved |
+| `Assay.mkSignature_perfectlyComplete`, `mkSignature_euf_cma_bound` (`s` keys, challenge term `s⁻ᵗ`) | `Signature.lean` | Proved (a bound on the multi-target problem) |
+| `Assay.mkSignatureSparse_perfectlyComplete`, `mkSignatureSparse_euf_cma_bound` (LESS shape, challenge term `1 / (C(t, w) · n ^ w)`) | `Signature.lean` | Proved (a bound on the multi-target problem) |
+| `Assay.canonSigma_perfectlyComplete`, `canonSigma_speciallySound`, `canonSigma_perfectHVZK`, `canonSigma_simCommitPredictability`, `canonSigma_specialHVZK`, `canonSpecialSim_specialPredictability` (commitments are canonical forms under a second, commuting action `H`; `k` bounds `\|{g \| g • x ∈ H • x}\|`) | `Sigma/Canonical.lean` | Proved |
+| `Assay.canonSignature_perfectlyComplete`, `canonSignature_euf_cma_bound` (challenge term `2⁻ᵗ`), `canonSignatureFixedWeight_perfectlyComplete`, `canonSignatureFixedWeight_euf_cma_bound` (challenge term `1 / C(t, w)`) | `Signature.lean` | Proved (a bound on finding `g` with `g • x₀ ∈ H • x₁`) |
+| `Assay.mkCanonSigma_perfectlyComplete`, `mkCanonSigma_specialHVZK` (on honest witnesses `mkCanonHonest`), `mkCanonSigma_speciallySound` (into `mkCanonCollision`: `i ≠ j` and `g` with `g • x_i ∈ H • x_j`), `mkCanonSpecialSim_specialPredictability`, `mkCanonHonest_of_supportRel` (keys are canonical forms) | `Sigma/CanonicalMultiKey.lean` | Proved |
+| `Assay.mkCanonSignature_perfectlyComplete`, `mkCanonSignature_euf_cma_bound` (challenge term `s⁻ᵗ`), `mkCanonSignatureSparse_perfectlyComplete`, `mkCanonSignatureSparse_euf_cma_bound` (the LESS shape: `n + 1` canonical keys, canonical commitments, challenge term `1 / (C(t, w) · n ^ w)`) | `Signature.lean` | Proved (a bound on the multi-target problem modulo `H`) |
+| `Assay.mkSelfReduction_bound` (multi-target success ≤ 2 · two-key success of the named reduction `mkSelfReduction`) | `MultiTarget.lean` | Proved |
+| `Assay.mkSignature_euf_cma_twoKey_bound`, `mkSignatureSparse_euf_cma_twoKey_bound` (the multi-key bounds on the two-key problem of `gaGenerable`, factor `2`) | `MultiTarget.lean` | Proved (a bound on the two-key problem, as for `gaSignature`) |
+| `Assay.SeedTree.descend_append`, `seedAt_eq_descend_of_cover`, `exists_inCover_prefix`, `mem_of_inCover_prefix`, `prefixFree_depthLeaves` (GGM seed tree over any prefix-free leaf set, complete or truncated: rebuilding from the published maximal-full-subtree cover recovers the seed of every revealed leaf and of no other leaf) | `SeedTree.lean` | Proved |
 
 No declaration listed here is Statement only.

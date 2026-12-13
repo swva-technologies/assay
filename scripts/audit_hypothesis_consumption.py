@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 #
-# Torsor  - mechanised isomorphism reductions
+# Assay - machine-checked cryptographic reference specifications
 # Copyright (C) 2026  Adam Hall
 # This program comes with ABSOLUTELY NO WARRANTY.
 # This is free software, and you are welcome to redistribute it
@@ -18,7 +18,7 @@ of the post-Path-B Discharge.lean — and each recurrence has been caught
 only by a deep-audit pass *after* landing. This gate catches the
 regression pre-merge.
 
-Strategy: regex-parse Lean theorem/lemma declarations under `TorsorLib/` and `TorsorSig/`,
+Strategy: regex-parse Lean theorem/lemma declarations under `Assay/` and `Assay/`,
 extract their parameter lists, and check whether each non-underscored
 hypothesis name appears as a token in the proof body. Tactics that
 consume hypotheses by type (`omega`, `simp`, `simp_all`, `assumption`,
@@ -47,7 +47,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-SOURCE_DIRS = [ROOT / "TorsorLib", ROOT / "TorsorSig"]
+SOURCE_DIRS = [ROOT / "Assay"]
 
 # Tactics that consume hypotheses by type (not by name). When any of these
 # appears in the proof body, we cannot reliably detect unused hypotheses

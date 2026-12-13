@@ -1,9 +1,9 @@
 # Signatures paper (draft)
 
 Milestone 2G of `docs/planning/PLAN_2026-12_REDUCTIONS_AND_GA_SIGNATURES.md`:
-a paper on the machine-checked group-action signatures (`TorsorSig`) and the
+a paper on the machine-checked group-action signatures (`Assay.Signatures`) and the
 LESS instance (`LESS`, now in
-[torsor-less](https://github.com/swva-technologies/torsor-less)).
+[assay-less](https://github.com/swva-technologies/assay-less)).
 
 - `main.tex`: the draft, in the ACM `acmart` class (`sigplan`), the format
   of CPP. Switch the class if another venue is chosen; the plan lists CSF, a

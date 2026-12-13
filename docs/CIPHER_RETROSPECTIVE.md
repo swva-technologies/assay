@@ -80,8 +80,8 @@ permutation action with one secret reused across samples.
 
 ## 5. What survived
 
-The canonical-form layer (`TorsorLib/GroupAction/`) and the hardness
-reductions (`TorsorLib/Hardness/`) are mathematically independent of the
+The canonical-form layer (`Assay/GroupAction/`) and the hardness
+reductions (`Assay/Hardness/`) are mathematically independent of the
 cipher and form the base of the current roadmap. A secure encryption
 functionality with a related flavour (class-revealing encryption via the
 diagonal action of a commutative group action, under a weak-PRF assumption)

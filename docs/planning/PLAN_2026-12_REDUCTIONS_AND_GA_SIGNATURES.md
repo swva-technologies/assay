@@ -20,7 +20,7 @@ are real:
 |-------|-------------|--------|
 | **Phase 0** | Delete the cipher, correct the literature, harden CI, move to the VCVio toolchain | Prerequisite; 1–2 weeks |
 | **Phase 1** | GI ≤ TI (Grochow–Qiao) and GI ≤ PCE (code equivalence), **both directions**, with no hypotheses | ITP 2027 or CPP 2028 paper |
-| **Phase 2** | Generic group-action signatures on VCVio in the core library (Σ-protocol, multi-key + parallel repetition, Fiat–Shamir EUF-CMA bound, canonical-form compression), with the LESS instance in a separate `lean_lib` of this repository, extracted to `torsor-less` at 2H (done) | Paper (CSF / CCS-workshop / CPP) and upstream PRs to VCVio |
+| **Phase 2** | Generic group-action signatures on VCVio in the core library (Σ-protocol, multi-key + parallel repetition, Fiat–Shamir EUF-CMA bound, canonical-form compression), with the LESS instance in a separate `lean_lib` of this repository, extracted to `assay-less` at 2H (done) | Paper (CSF / CCS-workshop / CPP) and upstream PRs to VCVio |
 | **Phase 3** | Isogeny protocols in a downstream repository: abstract commutative (effective / restricted effective) action, standard assumptions, CSIDH key exchange, CSI-FiSh on the shared Σ-protocol, then threshold and ring signatures; concrete isogeny mathematics as a separate long-term track | Downstream library; ePrint note on the hidden-group assumption (optional) |
 
 ### 0.1 Repository structure (Adam, 2026-12-11)
@@ -33,9 +33,9 @@ depend on it as a Lake package:
 
 | Repository | Contents | When |
 |------------|----------|------|
-| this repository, `torsor` (core, `TorsorLib`) | `GroupAction/*`, `Hardness/*` (reductions), generic `TorsorSig/*` (relations, Σ-protocols, parallel repetition, Fiat–Shamir, canonical forms) | Phases 1–2 |
-| `torsor-less`: LESS / MEDS specification checking | LESS instance (monomial action on codes, RREF canonical form), later MEDS (matrix-code action), seed trees, byte-level reference specs | Developed here under a separate `lean_lib` (`LESS`) during Phase 2; extracted to github.com/swva-technologies/torsor-less at milestone 2H |
-| `torsor-isogeny`: isogeny protocols | Abstract commutative action, CSIDH key exchange, CSI-FiSh, threshold and ring signatures, class-revealing encryption case study | Phase 3; starts fresh against a tagged release of the core |
+| this repository, `assay` (core, `Assay`) | `GroupAction/*`, `Hardness/*` (reductions), generic `Assay/*` (relations, Σ-protocols, parallel repetition, Fiat–Shamir, canonical forms) | Phases 1–2 |
+| `assay-less`: LESS / MEDS specification checking | LESS instance (monomial action on codes, RREF canonical form), later MEDS (matrix-code action), seed trees, byte-level reference specs | Developed here under a separate `lean_lib` (`LESS`) during Phase 2; extracted to github.com/swva-technologies/assay-less at milestone 2H |
+| `assay-isogeny`: isogeny protocols | Abstract commutative action, CSIDH key exchange, CSI-FiSh, threshold and ring signatures, class-revealing encryption case study | Phase 3; starts fresh against a tagged release of the core |
 
 Rules: the core never imports a downstream library; the separate `lean_lib`
 for LESS may import the core but not vice versa, so extraction is a file move
@@ -309,7 +309,7 @@ parallel with Phase 1A, which touches only `PetrankRoth*` and is mostly
 
 ## 6. Phase 1 — mechanised isomorphism reductions
 
-### 6.0 Shared vocabulary (new module `TorsorLib/Hardness/GraphIso.lean`)
+### 6.0 Shared vocabulary (new module `Assay/Hardness/GraphIso.lean`)
 
 ```lean
 /-- Isomorphism of directed graphs with loops, as `Bool` adjacency. -/
@@ -580,7 +580,7 @@ formulation of Persichetti–Santini, ASIACRYPT 2023).
   fixed-weight challenge variant used by LESS.
 - Canonical-form variant: actions of `G` and `H` on `X` with
   `[SMulCommClass G H X]` and `cf : CanonicalForm H X` (from
-  `TorsorLib/GroupAction/Canonical.lean`). Commit `cf.canon (h • x₀)`; verify
+  `Assay/GroupAction/Canonical.lean`). Commit `cf.canon (h • x₀)`; verify
   `cf.canon (r • x_c) = commit`; relation
   `rel (x₀, x₁) g := decide (cf.canon (g • x₀) = cf.canon x₁)`.
 - Fiat–Shamir: VCVio's `FiatShamir.inROM` and its `euf_cma_bound`
@@ -589,22 +589,22 @@ formulation of Persichetti–Santini, ASIACRYPT 2023).
   predictability bound β. We prove those three for our protocols and get
   EUF-CMA as a corollary.
 
-### 7.2 Modules (Lake library `TorsorSig`; see D1)
+### 7.2 Modules (`Assay.Signatures`; see D1)
 
-All modules below are in the core except `TorsorSig/Instances/LinearCode.lean`,
+All modules below are in the core except `Assay/Instances/LinearCode.lean`,
 which became the `LESS` library (`LESS/Monomial.lean`, `RREF.lean`,
-`Gauss.lean`, `Instance.lean`), now in github.com/swva-technologies/torsor-less.
+`Gauss.lean`, `Instance.lean`), now in github.com/swva-technologies/assay-less.
 
 ```
-TorsorSig/Sigma/Basic.lean     gaRel, gaSigma; completeness, special soundness, perfect HVZK, β bound (done)
-TorsorSig/Sigma/MultiKey.lean      s-key variant; honest and multi-target relations; relabelling (done)
-TorsorSig/MultiTarget.lean         random self-reduction, two-key ≤ multi-target, factor 2 (done)
-TorsorSig/Sigma/Parallel.lean  VCVio's parallel repetition restated for SigmaProtocol.parallel (generic part moved to VCVio)
-TorsorSig/Sigma/FixedWeight.lean  fixed-weight challenge sets (LESS) (done)
-TorsorSig/Sigma/Canonical.lean     canonical-form quotient variant (done, one key)
-TorsorSig/Signature.lean       gaGenerable, gaSignature := FiatShamir.inROM …; gaSignature_euf_cma_bound (done)
-TorsorSig/Instances/LinearCode.lean  monomial action on generator matrices mod GL_k; RREF canonical form; LCE relation (done: torsor-less, LESS/Monomial.lean, RREF.lean, Gauss.lean, Instance.lean)
-TorsorSig/Instances/Toy.lean       S_n on Fin n → Bool; executable sign/verify at toy sizes (tests only; insecure by design)
+Assay/Sigma/Basic.lean     gaRel, gaSigma; completeness, special soundness, perfect HVZK, β bound (done)
+Assay/Sigma/MultiKey.lean      s-key variant; honest and multi-target relations; relabelling (done)
+Assay/MultiTarget.lean         random self-reduction, two-key ≤ multi-target, factor 2 (done)
+Assay/Sigma/Parallel.lean  VCVio's parallel repetition restated for SigmaProtocol.parallel (generic part moved to VCVio)
+Assay/Sigma/FixedWeight.lean  fixed-weight challenge sets (LESS) (done)
+Assay/Sigma/Canonical.lean     canonical-form quotient variant (done, one key)
+Assay/Signature.lean       gaGenerable, gaSignature := FiatShamir.inROM …; gaSignature_euf_cma_bound (done)
+Assay/Instances/LinearCode.lean  monomial action on generator matrices mod GL_k; RREF canonical form; LCE relation (done: assay-less, LESS/Monomial.lean, RREF.lean, Gauss.lean, Instance.lean)
+Assay/Instances/Toy.lean       S_n on Fin n → Bool; executable sign/verify at toy sizes (tests only; insecure by design)
 ```
 
 ### 7.3 Headline theorems
@@ -626,8 +626,8 @@ predictability property quantifies over every statement, so the proved form
 takes a bound `k` on every stabiliser (`k = 1` for a free action) and gives
 `β = k / |G|`.
 
-**Progress (2026-12-11).** `TorsorSig/Sigma/Basic.lean` and
-`TorsorSig/Signature.lean` prove the four properties of the one-bit
+**Progress (2026-12-11).** `Assay/Sigma/Basic.lean` and
+`Assay/Signature.lean` prove the four properties of the one-bit
 `gaSigma` and instantiate `FiatShamir.euf_cma_bound`
 (`gaSignature_euf_cma_bound`). Statements are pairs `(x₀, x₁)`, so a LESS
 public key (base code and its image) is a statement without change.
@@ -639,22 +639,22 @@ all four properties with predictability `β ^ t`; the signature is now the
 for two keys: `FixedWeight t w` restricts `sigmaParallel` through VCVio's
 `restrictChallenges`, and special HVZK (now VCVio's `SigmaProtocol/SpecialHVZK.lean`)
 supplies the simulator, giving `gaSignatureFixedWeight_euf_cma_bound` with
-challenge term `1 / C(t, w)`. The multi-key protocol (`TorsorSig/Sigma/MultiKey.lean`)
+challenge term `1 / C(t, w)`. The multi-key protocol (`Assay/Sigma/MultiKey.lean`)
 and its signatures `mkSignature` (challenge term `s⁻ᵗ`) and `mkSignatureSparse`
 (LESS shape, `1 / (C(t, w) · n ^ w)`) are proved against a VCVio patch that
 assumes HVZK only on generated keys (`FiatShamir.euf_cma_bound_of_hvzkOn`):
 VCVio's single-relation theorem cannot express a protocol whose special
 soundness extracts a weaker relation than the prover needs. The patch is
-carried by the `swva-technologies/VCVio` fork, which Torsor pins until it is
-merged upstream (§ 8). `TorsorSig/MultiTarget.lean` proves the random self-reduction:
+carried by the `swva-technologies/VCVio` fork, which Assay pins until it is
+merged upstream (§ 8). `Assay/MultiTarget.lean` proves the random self-reduction:
 `mkSelfReduction adv` embeds a two-key instance into `s` keys with random
 flags, and `mkSelfReduction_bound` bounds multi-target success by twice its
 two-key success, so `mkSignature_euf_cma_twoKey_bound` and
 `mkSignatureSparse_euf_cma_twoKey_bound` hold on the same problem as
-`gaSignature`. This completes 2B. `TorsorSig/Sigma/Canonical.lean` is the
+`gaSignature`. This completes 2B. `Assay/Sigma/Canonical.lean` is the
 canonical-form variant (2E): `canonSigma` with its four properties and the
 special-HVZK pair, and `canonSignature` / `canonSignatureFixedWeight` with
-their EUF-CMA bounds in `TorsorSig/Signature.lean`. The predictability bound
+their EUF-CMA bounds in `Assay/Signature.lean`. The predictability bound
 takes `k ≥ |{g | g • x ∈ H • x}|` for every `x`. The `s`-key canonical
 variant (the full LESS shape) goes with the linear-code instance (2F).
 
@@ -667,10 +667,10 @@ is a parameter. The
 instance is on full-rank generator matrices (`FullRank`); over all matrices the
 predictability hypothesis is vacuous. For full rank, key recovery is exactly
 monomial code equivalence (`exists_canonRel_iff_areMonomialEquivalentLinear`).
-The `s`-key canonical variant is `TorsorSig/Sigma/CanonicalMultiKey.lean`
+The `s`-key canonical variant is `Assay/Sigma/CanonicalMultiKey.lean`
 (`mkCanonSigma`, keys published as canonical forms), with
 `mkCanonSignatureSparse_euf_cma_bound` (the LESS shape) in
-`TorsorSig/Signature.lean` and `lessSignatureMultiKey_euf_cma_bound` plus
+`Assay/Signature.lean` and `lessSignatureMultiKey_euf_cma_bound` plus
 `exists_mkCanonCollision_iff` (multi-target relation ⇔ two public codes are
 monomially equivalent) in `LESS/Instance.lean`. `LESS/RREF.lean` proves the
 RREF is a canonical form for `GL k` on full-rank matrices (uniqueness and
@@ -682,7 +682,7 @@ After 2F (Adam, 2026-12-11) comes verified Gauss–Jordan elimination
 reference specification.
 
 2H (2026-12-11): the `LESS` library moved to
-github.com/swva-technologies/torsor-less, which requires this repository at a
+github.com/swva-technologies/assay-less, which requires this repository at a
 pinned commit; the paths above now refer to that repository. The core keeps
 no `LESS` modules, scripts or CI steps.
 
@@ -697,8 +697,8 @@ no `LESS` modules, scripts or CI steps.
 | 2E | Canonical-form variant (done, one key and `s` keys) | 1–2 weeks |
 | 2F | Linear-code instance (done: monomial action, one-key and `s`-key instances, the code-equivalence iffs, RREF canonical form, verified Gauss–Jordan) | 2–4 weeks |
 | 2G | Paper + upstreaming (draft in `paper/signatures/`; upstreaming done on the fork, see 2C) | 3 weeks |
-| 2H | Extract the `LESS` `lean_lib` to its own repository, `torsor-less`, which pins a core commit (done; a release tag can replace the commit pin) | 2–3 days |
-| 2I | Reference specification. The generic GGM seed tree (`TorsorSig/SeedTree.lean`: `descend`, the cover `IsFull`/`InCover`, and rebuild correctness — recover exactly the revealed leaves) is done in the core, since it mentions no codes. The LESS-specific layers — the concrete truncated linearised layout, SHAKE expansion with salt and node-index domain separation, byte-level encodings, and the KAT cross-check against the round-2 reference — are the `torsor-less` instance. (NIST did not advance LESS or MEDS to round 3, May 2026; we target the frozen round-2 submission and its maintained reference code.) | ongoing |
+| 2H | Extract the `LESS` `lean_lib` to its own repository, `assay-less`, which pins a core commit (done; a release tag can replace the commit pin) | 2–3 days |
+| 2I | Reference specification. The generic GGM seed tree (`Assay/SeedTree.lean`: `descend`, the cover `IsFull`/`InCover`, and rebuild correctness — recover exactly the revealed leaves) is done in the core, since it mentions no codes. The LESS-specific layers — the concrete truncated linearised layout, SHAKE expansion with salt and node-index domain separation, byte-level encodings, and the KAT cross-check against the round-2 reference — are the `assay-less` instance. (NIST did not advance LESS or MEDS to round 3, May 2026; we target the frozen round-2 submission and its maintained reference code.) | ongoing |
 
 Response compression (sending only the information-set part of a monomial
 matrix) is a byte-level encoding question; treat it as a stretch goal.
@@ -740,8 +740,8 @@ importable without VCVio so the paper artefact stays small.
 Project layout after Phase 0 (two libraries in one Lake package):
 
 ```
-lean_lib TorsorLib  -- reductions + group-action core (renamed per D1)
-lean_lib TorsorSig  -- signatures; requires VCVio
+lean_lib Assay  -- one library (per D1); Assay.Reductions builds without VCVio,
+                -- Assay.Signatures requires it
 ```
 
 ---
@@ -862,12 +862,12 @@ commutative action, so it does not wait on formalised isogeny mathematics.
 
 | # | Decision | Outcome |
 |---|----------|---------|
-| D1 | Rename the Lean library / repository | Project renamed **Torsor** (2026-12-11). Lean library, module root and namespace `TorsorLib`, because Mathlib already has `class Torsor`; downstream repositories `torsor-*`; the GitHub repository is renamed by its owner |
+| D1 | Rename the Lean library / repository | Project renamed **Torsor** (2026-12-11). Lean library, module root and namespace `TorsorLib`, because Mathlib already has `class Torsor`; downstream repositories `assay-*`; the GitHub repository is renamed by its owner. Renamed again on 2026-12-13 to **Assay**, which becomes the multi-family framework: repository `swva-technologies/assay`, one Lean library with module root and namespace `Assay` (the former `TorsorLib` and `TorsorSig`), scheme repositories `assay-<scheme>` |
 | D2 | Does the CE half of the paper require linear codes? | Yes. Phase 1D is in scope; if it slips past the deadline, CE leaves the title |
 | D3 | Toolchain bump timing | Right after the Phase 0 cleanup PR, in parallel with Phase 1A |
 | D4 | Venue | ITP 2027 if Phase 1D lands in time, else CPP 2028 |
 | D5 | Cipher history in-tree | Only `docs/HISTORY.md` and `docs/CIPHER_RETROSPECTIVE.md`; git keeps the rest |
-| D6 | One repository or several | Core library here; LESS/MEDS checking and isogeny protocols in downstream repositories (§ 0.1). LESS started here as a separate `lean_lib` and was extracted to `torsor-less` at 2H (done) |
+| D6 | One repository or several | Core library here; LESS/MEDS checking and isogeny protocols in downstream repositories (§ 0.1). LESS started here as a separate `lean_lib` and was extracted to `assay-less` at 2H (done) |
 
 ---
 

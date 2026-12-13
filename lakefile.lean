@@ -1,5 +1,5 @@
 /-
-  Torsor  - mechanised isomorphism reductions
+  Assay - machine-checked cryptographic reference specifications
   Copyright (C) 2026  Adam Hall
   This program comes with ABSOLUTELY NO WARRANTY.
   This is free software, and you are welcome to redistribute it
@@ -9,8 +9,8 @@
 import Lake
 open Lake DSL
 
-package "torsor" where
-  version := v!"0.5.0"
+package "assay" where
+  version := v!"0.6.0"
   leanOptions := #[
     ⟨`autoImplicit, false⟩,           -- Enforce explicit universe/variable declarations
     ⟨`linter.unusedVariables, true⟩,
@@ -25,7 +25,8 @@ require mathlib from git "https://github.com/leanprover-community/mathlib4" @ "f
 
 -- VCVio (oracle computations, Σ-protocols, Fiat–Shamir) for the signature
 -- library. Pinned to a commit and bumped deliberately; its Lean and Mathlib
--- pins must equal ours. Only `TorsorSig` imports it.
+-- pins must equal ours. Only `Assay.Signatures` and the modules below it import
+-- it; `Assay.Reductions` builds without it.
 -- Temporarily the swva-technologies fork: upstream main plus the patch that
 -- assumes Fiat–Shamir HVZK only on generated keys (`euf_cma_bound_of_hvzkOn`),
 -- which the multi-key signatures need, and the Σ-protocol products, parallel
@@ -33,21 +34,12 @@ require mathlib from git "https://github.com/leanprover-community/mathlib4" @ "f
 -- Verified-zkEVM/VCV-io once those changes are merged upstream.
 require VCVio from git "https://github.com/swva-technologies/VCVio" @ "c9d2d3aa1db98b3173b7fbb1459a9edc1be3fc89"
 
--- The explicit `andSubmodules` glob bounds the default target to the root
--- module `TorsorLib` and every `TorsorLib.*` submodule, so stray files outside
--- `TorsorLib/` are never built.
+-- One library: the root module `Assay` and every `Assay.*` submodule, so stray
+-- files outside `Assay/` are never built. `lake build Assay.Reductions` builds
+-- the group-action and reduction modules alone, without VCVio.
 @[default_target]
-lean_lib TorsorLib where
+lean_lib Assay where
   srcDir := "."
   globs := #[
-    .andSubmodules `TorsorLib
-  ]
-
--- Group-action identification and signature schemes on VCVio. Kept apart from
--- `TorsorLib` so the reductions build without VCVio.
-@[default_target]
-lean_lib TorsorSig where
-  srcDir := "."
-  globs := #[
-    .andSubmodules `TorsorSig
+    .andSubmodules `Assay
   ]

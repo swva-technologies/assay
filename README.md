@@ -1,41 +1,50 @@
 <!--
-  Torsor  - mechanised isomorphism reductions
+  Assay - machine-checked cryptographic reference specifications
   Copyright (C) 2026  Adam Hall
   This program comes with ABSOLUTELY NO WARRANTY.
   This is free software, and you are welcome to redistribute it
   under certain conditions. See: https://github.com/hatter6822/Orbcrypt/blob/main/LICENSE
 -->
 
-# Torsor
+# Assay
 
-**Mechanised isomorphism reductions and verified group-action cryptography in Lean 4.**
+**Machine-checked cryptographic reference specifications in Lean 4.**
 
-Torsor is a Lean 4 / Mathlib development with two goals. Its Lean library is
-`TorsorLib`, because Mathlib already defines a `Torsor` class.
+Assay is a Lean 4 / Mathlib framework for checking cryptographic schemes as
+their designers specified them: the reference written as executable Lean,
+checked byte for byte against the official known-answer tests, with security
+theorems stated on the same definitions. Each scheme lives in its own
+`assay-<scheme>` repository that pins this one; this repository holds what
+they share.
 
-> Torsor began as Orbcrypt, a symmetric cipher (HGOE) that turned out to be
-> broken and was removed in December 2026; see
+> The project began as Orbcrypt, a symmetric cipher (HGOE) that turned out to
+> be broken and was removed in December 2026, and was then named Torsor; see
 > [`docs/CIPHER_RETROSPECTIVE.md`](docs/CIPHER_RETROSPECTIVE.md). Nothing in
 > this repository should be used to encrypt anything.
 
-1. **Isomorphism reductions.** Machine-checked many-one reductions from
-   graph isomorphism (GI) to tensor isomorphism (TI, via Grochow–Qiao) and
-   to permutation and monomial equivalence of linear codes (CE, via
-   Petrank–Roth style incidence codes), in both directions and without
-   hypotheses.
-2. **Group-action signatures.** A verified library of LESS-style
-   identification and signature schemes built on group actions, on top of
-   [VCVio](https://github.com/Verified-zkEVM/VCV-io): Σ-protocol,
-   multi-key and parallel repetition, Fiat–Shamir with an EUF-CMA bound in
-   the random-oracle model, canonical-form compression, and a
-   code-equivalence instance.
+The library `Assay` has these parts:
 
-**Structure.** This repository is the core library: the group-action
-interface and assumptions, the generic Σ-protocol and Fiat–Shamir results,
-and the isomorphism reductions. Applications go in downstream repositories
-that depend on it.
+1. **Isomorphism reductions** (`Assay.Reductions`). Machine-checked many-one
+   reductions from graph isomorphism (GI) to tensor isomorphism (TI, via
+   Grochow–Qiao) and to permutation and monomial equivalence of linear codes
+   (CE, via Petrank–Roth style incidence codes), in both directions and
+   without hypotheses. They build without VCVio.
+2. **Group-action signatures** (`Assay.Signatures`). LESS-style
+   identification and signature schemes on group actions, on top of
+   [VCVio](https://github.com/Verified-zkEVM/VCV-io): Σ-protocol, multi-key
+   and parallel repetition, Fiat–Shamir with an EUF-CMA bound in the
+   random-oracle model, canonical-form compression, and the GGM seed tree.
+3. **The framework** (being added): the known-answer-test harness, shared CI
+   gates, a template for scheme repositories, and a generic
+   VOLE-in-the-head layer.
 
-The plan, with milestones, module structure and risks, is
+| Scheme repository | Scheme | Known-answer tests |
+|-------------------|--------|--------------------|
+| [assay-less](https://github.com/swva-technologies/assay-less) | LESS, round 2 | all 700 reproduced |
+| [assay-sdith](https://github.com/swva-technologies/assay-sdith) | SDitH, round 3 | all 1,200 reproduced |
+
+The plan of the reductions and the signature library, with milestones,
+module structure and risks, is
 [`docs/planning/PLAN_2026-12_REDUCTIONS_AND_GA_SIGNATURES.md`](docs/planning/PLAN_2026-12_REDUCTIONS_AND_GA_SIGNATURES.md).
 
 ---
@@ -57,16 +66,16 @@ Zero `sorry`, zero custom axioms. Every declaration depends only on
 | GI ≤ TI, reverse direction | `GrochowQiao.grochowQiaoEncode_reverse` | Proved |
 | GI ≤ TI over `ℚ` (digraphs with self-loops), both directions | `GrochowQiao.grochowQiao_reducesToTI` | Proved |
 | GI ≤ TI over `ℚ` for Mathlib simple graphs | `GrochowQiao.grochowQiaoEncode_simpleGraph_iff` | Proved |
-| Group-action Σ-protocol (one-bit challenge): completeness, special soundness, perfect HVZK, commitment predictability `k / \|G\|` | `TorsorSig.gaSigma_perfectlyComplete`, `gaSigma_speciallySound`, `gaSigma_perfectHVZK`, `gaSigma_simCommitPredictability` | Proved |
-| Parallel repetition of any VCVio Σ-protocol keeps all four properties; predictability `β` becomes `β ^ t` | VCVio `SigmaProtocol.parallel` (moved upstream from here; on the fork), restated as `TorsorSig.parallel_*` | Proved |
-| Group-action Fiat–Shamir signature with `t` rounds: VCVio's EUF-CMA bound in the random-oracle model, challenge term `2⁻ᵗ` | `TorsorSig.gaSignature_euf_cma_bound` | Proved; it bounds forgery by key recovery, so security is under the assumption that key recovery is hard for the key distribution |
-| The same with LESS-style fixed-weight challenges (weight-`w` subsets of `t` rounds), challenge term `1 / C(t, w)`; HVZK via special HVZK | `TorsorSig.gaSignatureFixedWeight_euf_cma_bound` | Proved, with the same caveat |
-| Multi-key signatures (`s` public keys, challenges `Fin t → Fin s`), challenge term `s⁻ᵗ`; and the LESS shape (`n + 1` keys, `w` rounds each opened against a nonzero key), challenge term `1 / (C(t, w) · nʷ)` | `TorsorSig.mkSignature_euf_cma_bound`, `mkSignatureSparse_euf_cma_bound` | Proved (VCVio is pinned to a fork carrying the generated-key HVZK patch until it is merged upstream); it bounds forgery by the multi-target problem (find an element carrying one public key to another), so security is under the assumption that this is hard |
-| Signatures whose commitments are canonical forms under a second, commuting action `H` (as LESS commits to a code up to a change of basis), `t` rounds and fixed weight | `TorsorSig.canonSignature_euf_cma_bound`, `canonSignatureFixedWeight_euf_cma_bound` | Proved; security is under the assumption that finding `g` with `g • x₀` in the `H`-orbit of `x₁` is hard for the key distribution |
-| The LESS shape: `n + 1` public keys given as canonical forms, canonical commitments, `w` rounds each opened against a nonzero key | `TorsorSig.mkCanonSignatureSparse_euf_cma_bound` | Proved; security is under the assumption that the multi-target problem modulo `H` is hard for the key distribution |
-| LESS instance: monomial code equivalence, the RREF canonical form, verified Gauss–Jordan elimination, one-key and multi-key LESS bounds | in [torsor-less](https://github.com/swva-technologies/torsor-less) | See that repository's status table |
-| Random self-reduction: the multi-target problem is at most twice as easy as the two-key problem (given `(x₀, g • x₀)`, find `g'` with `g' • x₀ = g • x₀`), so the multi-key bounds hold on the same problem as the one-key signature | `TorsorSig.mkSelfReduction_bound`, `mkSignature_euf_cma_twoKey_bound`, `mkSignatureSparse_euf_cma_twoKey_bound` | Proved; security is under the assumption that the two-key problem is hard for the key distribution |
-| GGM seed tree compressing the revealed round seeds, over any prefix-free leaf set (complete or truncated trees): rebuilding from the published maximal-full-subtree cover recovers the seed of every revealed leaf and of no other leaf (generic; the concrete layout, SHAKE expansion and byte encoding are the downstream LESS instance) | `TorsorSig.SeedTree.seedAt_eq_descend_of_cover`, `exists_inCover_prefix`, `mem_of_inCover_prefix` | Proved |
+| Group-action Σ-protocol (one-bit challenge): completeness, special soundness, perfect HVZK, commitment predictability `k / \|G\|` | `Assay.gaSigma_perfectlyComplete`, `gaSigma_speciallySound`, `gaSigma_perfectHVZK`, `gaSigma_simCommitPredictability` | Proved |
+| Parallel repetition of any VCVio Σ-protocol keeps all four properties; predictability `β` becomes `β ^ t` | VCVio `SigmaProtocol.parallel` (moved upstream from here; on the fork), restated as `Assay.parallel_*` | Proved |
+| Group-action Fiat–Shamir signature with `t` rounds: VCVio's EUF-CMA bound in the random-oracle model, challenge term `2⁻ᵗ` | `Assay.gaSignature_euf_cma_bound` | Proved; it bounds forgery by key recovery, so security is under the assumption that key recovery is hard for the key distribution |
+| The same with LESS-style fixed-weight challenges (weight-`w` subsets of `t` rounds), challenge term `1 / C(t, w)`; HVZK via special HVZK | `Assay.gaSignatureFixedWeight_euf_cma_bound` | Proved, with the same caveat |
+| Multi-key signatures (`s` public keys, challenges `Fin t → Fin s`), challenge term `s⁻ᵗ`; and the LESS shape (`n + 1` keys, `w` rounds each opened against a nonzero key), challenge term `1 / (C(t, w) · nʷ)` | `Assay.mkSignature_euf_cma_bound`, `mkSignatureSparse_euf_cma_bound` | Proved (VCVio is pinned to a fork carrying the generated-key HVZK patch until it is merged upstream); it bounds forgery by the multi-target problem (find an element carrying one public key to another), so security is under the assumption that this is hard |
+| Signatures whose commitments are canonical forms under a second, commuting action `H` (as LESS commits to a code up to a change of basis), `t` rounds and fixed weight | `Assay.canonSignature_euf_cma_bound`, `canonSignatureFixedWeight_euf_cma_bound` | Proved; security is under the assumption that finding `g` with `g • x₀` in the `H`-orbit of `x₁` is hard for the key distribution |
+| The LESS shape: `n + 1` public keys given as canonical forms, canonical commitments, `w` rounds each opened against a nonzero key | `Assay.mkCanonSignatureSparse_euf_cma_bound` | Proved; security is under the assumption that the multi-target problem modulo `H` is hard for the key distribution |
+| LESS instance: monomial code equivalence, the RREF canonical form, verified Gauss–Jordan elimination, one-key and multi-key LESS bounds | in [assay-less](https://github.com/swva-technologies/assay-less) | See that repository's status table |
+| Random self-reduction: the multi-target problem is at most twice as easy as the two-key problem (given `(x₀, g • x₀)`, find `g'` with `g' • x₀ = g • x₀`), so the multi-key bounds hold on the same problem as the one-key signature | `Assay.mkSelfReduction_bound`, `mkSignature_euf_cma_twoKey_bound`, `mkSignatureSparse_euf_cma_twoKey_bound` | Proved; security is under the assumption that the two-key problem is hard for the key distribution |
+| GGM seed tree compressing the revealed round seeds, over any prefix-free leaf set (complete or truncated trees): rebuilding from the published maximal-full-subtree cover recovers the seed of every revealed leaf and of no other leaf (generic; the concrete layout, SHAKE expansion and byte encoding are the downstream LESS instance) | `Assay.SeedTree.seedAt_eq_descend_of_cover`, `exists_inCover_prefix`, `mem_of_inCover_prefix` | Proved |
 
 "Proved" means no hypotheses beyond the theorem's arguments. "Statement
 only" means a `Prop` with no inhabitant yet; it is never cited as a result.
@@ -81,7 +90,8 @@ See [`docs/API_SURFACE.md`](docs/API_SURFACE.md).
 source ~/.elan/env
 lake exe cache get                     # Mathlib build cache
 lake build                             # whole library
-lake build TorsorLib.Hardness.PetrankRoth   # one module
+lake build Assay.Reductions            # the reductions, without VCVio
+lake build Assay.Hardness.PetrankRoth  # one module
 lake env lean scripts/AxiomAudit.lean      # axiom audit
 lake env lean scripts/HeadlineStatements.lean  # statement freeze
 ```
@@ -92,10 +102,11 @@ VCVio uses.
 ## Layout
 
 ```
-TorsorLib/GroupAction/      orbits, stabilisers, canonical forms, invariants
-TorsorLib/Hardness/         codeword-set equivalence, GL³ tensor action,
+Assay/GroupAction/         orbits, stabilisers, canonical forms, invariants
+Assay/Hardness/            codeword-set equivalence, GL³ tensor action,
                            Petrank–Roth and Grochow–Qiao encoders and proofs
-TorsorSig/                 group-action Σ-protocols and Fiat–Shamir signatures (VCVio)
+Assay/Sigma/, Assay/Signature.lean, Assay/MultiTarget.lean, Assay/SeedTree.lean
+                           group-action Σ-protocols and Fiat–Shamir signatures (VCVio)
 paper/signatures/          draft paper on the signature library
 scripts/                   environment setup, axiom audit, statement freeze,
                            hypothesis-consumption gate
