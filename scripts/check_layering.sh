@@ -13,7 +13,9 @@
 #   import only Mathlib and each other, so they build without VCVio;
 # * the known-answer-test harness (Assay/Kat/, Assay/Kat.lean) imports only
 #   Lean's core, VCVio's pure algorithms and itself, so a scheme's test
-#   executable does not link Mathlib.
+#   executable does not link Mathlib;
+# * the VOLE-in-the-head layer (Assay/Vole/, Assay/Vole.lean) imports only
+#   Mathlib and itself, so it builds without VCVio.
 #
 # Usage (from the repository root): scripts/check_layering.sh
 set -euo pipefail
@@ -37,4 +39,6 @@ check "the reductions" 'Mathlib(\.|$)|Assay\.(GroupAction|Hardness)\.' \
   Assay/GroupAction Assay/Hardness Assay/Reductions.lean
 check "the known-answer-test harness" '(Init|Std)(\.|$)|VCVio\.Algorithms\.|Assay\.Kat\.' \
   Assay/Kat Assay/Kat.lean
+check "the VOLE-in-the-head layer" 'Mathlib(\.|$)|Assay\.Vole\.' \
+  Assay/Vole Assay/Vole.lean
 exit "$fail"

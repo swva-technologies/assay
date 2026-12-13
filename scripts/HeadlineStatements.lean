@@ -549,3 +549,49 @@ example (expand : ByteArray → ByteArray) (seed : ByteArray) (m n : Nat) :
   Assay.Kat.Harness.RandomBytes.draw_ofExpansion expand seed m n
 
 end Kat
+
+section Vole
+
+-- VOLE from seeds: the verifier's row is the prover's row minus `u` where the hidden leaf's
+-- label has bit `j` set.
+example {N κ : ℕ} {M : Type} [AddCommGroup M] (label : Fin N → Fin κ → Bool) (r : Fin N → M)
+    (δ : Fin N) (j : Fin κ) :
+    Assay.Vole.voleQ label r δ j =
+      Assay.Vole.voleV label r j - Assay.Vole.bitCoeff (label δ j) • Assay.Vole.voleU r :=
+  Assay.Vole.voleQ_eq label r δ j
+
+-- VOLE from seeds: the verifier's row does not depend on the hidden leaf's string.
+example {N κ : ℕ} {M : Type} [AddCommGroup M] (label : Fin N → Fin κ → Bool)
+    {r r' : Fin N → M} (δ : Fin N) (h : ∀ x, x ≠ δ → r x = r' x) (j : Fin κ) :
+    Assay.Vole.voleQ label r δ j = Assay.Vole.voleQ label r' δ j :=
+  Assay.Vole.voleQ_congr label δ h j
+
+-- The VOLE correlation `Q = V - u • Δ`.
+example {N κ ℓ : ℕ} {A F : Type} [CommRing A] [CommRing F] [Algebra A F] (β : Fin κ → F)
+    (label : Fin N → Fin κ → Bool) (r : Fin N → Fin ℓ → A) (δ : Fin N) (i : Fin ℓ) :
+    Assay.Vole.key β label r δ i =
+      Assay.Vole.tag β label r i - Assay.Vole.voleU r i • Assay.Vole.globalKey β label δ :=
+  Assay.Vole.key_eq β label r δ i
+
+-- Linear maps preserve a VOLE correlation.
+example {ℓ m : ℕ} {A F : Type} [CommRing A] [CommRing F] [Algebra A F]
+    (H : Fin m → Fin ℓ → A) {u : Fin ℓ → A} {V Q : Fin ℓ → F} {Δ : F}
+    (hQ : ∀ i, Q i = V i - u i • Δ) (r : Fin m) :
+    Assay.Vole.hashTags H Q r = Assay.Vole.hashTags H V r - Assay.Vole.hashBits H u r • Δ :=
+  Assay.Vole.hashTags_key H hQ r
+
+-- QuickSilver completeness.
+example {σ F : Type} [Field F] {f : MvPolynomial σ F} {d : ℕ} (h : f.totalDegree ≤ d)
+    {V w : σ → F} (hf : MvPolynomial.eval w f = 0) (Δ : F) :
+    Assay.Vole.checkValue f d (fun i => V i + w i * Δ) Δ =
+      ∑ j ∈ Finset.range d, (Assay.Vole.checkPoly f d V w).coeff j * Δ ^ j :=
+  Assay.Vole.check_complete h hf Δ
+
+-- QuickSilver soundness: a false constraint passes for at most `d` values of `Δ`.
+example {σ F : Type} [Field F] [Fintype F] [DecidableEq F] {f : MvPolynomial σ F} {d : ℕ}
+    (h : f.totalDegree ≤ d) {V w : σ → F} (hf : MvPolynomial.eval w f ≠ 0) (c : ℕ → F) :
+    (Finset.univ.filter fun Δ => Assay.Vole.checkValue f d (fun i => V i + w i * Δ) Δ =
+      ∑ j ∈ Finset.range d, c j * Δ ^ j).card ≤ d :=
+  Assay.Vole.card_check_le h hf c
+
+end Vole

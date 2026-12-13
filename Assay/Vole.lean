@@ -1,0 +1,35 @@
+/-
+  Assay - machine-checked cryptographic reference specifications
+  Copyright (C) 2026  Adam Hall
+  This program comes with ABSOLUTELY NO WARRANTY.
+  This is free software, and you are welcome to redistribute it
+  under certain conditions. See: https://github.com/hatter6822/Orbcrypt/blob/main/LICENSE
+-/
+
+module
+
+public import Assay.Vole.Convert
+public import Assay.Vole.Correlation
+public import Assay.Vole.Consistency
+public import Assay.Vole.QuickSilver
+
+/-!
+# VOLE in the head
+
+Import file of the generic VOLE-in-the-head layer, shared by the FAEST and SDitH models.
+It imports only Mathlib.
+
+* `Assay.Vole.Convert` — VOLE from the leaf strings of a seed tree: the verifier's rows are
+  the prover's rows shifted by `u` where the hidden leaf's label has a bit set, and do not
+  depend on the hidden leaf.
+* `Assay.Vole.Correlation` — the rows read as field elements: the VOLE correlation
+  `Q = V - u • Δ` (in characteristic two, `Q = V + u Δ`).
+* `Assay.Vole.Consistency` — linear maps preserve the correlation, which is what the
+  consistency check and the opening of linear functions use.
+* `Assay.Vole.QuickSilver` — the QuickSilver check of a polynomial constraint on committed
+  values: completeness, and soundness (a false constraint passes for at most `d` values of
+  `Δ`, where `d` bounds its degree).
+
+The correlation of `Assay.Vole.Correlation` has the form `Q = V - u • Δ`; QuickSilver's is
+`Q = V + w Δ`, which is the same correlation with the global key `-Δ`.
+-/
