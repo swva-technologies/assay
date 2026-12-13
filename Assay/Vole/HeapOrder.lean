@@ -34,6 +34,7 @@ vocabulary of openings that reveal the siblings of a set of hidden paths.
 * `not_isAncestor_both`: a node and its sibling have no common descendant.
 * `IsAncestor.exists_child`: a proper ancestor is the parent of an ancestor.
 * `isAncestor_one`: the root is an ancestor of every node.
+* `not_onPath_leaf`: a leaf outside `H` is not on the paths above `H`.
 -/
 
 @[expose] public section
@@ -195,5 +196,16 @@ theorem isAncestor_one {h : ℕ} (hh : 1 ≤ h) : IsAncestor 1 h := by
 theorem eq_or_eq_sibling_of_div_two {c x : ℕ} (h : c / 2 = x / 2) : c = x ∨ c = x ^^^ 1 := by
   have := sibling_eq x
   split_ifs at this <;> omega
+
+/-- In a tree with leaves `nl, …, 2 nl - 1`, a leaf outside a set `H` of leaves is not on the
+paths above `H`: a proper descendant of a leaf would be at least `2 nl`. -/
+theorem not_onPath_leaf {H : List ℕ} {nl n : ℕ} (hH : ∀ h ∈ H, h < 2 * nl) (hn : nl ≤ n)
+    (hnH : n ∉ H) : ¬ OnPath H n := by
+  rintro ⟨h, hh, hnh⟩
+  by_cases hne : n = h
+  · exact hnH (hne ▸ hh)
+  · have := hnh.two_mul_le hne
+    have := hH h hh
+    omega
 
 end Assay.HeapOrder
