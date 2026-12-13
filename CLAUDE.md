@@ -1,53 +1,66 @@
 <!--
-  Torsor  - mechanised isomorphism reductions
+  Assay - machine-checked cryptographic reference specifications
   Copyright (C) 2026  Adam Hall
   This program comes with ABSOLUTELY NO WARRANTY.
   This is free software, and you are welcome to redistribute it
   under certain conditions. See: https://github.com/hatter6822/Orbcrypt/blob/main/LICENSE
 -->
 
-# CLAUDE.md — Torsor project guidance
+# CLAUDE.md — Assay project guidance
 
 > This file and `AGENTS.md` must remain byte-identical below this header. When
 > updating one, update both in the same commit.
 
 ## What this project is
 
-Torsor (formerly Orbcrypt) is a Lean 4 / Mathlib development with two goals.
-The Lean library, module root and namespace are `TorsorLib`: Mathlib already
-has a `Torsor` class, so never declare anything in a top-level `Torsor`
-namespace. Downstream repositories are named `torsor-*`.
-The two goals:
+Assay (formerly Torsor, and before that Orbcrypt) is a Lean 4 / Mathlib
+framework for machine-checking cryptographic reference specifications: a
+scheme's reference written as executable Lean, checked byte for byte against
+the official known-answer tests, with security theorems on the same
+definitions. The Lean library, module root and namespace are `Assay`.
+Mathlib has a `Torsor` class, so never declare anything in a top-level
+`Torsor` namespace. Scheme repositories are named `assay-<scheme>` and pin a
+commit of this one.
 
-1. **Mechanised isomorphism reductions**: hypothesis-free proofs, in both
-   directions, of graph isomorphism (GI) ≤ tensor isomorphism (Grochow–Qiao)
-   and GI ≤ permutation code equivalence (Petrank–Roth style), aimed at an
-   ITP/CPP paper.
-2. **Verified group-action signatures**: LESS-style identification and
-   Fiat–Shamir signatures on group actions, built on VCVio.
+The library has these parts:
 
-This repository is the core library. The LESS instance lives in the
-downstream repository `torsor-less`, which pins a commit of this one; isogeny
-protocols go in another downstream repository (plan § 0.1). Nothing here
-imports a downstream repository.
+1. **Isomorphism reductions** (`Assay.Reductions`: `Assay.GroupAction.*`,
+   `Assay.Hardness.*`): hypothesis-free proofs, in both directions, of graph
+   isomorphism (GI) ≤ tensor isomorphism (Grochow–Qiao) and GI ≤ permutation
+   code equivalence (Petrank–Roth style), aimed at an ITP/CPP paper. They
+   build without VCVio.
+2. **Group-action signatures** (`Assay.Signatures`: `Assay.Sigma.*`,
+   `Assay.Signature`, `Assay.MultiTarget`, `Assay.SeedTree`): LESS-style
+   identification and Fiat–Shamir signatures on group actions, on VCVio.
+3. **The framework** (being added): the known-answer-test harness, the shared
+   CI gates, a scheme-repository template, and a generic VOLE-in-the-head
+   layer.
 
-Torsor began as Orbcrypt, a symmetric cipher (HGOE). **The cipher is broken** and its
-code was removed in December 2026; see `docs/CIPHER_RETROSPECTIVE.md`. Do not
-reintroduce cipher code or describe the project as an encryption scheme.
+**This repository is public.** Never put unpublished findings about a
+reference implementation (counterexamples, crashes, vulnerabilities) here;
+they stay in the private scheme repository until their disclosure.
+
+The LESS model lives in `assay-less` and the SDitH model in `assay-sdith`;
+FAEST is next. Nothing here imports a scheme repository.
+
+The project began as Orbcrypt, a symmetric cipher (HGOE). **The cipher is
+broken** and its code was removed in December 2026; see
+`docs/CIPHER_RETROSPECTIVE.md`. Do not reintroduce cipher code or describe
+the project as an encryption scheme.
 
 **Status.** GI ≤ codeword-set equivalence is proved in both directions for
 simple graphs. GI ≤ TI is proved in both directions over `ℚ`
 (`GrochowQiao.grochowQiao_reducesToTI`). GI ≤ permutation equivalence of
 linear codes, and to their monomial equivalence (the LESS problem), is proved
 over every field (`GraphCode.graphCode_reducesToLinearCE`,
-`GraphCode.graphCode_reducesToMonomialCE`). The signature library
-`TorsorSig` (on VCVio) has the group-action Σ-protocol with its four
+`GraphCode.graphCode_reducesToMonomialCE`). The signature part
+`Assay.Signatures` (on VCVio) has the group-action Σ-protocol with its four
 properties, generic parallel repetition, special HVZK for restricted
 challenge sets, and EUF-CMA bounds for the `t`-round and fixed-weight
 Fiat–Shamir signatures, with one key or `s` keys (the LESS shape), and a
 random self-reduction that puts the `s`-key bounds on the two-key problem, and
 the canonical-form variant (commitments modulo a second action, as in LESS),
-with one key or `s` keys. `torsor-less` instantiates these for linear
+with one key or `s` keys. `assay-less` instantiates these for linear
 codes, where key recovery is exactly monomial code equivalence. The
 multi-key bounds need a VCVio patch (HVZK on generated keys only) that is
 not yet in upstream VCVio; until it is, VCVio is pinned to the
@@ -68,9 +81,9 @@ For state, see:
 ./scripts/setup_lean_env.sh     # elan, Lean toolchain, SHA-256 verified
 source ~/.elan/env
 lake exe cache get              # Mathlib build cache (blocked in some cloud sessions)
-lake build                      # both libraries (TorsorLib, TorsorSig)
-lake build TorsorLib            # reductions only, without VCVio
-lake build TorsorLib.Hardness.PetrankRoth   # one module
+lake build                      # the Assay library
+lake build Assay.Reductions     # reductions only, without VCVio
+lake build Assay.Hardness.PetrankRoth   # one module
 lake env lean scripts/AxiomAudit.lean
 lake env lean scripts/HeadlineStatements.lean
 ```
@@ -90,14 +103,16 @@ from source; CI on GitHub Actions is the source of truth for merges.
 
 Before committing any `.lean` file, build that module:
 `lake build <Module.Path>`. `lake build` alone only covers modules reachable
-from `TorsorLib.lean` and `TorsorSig.lean`. `TorsorSig` imports VCVio;
-`TorsorLib` must never import VCVio or `TorsorSig`.
+from `Assay.lean`. `Assay.Signatures` and the modules below it import VCVio;
+the modules under `Assay/GroupAction/` and `Assay/Hardness/` must never import
+VCVio or a signature module.
 
 ## Source layout
 
 ```
-TorsorLib.lean                       Root import file
-TorsorLib/
+Assay.lean                          Root import file
+Assay/
+  Reductions.lean                   Import file of the reductions (no VCVio)
   GroupAction/
     Basic.lean                      Orbits, stabilizers, orbit partition, orbit–stabilizer
     Canonical.lean                  CanonicalForm: definition, uniqueness, idempotence
@@ -118,8 +133,7 @@ TorsorLib/
     GrochowQiao.lean                Grochow–Qiao top level: both directions, grochowQiao_reducesToTI, SimpleGraph form
     GrochowQiao/                    Path algebra, structure tensor, permutation matrices,
                                     encoder algebra ℚ[Q]/J² × ℚ^p and its reverse direction
-TorsorSig.lean                       Root import file of the signature library (requires VCVio)
-TorsorSig/
+  Signatures.lean                   Import file of the signatures (requires VCVio)
   Sigma/Basic.lean                  Group-action Σ-protocol: completeness, special soundness, HVZK, β
   Sigma/Parallel.lean               VCVio's parallel-repetition results restated for SigmaProtocol.parallel
   Sigma/FixedWeight.lean            Fixed-weight challenge sets, for one key and for n + 1 keys
@@ -131,7 +145,7 @@ TorsorSig/
   SeedTree.lean                     GGM seed tree: rebuild from the published cover recovers the revealed leaves
 scripts/
   setup_lean_env.sh                 Lean environment setup
-  AxiomAudit.lean                   Axiom audit over every TorsorLib.* and TorsorSig.* constant
+  AxiomAudit.lean                   Axiom audit over every Assay.* constant
   HeadlineStatements.lean           Headline statement freeze
   audit_hypothesis_consumption.py   Hypothesis-consumption gate
 paper/
@@ -155,9 +169,9 @@ docs/
 - **Maximal Mathlib reuse.** Never redefine what Mathlib provides. Import
   only the Mathlib modules needed, never `import Mathlib`.
 - **Import discipline.** Use full project paths
-  (`public import TorsorLib.GroupAction.Basic`) and add new modules to
-  `TorsorLib.lean`.
-- **Module system.** Every file under `TorsorLib/` starts (after the licence
+  (`public import Assay.GroupAction.Basic`) and add new modules to
+  `Assay/Reductions.lean`.
+- **Module system.** Every file under `Assay/` starts (after the licence
   comment) with `module`, imports its API with `public import` (proof-only
   tactics such as `Mathlib.Tactic.Ring` with plain `import`), and opens
   `@[expose] public section` after the imports. A `private` declaration
@@ -289,7 +303,7 @@ discipline applied to release-facing prose.
   `docs/dev_history/PLAN_R_01_07_08_14_16.md` § R-07);
 - the headline theorem name + file path (e.g.
   `graphCode_reducesToLinearCE` in
-  `TorsorLib/Hardness/GraphCode.lean`);
+  `Assay/Hardness/GraphCode.lean`);
 - the `WORKSTREAM_CHANGELOG.md` or `VERIFICATION_REPORT.md` entry that
   records the work;
 - the relevant audit-script entry in `scripts/audit_phase_16.lean`.
@@ -324,8 +338,8 @@ forward-looking and not subject to retroactive scrubbing.
 
 Page through large files with `offset` and `limit` in chunks of at most 500
 lines. The largest Lean files are
-`TorsorLib/Hardness/GrochowQiao/AlgebraWrapper.lean` (~1,500 lines) and
-`TorsorLib/Hardness/PetrankRoth.lean` (~1,000 lines). When editing, read only the region around
+`Assay/Hardness/GrochowQiao/AlgebraWrapper.lean` (~1,500 lines) and
+`Assay/Hardness/PetrankRoth.lean` (~1,000 lines). When editing, read only the region around
 the target lines.
 
 ### Editing existing files
@@ -402,16 +416,18 @@ speed.
 
 CI (`.github/workflows/lean4-build.yml`) runs:
 
-1. `lake build TorsorLib TorsorSig`.
+1. `lake build Assay`.
 2. Comment-aware no-`sorry` grep.
 3. No `axiom` declarations.
-4. `lake-manifest.json` drift check.
-5. Hypothesis-consumption gate (`scripts/audit_hypothesis_consumption.py`).
-6. Axiom audit (`lake env lean scripts/AxiomAudit.lean`): every `TorsorLib.*`
-   and `TorsorSig.*` constant depends only on `propext`, `Classical.choice`,
+4. Reductions isolation: modules under `Assay/GroupAction/` and
+   `Assay/Hardness/` import only Mathlib and each other (no VCVio).
+5. `lake-manifest.json` drift check.
+6. Hypothesis-consumption gate (`scripts/audit_hypothesis_consumption.py`).
+7. Axiom audit (`lake env lean scripts/AxiomAudit.lean`): every `Assay.*`
+   constant depends only on `propext`, `Classical.choice`,
    `Quot.sound`.
-7. Headline statement freeze (`lake env lean scripts/HeadlineStatements.lean`).
-8. Naming rule on declarations added by the pull request.
+8. Headline statement freeze (`lake env lean scripts/HeadlineStatements.lean`).
+9. Naming rule on declarations added by the pull request.
 
 ## Reference documents
 

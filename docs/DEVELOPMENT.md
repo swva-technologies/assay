@@ -53,8 +53,8 @@ endpoint vertex columns weight at least 2, so vertex columns go to vertex
 columns along edges. Isolated vertices are matched by
 `Equiv.extendSubtype`. See `docs/REDUCTIONS.md` § 2.
 
-**Linear codes** (`TorsorLib/Hardness/LinearCode.lean`,
-`TorsorLib/Hardness/GraphCode.lean`, proved). A code is a
+**Linear codes** (`Assay/Hardness/LinearCode.lean`,
+`Assay/Hardness/GraphCode.lean`, proved). A code is a
 `Submodule F (ι → F)`; `ArePermEquivalentLinear C₁ C₂` is
 `∃ π, C₁.map (permCode π) = C₂`. The encoder spans one weight-4 vertex row
 per vertex and one weight-5 edge row per edge, each with three private
@@ -67,11 +67,11 @@ from GI by the same encoder. See `docs/REDUCTIONS.md` § 3.
 
 ## 3. Group-action signatures
 
-The signature library is the Lean library `TorsorSig`, separate from
-`TorsorLib` so that the reductions build without VCVio.
+The signature library is the part of `Assay` under `Assay.Signatures`, kept
+apart from `Assay.Reductions` so that the reductions build without VCVio.
 
 For `[Group G] [SampleableType G] [MulAction G X] [DecidableEq X]`
-(`TorsorSig/Sigma/Basic.lean`, `TorsorSig/Signature.lean`):
+(`Assay/Sigma/Basic.lean`, `Assay/Signature.lean`):
 
 - relation `gaRel (x₀, x₁) g := decide (g • x₀ = x₁)`;
 - `gaSigma`: commit `h • x₀` for uniform `h`; challenge `c : Bool`; respond
@@ -92,7 +92,7 @@ For `[Group G] [SampleableType G] [MulAction G X] [DecidableEq X]`
   composition `prod` and transport `map` along `Fin.consEquiv`. Completeness,
   special soundness and perfect HVZK are preserved; predictability `β` becomes
   `β ^ t`. VCVio states these for the interaction
-  `ChallengeVerifyProtocol.parallel`; `TorsorSig/Sigma/Parallel.lean` restates
+  `ChallengeVerifyProtocol.parallel`; `Assay/Sigma/Parallel.lean` restates
   them for `SigmaProtocol.parallel σ t`. Its zero-copy extractor returns a
   default witness, which for group witnesses is `1` (`groupInhabited`);
 - `gaSignature base M t`: Fiat–Shamir of `SigmaProtocol.parallel (gaSigma G X) t`;
@@ -108,13 +108,13 @@ For `[Group G] [SampleableType G] [MulAction G X] [DecidableEq X]`
   of the `t` rounds (`FixedWeight t w`, `C(t, w)` elements), encoded as bits;
   `gaSignatureFixedWeight_euf_cma_bound` has challenge term `1 / C(t, w)`.
 
-- multi-key (`TorsorSig/Sigma/MultiKey.lean`): `s` public keys
+- multi-key (`Assay/Sigma/MultiKey.lean`): `s` public keys
   `x_i = g_i • x₀`, challenge `c ∈ Fin s`, response `h * g_c⁻¹`. Special
   soundness extracts only an element carrying `x_{c₁}` to `x_{c₂}` (the
   multi-target relation `mkCollision`), while completeness and HVZK need the
   whole family (`mkHonest`). VCVio's `FiatShamir.euf_cma_bound` takes one
   relation for both, so the bound uses `euf_cma_bound_of_hvzkOn`, which assumes
-  HVZK only on generated keys; that theorem is in a VCVio patch, and Torsor
+  HVZK only on generated keys; that theorem is in a VCVio patch, and Assay
   pins VCVio to a fork with the patch until it is merged upstream. `sigmaRelabel` regards a
   protocol as one for another relation, so the parallel-repetition and
   special-HVZK results apply on `mkHonest`;
@@ -123,7 +123,7 @@ For `[Group G] [SampleableType G] [MulAction G X] [DecidableEq X]`
   weight-`w` set of rounds each opened against a nonzero key, challenge term
   `1 / (C(t, w) · n ^ w)`).
 
-- the random self-reduction (`TorsorSig/MultiTarget.lean`):
+- the random self-reduction (`Assay/MultiTarget.lean`):
   `mkSelfReduction adv` embeds a two-key instance `(x₀, x₁)` into `s` keys
   `(g_i * g_0⁻¹) • y_i`, where `y_i` is `x₁` for keys with a random flag set
   and `x₀` otherwise. When `x₁ = gsec • x₀` the keys are distributed as
@@ -134,7 +134,7 @@ For `[Group G] [SampleableType G] [MulAction G X] [DecidableEq X]`
   `mkSignature_euf_cma_twoKey_bound` / `mkSignatureSparse_euf_cma_twoKey_bound`
   restate the multi-key bounds on the two-key problem.
 
-- the canonical-form variant (`TorsorSig/Sigma/Canonical.lean`): a second
+- the canonical-form variant (`Assay/Sigma/Canonical.lean`): a second
   action `H` with `[SMulCommClass G H X]` and `cf : CanonicalForm H X`. The
   commitment is `cf.canon (h • x₀)`, verification compares
   `cf.canon (r • x_c)` with it, and the relation `canonRel` asks for `g` with
@@ -144,13 +144,13 @@ For `[Group G] [SampleableType G] [MulAction G X] [DecidableEq X]`
   LESS, the automorphism group of the code). `canonSignature` and
   `canonSignatureFixedWeight` carry the one-key bounds over.
 
-- the LESS instance lives in the downstream repository `torsor-less`
-  (github.com/swva-technologies/torsor-less): the monomial group acting on
+- the LESS instance lives in the downstream repository `assay-less`
+  (github.com/swva-technologies/assay-less): the monomial group acting on
   full-rank generator matrices, the reduced row echelon form as the canonical
   form for change of basis, verified Gauss–Jordan elimination, and the proof
   that key recovery is exactly monomial code equivalence.
 
-- the LESS shape (`TorsorSig/Sigma/CanonicalMultiKey.lean`): `mkCanonSigma`
+- the LESS shape (`Assay/Sigma/CanonicalMultiKey.lean`): `mkCanonSigma`
   combines several keys with canonical commitments. The public keys are
   canonical forms `cf.canon (g_i • x₀)` with `g₀ = 1`; the honest relation
   `mkCanonHonest` asks `g_i • x₀ ∈ H • x_i`, and special soundness extracts
@@ -158,10 +158,10 @@ For `[Group G] [SampleableType G] [MulAction G X] [DecidableEq X]`
   `mkCanonSignature` and `mkCanonSignatureSparse` (`n + 1` keys, sparse
   challenges) carry the multi-key bounds over, through
   `FiatShamir.euf_cma_bound_of_hvzkOn` as for `mkSignature`. For codes,
-  `torsor-less` proves that the multi-target relation is exactly "two of the
+  `assay-less` proves that the multi-target relation is exactly "two of the
   public codes are monomially equivalent".
 
-- the seed tree (`TorsorSig/SeedTree.lean`): the fixed-weight signatures open
+- the seed tree (`Assay/SeedTree.lean`): the fixed-weight signatures open
   only `w` of their `t` rounds and reveal the commitment seeds of the other
   `t - w`. Those seeds are the leaves of a binary GGM tree, a node's two
   children being a deterministic expansion `expand : S → Bool → S` of the
@@ -175,7 +175,7 @@ For `[Group G] [SampleableType G] [MulAction G X] [DecidableEq X]`
   when the number of rounds is not a power of two. The module is generic (no codes,
   no concrete expansion): the concrete truncated layout, SHAKE expansion with
   salt and node-index domain separation, and byte encoding are the downstream
-  `torsor-less` instance. The reference signer bumps a round's leaf seed and
+  `assay-less` instance. The reference signer bumps a round's leaf seed and
   retries when a degenerate canonical form arises; that bump is not written
   back to the tree, so this idealised model (and the completeness results)
   assumes the expansion never produces a degenerate commitment, an event the

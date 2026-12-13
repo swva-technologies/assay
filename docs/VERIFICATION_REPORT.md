@@ -2,10 +2,11 @@
 
 | Check | How | Expected |
 |-------|-----|----------|
-| Build | `lake build TorsorLib TorsorSig` (CI; `TorsorSig` builds VCVio from source, warnings fail the build only where linters are configured) | success |
+| Build | `lake build Assay` (CI; `Assay.Signatures` builds VCVio from source, warnings fail the build only where linters are configured) | success |
 | No `sorry` | comment-aware grep in CI; `sorryAx` in the axiom audit | none |
 | No custom axioms | `grep '^axiom'` in CI | none |
-| Axiom dependencies | `lake env lean scripts/AxiomAudit.lean` | every `TorsorLib.*` and `TorsorSig.*` constant depends only on `propext`, `Classical.choice`, `Quot.sound` |
+| Reductions isolation | CI step | `Assay/GroupAction/`, `Assay/Hardness/` import only Mathlib and each other |
+| Axiom dependencies | `lake env lean scripts/AxiomAudit.lean` | every `Assay.*` constant depends only on `propext`, `Classical.choice`, `Quot.sound` |
 | Headline statements | `lake env lean scripts/HeadlineStatements.lean` | compiles |
 | Hypothesis consumption | `python3 scripts/audit_hypothesis_consumption.py` | zero violations |
 | Manifest drift | CI step | `lakefile.lean` and `lake-manifest.json` agree |

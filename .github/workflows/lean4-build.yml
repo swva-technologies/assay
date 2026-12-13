@@ -1,5 +1,5 @@
 #
-# Torsor  - mechanised isomorphism reductions
+# Assay - machine-checked cryptographic reference specifications
 # Copyright (C) 2026  Adam Hall
 # This program comes with ABSOLUTELY NO WARRANTY.
 # This is free software, and you are welcome to redistribute it
@@ -55,7 +55,7 @@ jobs:
         run: lake exe cache get || true
 
       - name: Build
-        run: lake build TorsorLib TorsorSig
+        run: lake build Assay
 
       - name: Verify no sorry
         # Comment-aware fast pre-filter: strip (nested) block comments and
@@ -75,7 +75,7 @@ jobs:
               printf '%s\n' "$hits" | sed 's/^/  /'
               fail=1
             fi
-          done < <(find TorsorLib TorsorSig -name '*.lean' -print0)
+          done < <(find Assay -name '*.lean' -print0)
           if [ "$fail" -ne 0 ]; then
             exit 1
           fi
@@ -85,8 +85,22 @@ jobs:
           # Lean axiom declarations have the form: axiom <identifier> [params] : <type>
           # Use -P (Perl regex) to match declarations (identifier followed by type annotation)
           # This avoids false positives from "axiom" appearing in docstrings
-          if grep -Prn "^axiom\s+\w+\s*[\[({:]" TorsorLib/ TorsorSig/ --include="*.lean"; then
+          if grep -Prn "^axiom\s+\w+\s*[\[({:]" Assay/ --include="*.lean"; then
             echo "ERROR: unexpected axiom declaration found in source files"
+            exit 1
+          fi
+
+      - name: Verify the reductions do not import VCVio
+        run: |
+          # `Assay.Reductions` must build without VCVio: the modules under
+          # Assay/GroupAction/ and Assay/Hardness/ (and Assay/Reductions.lean)
+          # may import only Mathlib and each other, which makes the check
+          # transitive.
+          bad="$(grep -rnE '^(public )?(meta )?import ' Assay/GroupAction Assay/Hardness Assay/Reductions.lean \
+            | grep -vE 'import (Mathlib(\.|$)|Assay\.(GroupAction|Hardness)\.)' || true)"
+          if [ -n "$bad" ]; then
+            echo "ERROR: a reductions module imports something other than Mathlib or the reductions:"
+            echo "$bad"
             exit 1
           fi
 
@@ -214,7 +228,7 @@ jobs:
 
       - name: Axiom audit (every project declaration)
         # `scripts/AxiomAudit.lean` walks every constant defined in a
-        # `TorsorLib.*` or `TorsorSig.*` module, collects the axioms it depends on, and fails
+        # `Assay.*` module, collects the axioms it depends on, and fails
         # unless they are among `propext`, `Classical.choice`, `Quot.sound`.
         # A hidden `sorry` appears as `sorryAx` and fails this step.
         run: lake env lean scripts/AxiomAudit.lean

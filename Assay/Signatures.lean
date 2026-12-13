@@ -1,0 +1,42 @@
+/-
+  Assay - machine-checked cryptographic reference specifications
+  Copyright (C) 2026  Adam Hall
+  This program comes with ABSOLUTELY NO WARRANTY.
+  This is free software, and you are welcome to redistribute it
+  under certain conditions. See: https://github.com/hatter6822/Orbcrypt/blob/main/LICENSE
+-/
+
+module
+public import Assay.SeedTree
+public import Assay.Sigma.Basic
+public import Assay.Sigma.Parallel
+public import Assay.Sigma.FixedWeight
+public import Assay.Sigma.MultiKey
+public import Assay.Sigma.Canonical
+public import Assay.Sigma.CanonicalMultiKey
+public import Assay.Signature
+public import Assay.MultiTarget
+
+/-!
+# Group-action signatures
+
+Import file of the group-action identification and signature schemes of `Assay`, on VCVio.
+They are kept apart from `Assay.Reductions`, which builds without VCVio.
+
+* `Assay.Sigma.Basic` — the group-action Σ-protocol and its properties.
+* `Assay.Sigma.Parallel` — VCVio's parallel-repetition results
+  (`VCVio.CryptoFoundations.SigmaProtocol.Parallel`, `.SpecialHVZK`) restated
+  for the Σ-protocol `SigmaProtocol.parallel σ t`.
+* `Assay.Sigma.FixedWeight` — LESS-style fixed-weight challenge sets,
+  for one key and for several keys.
+* `Assay.Sigma.MultiKey` — the multi-key protocol (challenge in
+  `Fin s`), its honest and multi-target relations, and relabelling.
+* `Assay.Sigma.Canonical` — the protocol modulo a second, commuting
+  action `H`: commitments are canonical forms under `H`.
+* `Assay.Signature` — the `t`-round Fiat–Shamir signatures (one key,
+  `s` keys, and modulo `H`), their fixed-weight variants, and their EUF-CMA
+  bounds.
+* `Assay.MultiTarget` — the random self-reduction from the two-key
+  problem to the multi-target problem, and the multi-key bounds restated on
+  the two-key problem.
+-/
