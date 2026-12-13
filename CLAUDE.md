@@ -44,8 +44,10 @@ The library has these parts:
 reference implementation (counterexamples, crashes, vulnerabilities) here;
 they stay in the private scheme repository until their disclosure.
 
-The LESS model lives in `assay-less` and the SDitH model in `assay-sdith`;
-FAEST is next. Nothing here imports a scheme repository.
+Scheme models (LESS, SDitH; FAEST next) live in their own `assay-<scheme>`
+repositories, which stay private until published: do not name or link them
+in this repository's public documents before then. Nothing here imports a
+scheme repository.
 
 The project began as Orbcrypt, a symmetric cipher (HGOE). **The cipher is
 broken** and its code was removed in December 2026; see
@@ -64,8 +66,8 @@ challenge sets, and EUF-CMA bounds for the `t`-round and fixed-weight
 Fiat–Shamir signatures, with one key or `s` keys (the LESS shape), and a
 random self-reduction that puts the `s`-key bounds on the two-key problem, and
 the canonical-form variant (commitments modulo a second action, as in LESS),
-with one key or `s` keys. `assay-less` instantiates these for linear
-codes, where key recovery is exactly monomial code equivalence. The
+with one key or `s` keys. The downstream LESS model instantiates these for
+linear codes, where key recovery is exactly monomial code equivalence. The
 multi-key bounds need a VCVio patch (HVZK on generated keys only) that is
 not yet in upstream VCVio; until it is, VCVio is pinned to the
 `swva-technologies/VCVio` fork, which carries it. The generic Σ-protocol

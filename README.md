@@ -44,10 +44,9 @@ The library `Assay` has these parts:
    `scripts/new_scheme_repo.sh NAME DEST` creates one pinned to this
    commit). A generic VOLE-in-the-head layer is next.
 
-| Scheme repository | Scheme | Known-answer tests |
-|-------------------|--------|--------------------|
-| [assay-less](https://github.com/swva-technologies/assay-less) | LESS, round 2 | all 700 reproduced |
-| [assay-sdith](https://github.com/swva-technologies/assay-sdith) | SDitH, round 3 | all 1,200 reproduced |
+Each scheme is modelled in its own repository, `assay-<scheme>`, which pins
+a commit of this one. Scheme repositories are listed here once they are
+public.
 
 The plan of the reductions and the signature library, with milestones,
 module structure and risks, is
@@ -79,7 +78,7 @@ Zero `sorry`, zero custom axioms. Every declaration depends only on
 | Multi-key signatures (`s` public keys, challenges `Fin t → Fin s`), challenge term `s⁻ᵗ`; and the LESS shape (`n + 1` keys, `w` rounds each opened against a nonzero key), challenge term `1 / (C(t, w) · nʷ)` | `Assay.mkSignature_euf_cma_bound`, `mkSignatureSparse_euf_cma_bound` | Proved (VCVio is pinned to a fork carrying the generated-key HVZK patch until it is merged upstream); it bounds forgery by the multi-target problem (find an element carrying one public key to another), so security is under the assumption that this is hard |
 | Signatures whose commitments are canonical forms under a second, commuting action `H` (as LESS commits to a code up to a change of basis), `t` rounds and fixed weight | `Assay.canonSignature_euf_cma_bound`, `canonSignatureFixedWeight_euf_cma_bound` | Proved; security is under the assumption that finding `g` with `g • x₀` in the `H`-orbit of `x₁` is hard for the key distribution |
 | The LESS shape: `n + 1` public keys given as canonical forms, canonical commitments, `w` rounds each opened against a nonzero key | `Assay.mkCanonSignatureSparse_euf_cma_bound` | Proved; security is under the assumption that the multi-target problem modulo `H` is hard for the key distribution |
-| LESS instance: monomial code equivalence, the RREF canonical form, verified Gauss–Jordan elimination, one-key and multi-key LESS bounds | in [assay-less](https://github.com/swva-technologies/assay-less) | See that repository's status table |
+| LESS instance: monomial code equivalence, the RREF canonical form, verified Gauss–Jordan elimination, one-key and multi-key LESS bounds | in a downstream scheme repository | Not yet public |
 | Random self-reduction: the multi-target problem is at most twice as easy as the two-key problem (given `(x₀, g • x₀)`, find `g'` with `g' • x₀ = g • x₀`), so the multi-key bounds hold on the same problem as the one-key signature | `Assay.mkSelfReduction_bound`, `mkSignature_euf_cma_twoKey_bound`, `mkSignatureSparse_euf_cma_twoKey_bound` | Proved; security is under the assumption that the two-key problem is hard for the key distribution |
 | GGM seed tree compressing the revealed round seeds, over any prefix-free leaf set (complete or truncated trees): rebuilding from the published maximal-full-subtree cover recovers the seed of every revealed leaf and of no other leaf (generic; the concrete layout, SHAKE expansion and byte encoding are the downstream LESS instance) | `Assay.SeedTree.seedAt_eq_descend_of_cover`, `exists_inCover_prefix`, `mem_of_inCover_prefix` | Proved |
 | Known-answer-test harness: decoding a hexadecimal encoding returns the bytes; draws from a seed-expansion randomness source are consecutive slices of the expansion | `Assay.Kat.Hex.decode_encode`, `Assay.Kat.Harness.RandomBytes.draw_ofExpansion` | Proved |

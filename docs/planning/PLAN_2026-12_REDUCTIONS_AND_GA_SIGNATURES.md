@@ -20,7 +20,7 @@ are real:
 |-------|-------------|--------|
 | **Phase 0** | Delete the cipher, correct the literature, harden CI, move to the VCVio toolchain | Prerequisite; 1–2 weeks |
 | **Phase 1** | GI ≤ TI (Grochow–Qiao) and GI ≤ PCE (code equivalence), **both directions**, with no hypotheses | ITP 2027 or CPP 2028 paper |
-| **Phase 2** | Generic group-action signatures on VCVio in the core library (Σ-protocol, multi-key + parallel repetition, Fiat–Shamir EUF-CMA bound, canonical-form compression), with the LESS instance in a separate `lean_lib` of this repository, extracted to `assay-less` at 2H (done) | Paper (CSF / CCS-workshop / CPP) and upstream PRs to VCVio |
+| **Phase 2** | Generic group-action signatures on VCVio in the core library (Σ-protocol, multi-key + parallel repetition, Fiat–Shamir EUF-CMA bound, canonical-form compression), with the LESS instance in a separate `lean_lib` of this repository, extracted to a downstream repository at 2H (done) | Paper (CSF / CCS-workshop / CPP) and upstream PRs to VCVio |
 | **Phase 3** | Isogeny protocols in a downstream repository: abstract commutative (effective / restricted effective) action, standard assumptions, CSIDH key exchange, CSI-FiSh on the shared Σ-protocol, then threshold and ring signatures; concrete isogeny mathematics as a separate long-term track | Downstream library; ePrint note on the hidden-group assumption (optional) |
 
 ### 0.1 Repository structure (Adam, 2026-12-11)
@@ -34,7 +34,7 @@ depend on it as a Lake package:
 | Repository | Contents | When |
 |------------|----------|------|
 | this repository, `assay` (core, `Assay`) | `GroupAction/*`, `Hardness/*` (reductions), generic `Assay/*` (relations, Σ-protocols, parallel repetition, Fiat–Shamir, canonical forms) | Phases 1–2 |
-| `assay-less`: LESS / MEDS specification checking | LESS instance (monomial action on codes, RREF canonical form), later MEDS (matrix-code action), seed trees, byte-level reference specs | Developed here under a separate `lean_lib` (`LESS`) during Phase 2; extracted to github.com/swva-technologies/assay-less at milestone 2H |
+| Downstream LESS repository: LESS / MEDS specification checking | LESS instance (monomial action on codes, RREF canonical form), later MEDS (matrix-code action), seed trees, byte-level reference specs | Developed here under a separate `lean_lib` (`LESS`) during Phase 2; extracted to its own repository at milestone 2H |
 | `assay-isogeny`: isogeny protocols | Abstract commutative action, CSIDH key exchange, CSI-FiSh, threshold and ring signatures, class-revealing encryption case study | Phase 3; starts fresh against a tagged release of the core |
 
 Rules: the core never imports a downstream library; the separate `lean_lib`
@@ -593,7 +593,7 @@ formulation of Persichetti–Santini, ASIACRYPT 2023).
 
 All modules below are in the core except `Assay/Instances/LinearCode.lean`,
 which became the `LESS` library (`LESS/Monomial.lean`, `RREF.lean`,
-`Gauss.lean`, `Instance.lean`), now in github.com/swva-technologies/assay-less.
+`Gauss.lean`, `Instance.lean`), now in a downstream repository.
 
 ```
 Assay/Sigma/Basic.lean     gaRel, gaSigma; completeness, special soundness, perfect HVZK, β bound (done)
@@ -603,7 +603,7 @@ Assay/Sigma/Parallel.lean  VCVio's parallel repetition restated for SigmaProtoco
 Assay/Sigma/FixedWeight.lean  fixed-weight challenge sets (LESS) (done)
 Assay/Sigma/Canonical.lean     canonical-form quotient variant (done, one key)
 Assay/Signature.lean       gaGenerable, gaSignature := FiatShamir.inROM …; gaSignature_euf_cma_bound (done)
-Assay/Instances/LinearCode.lean  monomial action on generator matrices mod GL_k; RREF canonical form; LCE relation (done: assay-less, LESS/Monomial.lean, RREF.lean, Gauss.lean, Instance.lean)
+Assay/Instances/LinearCode.lean  monomial action on generator matrices mod GL_k; RREF canonical form; LCE relation (done downstream: LESS/Monomial.lean, RREF.lean, Gauss.lean, Instance.lean)
 Assay/Instances/Toy.lean       S_n on Fin n → Bool; executable sign/verify at toy sizes (tests only; insecure by design)
 ```
 
@@ -681,8 +681,8 @@ After 2F (Adam, 2026-12-11) comes verified Gauss–Jordan elimination
 `gaussJordanCanonicalForm`, the first step toward checking the LESS
 reference specification.
 
-2H (2026-12-11): the `LESS` library moved to
-github.com/swva-technologies/assay-less, which requires this repository at a
+2H (2026-12-11): the `LESS` library moved to its own downstream
+repository, which requires this repository at a
 pinned commit; the paths above now refer to that repository. The core keeps
 no `LESS` modules, scripts or CI steps.
 
@@ -697,8 +697,8 @@ no `LESS` modules, scripts or CI steps.
 | 2E | Canonical-form variant (done, one key and `s` keys) | 1–2 weeks |
 | 2F | Linear-code instance (done: monomial action, one-key and `s`-key instances, the code-equivalence iffs, RREF canonical form, verified Gauss–Jordan) | 2–4 weeks |
 | 2G | Paper + upstreaming (draft in `paper/signatures/`; upstreaming done on the fork, see 2C) | 3 weeks |
-| 2H | Extract the `LESS` `lean_lib` to its own repository, `assay-less`, which pins a core commit (done; a release tag can replace the commit pin) | 2–3 days |
-| 2I | Reference specification. The generic GGM seed tree (`Assay/SeedTree.lean`: `descend`, the cover `IsFull`/`InCover`, and rebuild correctness — recover exactly the revealed leaves) is done in the core, since it mentions no codes. The LESS-specific layers — the concrete truncated linearised layout, SHAKE expansion with salt and node-index domain separation, byte-level encodings, and the KAT cross-check against the round-2 reference — are the `assay-less` instance. (NIST did not advance LESS or MEDS to round 3, May 2026; we target the frozen round-2 submission and its maintained reference code.) | ongoing |
+| 2H | Extract the `LESS` `lean_lib` to its own repository, which pins a core commit (done; a release tag can replace the commit pin) | 2–3 days |
+| 2I | Reference specification. The generic GGM seed tree (`Assay/SeedTree.lean`: `descend`, the cover `IsFull`/`InCover`, and rebuild correctness — recover exactly the revealed leaves) is done in the core, since it mentions no codes. The LESS-specific layers — the concrete truncated linearised layout, SHAKE expansion with salt and node-index domain separation, byte-level encodings, and the KAT cross-check against the round-2 reference — are the downstream LESS instance. (NIST did not advance LESS or MEDS to round 3, May 2026; we target the frozen round-2 submission and its maintained reference code.) | ongoing |
 
 Response compression (sending only the information-set part of a monomial
 matrix) is a byte-level encoding question; treat it as a stretch goal.
@@ -867,7 +867,7 @@ commutative action, so it does not wait on formalised isogeny mathematics.
 | D3 | Toolchain bump timing | Right after the Phase 0 cleanup PR, in parallel with Phase 1A |
 | D4 | Venue | ITP 2027 if Phase 1D lands in time, else CPP 2028 |
 | D5 | Cipher history in-tree | Only `docs/HISTORY.md` and `docs/CIPHER_RETROSPECTIVE.md`; git keeps the rest |
-| D6 | One repository or several | Core library here; LESS/MEDS checking and isogeny protocols in downstream repositories (§ 0.1). LESS started here as a separate `lean_lib` and was extracted to `assay-less` at 2H (done) |
+| D6 | One repository or several | Core library here; LESS/MEDS checking and isogeny protocols in downstream repositories (§ 0.1). LESS started here as a separate `lean_lib` and was extracted to its own repository at 2H (done) |
 
 ---
 

@@ -147,8 +147,8 @@ For `[Group G] [SampleableType G] [MulAction G X] [DecidableEq X]`
   LESS, the automorphism group of the code). `canonSignature` and
   `canonSignatureFixedWeight` carry the one-key bounds over.
 
-- the LESS instance lives in the downstream repository `assay-less`
-  (github.com/swva-technologies/assay-less): the monomial group acting on
+- the LESS instance lives in a downstream scheme repository (not yet
+  public): the monomial group acting on
   full-rank generator matrices, the reduced row echelon form as the canonical
   form for change of basis, verified Gauss–Jordan elimination, and the proof
   that key recovery is exactly monomial code equivalence.
@@ -161,7 +161,7 @@ For `[Group G] [SampleableType G] [MulAction G X] [DecidableEq X]`
   `mkCanonSignature` and `mkCanonSignatureSparse` (`n + 1` keys, sparse
   challenges) carry the multi-key bounds over, through
   `FiatShamir.euf_cma_bound_of_hvzkOn` as for `mkSignature`. For codes,
-  `assay-less` proves that the multi-target relation is exactly "two of the
+  the downstream instance proves that the multi-target relation is exactly "two of the
   public codes are monomially equivalent".
 
 - the seed tree (`Assay/SeedTree.lean`): the fixed-weight signatures open
@@ -178,7 +178,7 @@ For `[Group G] [SampleableType G] [MulAction G X] [DecidableEq X]`
   when the number of rounds is not a power of two. The module is generic (no codes,
   no concrete expansion): the concrete truncated layout, SHAKE expansion with
   salt and node-index domain separation, and byte encoding are the downstream
-  `assay-less` instance. The reference signer bumps a round's leaf seed and
+  LESS instance. The reference signer bumps a round's leaf seed and
   retries when a degenerate canonical form arises; that bump is not written
   back to the tree, so this idealised model (and the completeness results)
   assumes the expansion never produces a degenerate commitment, an event the
