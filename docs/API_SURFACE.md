@@ -108,6 +108,18 @@ Module paths are relative to `Assay/Vole/`.
 | `Assay.Vole.hashBits`, `hashTags`, `hashTags_key`, `hashTags_key_eq` (a matrix over the bits preserves the correlation) | `Consistency.lean` | Proved |
 | `Assay.Vole.checkValue`, `checkPoly`, `eval_checkPoly`, `natDegree_checkPoly_le`, `coeff_checkPoly` (the verifier's value is a polynomial in `Δ` of degree at most `d` with top coefficient `f (w)`), `check_complete` (QuickSilver completeness), `card_check_le` (soundness: a false constraint of degree at most `d` passes for at most `d` values of `Δ`) | `QuickSilver.lean` | Proved |
 
+## Binary fields (`Assay.BinaryField`, Mathlib only)
+
+Module paths are relative to `Assay/BinaryField/`. Elements are natural numbers below
+`2^bits`; `Basic.lean` imports no Mathlib.
+
+| Declaration | Module | Status |
+|-------------|--------|--------|
+| `Assay.clmul`, `Assay.BinaryField.reduce`, `mul`, `pow`, `inv`, `ofBytes`, `toBytes` (executable arithmetic and little-endian encoding) | `Basic.lean` | Definitions |
+| `Assay.toPoly_clmul` (the carry-less product is the product in `F₂[x]`), `Assay.BinaryField.toPoly_reduce`, `toPoly_mul` (reduction is `%ₘ modulus`) | `Algebra.lean` | Proved |
+| `Assay.BinaryField.elem_xor`, `elem_mul` (XOR and `mul` are addition and multiplication in `AdjoinRoot modulus`), `elem_bijective` (the numbers below `2^bits` are its elements), `nonempty_algEquiv_galoisField` (with an irreducible modulus it is `GaloisField 2 bits`), `irreducible_modulus_of` (Rabin's test from kernel-checked certificates) | `Algebra.lean` | Proved |
+| `Assay.BinaryField.field8`, `field128`, `field192`, `field256`, `irreducible_field8`, `irreducible_field128`, `irreducible_field192`, `irreducible_field256` (the moduli of AES and of the `F_{2^λ}` of FAEST and SDitH are irreducible) | `Moduli.lean` | Proved |
+
 ## Known-answer-test harness
 
 Module paths are relative to `Assay/Kat/`. The harness imports no Mathlib.

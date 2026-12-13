@@ -15,7 +15,10 @@
 #   Lean's core, VCVio's pure algorithms and itself, so a scheme's test
 #   executable does not link Mathlib;
 # * the VOLE-in-the-head layer (Assay/Vole/, Assay/Vole.lean) imports only
-#   Mathlib and itself, so it builds without VCVio.
+#   Mathlib and itself, so it builds without VCVio;
+# * the binary-field layer (Assay/BinaryField/, Assay/BinaryField.lean) imports
+#   only Mathlib and itself, and its executable arithmetic
+#   (Assay/BinaryField/Basic.lean) only Lean's core.
 #
 # Usage (from the repository root): scripts/check_layering.sh
 set -euo pipefail
@@ -41,4 +44,7 @@ check "the known-answer-test harness" '(Init|Std)(\.|$)|VCVio\.Algorithms\.|Assa
   Assay/Kat Assay/Kat.lean
 check "the VOLE-in-the-head layer" 'Mathlib(\.|$)|Assay\.Vole\.' \
   Assay/Vole Assay/Vole.lean
+check "the binary-field arithmetic" '(Init|Std)(\.|$)' Assay/BinaryField/Basic.lean
+check "the binary-field layer" 'Mathlib(\.|$)|Assay\.BinaryField\.' \
+  Assay/BinaryField Assay/BinaryField.lean
 exit "$fail"

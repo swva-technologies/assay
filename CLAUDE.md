@@ -41,6 +41,10 @@ The library has these parts:
 4. **VOLE in the head** (`Assay.Vole`, Mathlib only): VOLE from seed-tree
    leaves, the VOLE correlation, linear hashing, and the QuickSilver degree
    check (completeness and soundness), shared by the FAEST and SDitH models.
+5. **Binary fields** (`Assay.BinaryField`, Mathlib only; its executable
+   arithmetic imports no Mathlib): `F_2[x] / (modulus)` on natural numbers,
+   proved to be `GaloisField 2 bits`, with the moduli of AES, FAEST and SDitH
+   proved irreducible.
 
 **This repository is public.** Never put unpublished findings about a
 reference implementation (counterexamples, crashes, vulnerabilities) here;
@@ -119,8 +123,9 @@ from `Assay.lean`. `Assay.Signatures` and the modules below it import VCVio;
 the modules under `Assay/GroupAction/` and `Assay/Hardness/` must never import
 VCVio or a signature module, and the modules under `Assay/Kat/` import only
 Lean's core, VCVio's pure algorithms (`VCVio.Algorithms.*`) and each other
-(`scripts/check_layering.sh`); the modules under `Assay/Vole/` import only
-Mathlib and each other.
+(`scripts/check_layering.sh`); the modules under `Assay/Vole/` and
+`Assay/BinaryField/` import only Mathlib and each other, and
+`Assay/BinaryField/Basic.lean` only Lean's core.
 
 ## Source layout
 
@@ -169,6 +174,10 @@ Assay/
   Vole/Correlation.lean             The rows as field elements: the VOLE correlation Q = V - u • Δ
   Vole/Consistency.lean             Linear maps (the consistency check's hash) preserve the correlation
   Vole/QuickSilver.lean             QuickSilver degree check: completeness, soundness (at most d passing Δ)
+  BinaryField.lean                  Import file of the binary-field layer (Mathlib only)
+  BinaryField/Basic.lean            Executable F_2[x]/(modulus) on natural numbers, byte encodings (no Mathlib)
+  BinaryField/Algebra.lean          It is polynomial arithmetic, GaloisField 2 bits; Rabin's test with certificates
+  BinaryField/Moduli.lean           The fields of AES, FAEST and SDitH, moduli proved irreducible
 gates/                              Shared CI gates (also used by scheme repositories)
   check_no_sorry.sh                 Comment-aware no-sorry grep
   check_no_axiom_decls.sh           No axiom declarations
@@ -469,7 +478,8 @@ this repository's own checks:
    (`gates/check_naming.sh`).
 9. Import layering (`scripts/check_layering.sh`): the reductions import only
    Mathlib and each other; the harness only Lean's core, VCVio's pure
-   algorithms and itself; the VOLE layer only Mathlib and itself.
+   algorithms and itself; the VOLE and binary-field layers only Mathlib and
+   themselves, the executable binary-field arithmetic only Lean's core.
 10. Harness self-test (`lake exe kat_selftest`), built with no warnings.
 11. Template test (`scripts/test_template.sh`): a repository created from
     `template/` builds without warnings and passes its tests and the gates.
