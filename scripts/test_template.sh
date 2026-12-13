@@ -44,9 +44,25 @@ scripts/new_scheme_repo.sh Toy "$work/by-rev" --rev "$(git rev-parse HEAD)"
 (
   cd "$work/by-rev"
   python3 "$gates/check_manifest_drift.py"
+  # The inherited pins and the toolchain are the pinned commit's.
+  python3 - "$root" <<'PY'
+import json, subprocess, sys
+root = sys.argv[1]
+head = subprocess.run(["git", "-C", root, "show", "HEAD:lake-manifest.json"],
+                      capture_output=True, text=True, check=True).stdout
+want = {p["name"]: p.get("rev") for p in json.loads(head)["packages"]}
+got = {p["name"]: p.get("rev") for p in json.load(open("lake-manifest.json"))["packages"]
+       if p["name"] != "assay"}
+assert got == want, f"inherited pins differ from the pinned commit's: {got} vs {want}"
+PY
+  diff lean-toolchain <(git -C "$root" show HEAD:lean-toolchain)
   grep -q "assay-gates.yml@$(git -C "$root" rev-parse HEAD)" .github/workflows/lean4-build.yml
   if grep -rn 'SCHEMENAME\|schemeslug\|schemepackage\|ASSAYREV' .; then
     echo "ERROR: a placeholder was not substituted"; exit 1
   fi
 )
+# An unknown revision is refused.
+if scripts/new_scheme_repo.sh Toy "$work/bad-rev" --rev 0000000000000000000000000000000000000000 2>/dev/null; then
+  echo "ERROR: an unknown revision was accepted"; exit 1
+fi
 echo "OK: the template builds, passes the gates and pins Assay consistently"

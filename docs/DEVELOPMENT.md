@@ -308,8 +308,9 @@ Items 1–5 and 10 make a checked reference; items 6–9 make it a verified one.
 library and namespace `NAME`, the repository name `assay-<name>` and Lake
 package `assay<Name>`, Assay pinned at this checkout's commit (or `--rev`) in
 `lakefile.lean`, in a `lake-manifest.json` that matches it and in the CI
-workflow, and `lean-toolchain` and `scripts/setup_lean_env.sh` copied from
-Assay. The result builds and passes the gates as it is: a `ParamSet`
+workflow, and the toolchain, setup script and inherited dependency pins
+taken from that commit (so the repository locks the same dependency graph as
+the Assay commit it pins). The result builds and passes the gates as it is: a `ParamSet`
 structure with no parameter sets yet, a `scripts/KnownAnswerTests.lean` that
 maps each parameter set to an `Assay.Kat.SignatureScheme`, a
 `scripts/fetch_kat.sh` to pin to the reference's commit, an empty headline

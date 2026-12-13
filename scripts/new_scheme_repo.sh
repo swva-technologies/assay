@@ -6,7 +6,8 @@
 # This is free software, and you are welcome to redistribute it
 # under certain conditions. See: https://github.com/hatter6822/Orbcrypt/blob/main/LICENSE
 #
-# Create a scheme repository from template/: the Lean library NAME (also its namespace), the
+# Create a scheme repository from template/ (this checkout's), with the toolchain,
+# setup script and dependency pins of the Assay commit it pins: the Lean library NAME (also its namespace), the
 # package assay-<slug>, Assay pinned at a commit, and a lake-manifest.json that matches it, so
 # the new repository builds without `lake update`.
 #
@@ -42,12 +43,29 @@ slug="assay-$lower"                                  # repository name, e.g. ass
 pkg="assay$(printf '%s' "${lower:0:1}" | tr '[:lower:]' '[:upper:]')${lower:1}"   # Lake package, e.g. assayFaest
 root="$(cd "$(dirname "$0")/.." && pwd)"
 
+# The pinned Assay's own toolchain, setup script and manifest, so the new repository locks
+# the dependency graph of the commit it pins: read from that commit (--rev) or from the
+# checkout it requires (--path).
+src="$(mktemp -d)"
+trap 'rm -rf "$src"' EXIT
+for f in lean-toolchain lake-manifest.json scripts/setup_lean_env.sh; do
+  mkdir -p "$src/$(dirname "$f")"
+  if [ "$mode" = rev ]; then
+    if ! git -C "$root" show "$rev:$f" > "$src/$f" 2>/dev/null; then
+      echo "error: $rev is not a commit of this checkout with $f (fetch it first)" >&2; exit 2
+    fi
+  else
+    cp "$path/$f" "$src/$f"
+  fi
+done
+
 mkdir -p "$dest"
 cp -R "$root/template/." "$dest/"
 mv "$dest/SCHEMENAME" "$dest/$name"
 mv "$dest/SCHEMENAME.lean" "$dest/$name.lean"
-cp "$root/lean-toolchain" "$dest/lean-toolchain"
-cp "$root/scripts/setup_lean_env.sh" "$dest/scripts/setup_lean_env.sh"
+cp "$src/lean-toolchain" "$dest/lean-toolchain"
+cp "$src/scripts/setup_lean_env.sh" "$dest/scripts/setup_lean_env.sh"
+chmod +x "$dest/scripts/setup_lean_env.sh"
 find "$dest" -type f \( -name '*.lean' -o -name '*.md' -o -name '*.yml' -o -name '*.sh' \) \
   -exec sed -i -e "s/SCHEMENAME/$name/g" -e "s/schemepackage/$pkg/g" -e "s/schemeslug/$slug/g" -e "s/ASSAYREV/$rev/g" {} +
 
@@ -55,7 +73,7 @@ if [ "$mode" = path ]; then
   sed -i "s|^require assay from git .*|require assay from \"$path\"|" "$dest/lakefile.lean"
 fi
 
-python3 - "$root/lake-manifest.json" "$dest/lake-manifest.json" "$pkg" "$mode" "$rev" "$path" <<'PY'
+python3 - "$src/lake-manifest.json" "$dest/lake-manifest.json" "$pkg" "$mode" "$rev" "$path" <<'PY'
 import json, sys
 src, out, pkg, mode, rev, path = sys.argv[1:]
 m = json.load(open(src))
