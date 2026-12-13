@@ -8,6 +8,7 @@
 
 module
 
+public import Assay.Vole.HeapOrder
 public import Assay.Vole.Convert
 public import Assay.Vole.Correlation
 public import Assay.Vole.Consistency
@@ -19,6 +20,8 @@ public import Assay.Vole.QuickSilver
 Import file of the generic VOLE-in-the-head layer, shared by the FAEST and SDitH models.
 It imports only Mathlib.
 
+* `Assay.Vole.HeapOrder` — seed-tree nodes in heap order (node `1` the root, children `2i`
+  and `2i + 1`): ancestors, siblings and the nodes on the paths above a set of hidden leaves.
 * `Assay.Vole.Convert` — VOLE from the leaf strings of a seed tree: the verifier's rows are
   the prover's rows shifted by `u` where the hidden leaf's label has a bit set, and do not
   depend on the hidden leaf.

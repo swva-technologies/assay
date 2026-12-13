@@ -552,6 +552,16 @@ end Kat
 
 section Vole
 
+-- Heap order: a node and its sibling have no common descendant; two ancestors of a node are
+-- comparable.
+example {c a : ℕ} (hc : 2 ≤ c) (h : Assay.HeapOrder.IsAncestor c a)
+    (hs : Assay.HeapOrder.IsAncestor (c ^^^ 1) a) : False :=
+  Assay.HeapOrder.not_isAncestor_both hc h hs
+
+example {i j a : ℕ} (hi : Assay.HeapOrder.IsAncestor i a) (hj : Assay.HeapOrder.IsAncestor j a) :
+    Assay.HeapOrder.IsAncestor i j ∨ Assay.HeapOrder.IsAncestor j i :=
+  Assay.HeapOrder.IsAncestor.total hi hj
+
 -- VOLE from seeds: the verifier's row is the prover's row minus `u` where the hidden leaf's
 -- label has bit `j` set.
 example {N κ : ℕ} {M : Type} [AddCommGroup M] (label : Fin N → Fin κ → Bool) (r : Fin N → M)
