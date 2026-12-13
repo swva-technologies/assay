@@ -23,8 +23,8 @@ removed because the cipher is broken; see `docs/CIPHER_RETROSPECTIVE.md`.
    EUF-CMA bound in the random-oracle model, and a linear-code-equivalence
    instance in the style of LESS.
 3. **The framework**: the known-answer-test harness, the shared CI gates, the
-   contract of a scheme repository and its template (§ 4); a generic
-   VOLE-in-the-head layer is next.
+   contract of a scheme repository and its template (§ 4), and the generic
+   VOLE-in-the-head layer (§ 5).
 4. **Case study (later).** Class-revealing encryption from the diagonal
    action of a commutative group action, under a weak-PRF assumption.
 
@@ -317,7 +317,48 @@ maps each parameter set to an `Assay.Kat.SignatureScheme`, a
 freeze, the guidance files, and `docs/PLAN.md` with the contract of § 4.5 as a
 checklist. `scripts/test_template.sh` checks all of this in CI.
 
-## 5. Conventions
+## 5. VOLE in the head
+
+`Assay.Vole` is the part of a VOLE-in-the-head proof that does not depend on the scheme. It
+imports only Mathlib. FAEST and SDitH round 3 both commit to their witness with a VOLE built
+from the leaves of a GGM tree, check its consistency with a hash drawn by Fiat–Shamir, and
+check the witness's polynomial constraints with QuickSilver; the parts below are those three
+steps, stated once.
+
+- **VOLE from seeds** (`Vole/Convert.lean`). The `N` leaf strings `r x` of a repetition lie
+  in any additive group, and each leaf carries a label in `Fin κ → Bool`. The prover's `u` is
+  the sum of the strings, its row `v j` the sum of those whose label has bit `j` set
+  (`voleU`, `voleV`). The verifier's row for a hidden leaf `δ` weights each string by the
+  difference of its label bit and `δ`'s (`voleQ`). `voleQ_eq` proves
+  `q j = v j - [bit j of δ] • u` and `voleQ_congr` that `q j` does not depend on `r δ`;
+  `voleQ_eq_sum_ne` gives the characteristic-two form the references compute (the strings
+  at leaves whose label differs from `δ`'s in bit `j`). The labelling is a parameter: FAEST
+  labels leaf `x` by its bits, SDitH walks the leaves in Gray-code order.
+- **The correlation** (`Vole/Correlation.lean`). Reading the `κ` rows at a position through
+  a family `β` of elements of an `A`-algebra `F` (a basis of `F_{2^κ}` over `F₂`) gives the
+  prover's tag, the verifier's key and the global key; `key_eq` is the VOLE correlation
+  `Q i = V i - u i • Δ`.
+- **Linear hashing** (`Vole/Consistency.lean`). `hashTags_key`: a matrix over `A` applied to
+  correlated bits, tags and keys keeps the correlation. This is the completeness of the
+  consistency check and of opening a linear function of the committed values. Its
+  soundness (an inconsistent prover is caught except with small probability over the hash)
+  is not yet proved.
+- **QuickSilver** (`Vole/QuickSilver.lean`). For a constraint `f` of total degree at most
+  `d` over a field and committed values with `Q i = V i + w i * Δ`, the verifier's value
+  `∑ k ≤ d, f_k (Q) Δ ^ (d - k)` is the value at `Δ` of a polynomial of degree at most `d`
+  whose top coefficient is `f (w)` (`checkPoly`, `eval_checkPoly`,
+  `natDegree_checkPoly_le`, `coeff_checkPoly`). Hence completeness (`check_complete`) and
+  soundness: if `f (w) ≠ 0`, whatever `d` coefficients the prover sends, at most `d` values
+  of `Δ` pass (`card_check_le`). QuickSilver's sign convention is `Q = V + w Δ`; the
+  correlation of `key_eq` is the same with global key `-Δ`.
+
+What remains for a full VOLE-in-the-head bound: the soundness of the consistency check, the
+combination of many constraints by a random challenge, zero knowledge from the masking
+values, and the Fiat–Shamir transform of the multi-round proof. A scheme repository proves
+that its reference computes the objects above (its leaf labelling, basis and constraint
+polynomials).
+
+## 6. Conventions
 
 `CLAUDE.md` holds the coding conventions (no `sorry`, no axioms, explicit
 universes, content-describing names, docstrings) and the release-messaging

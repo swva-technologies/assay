@@ -42,7 +42,10 @@ The library `Assay` has these parts:
    `.github/workflows/assay-gates.yml`), which this repository runs on
    itself. A template for scheme repositories (`template/`;
    `scripts/new_scheme_repo.sh NAME DEST` creates one pinned to this
-   commit). A generic VOLE-in-the-head layer is next.
+   commit). The generic VOLE-in-the-head layer (`Assay.Vole`, on Mathlib
+   alone): VOLE from the leaves of a seed tree, the VOLE correlation, linear
+   hashing of correlated values, and the QuickSilver degree check with its
+   completeness and soundness.
 
 Each scheme is modelled in its own repository, `assay-<scheme>`, which pins
 a commit of this one. Scheme repositories are listed here once they are
@@ -82,6 +85,7 @@ Zero `sorry`, zero custom axioms. Every declaration depends only on
 | Random self-reduction: the multi-target problem is at most twice as easy as the two-key problem (given `(x₀, g • x₀)`, find `g'` with `g' • x₀ = g • x₀`), so the multi-key bounds hold on the same problem as the one-key signature | `Assay.mkSelfReduction_bound`, `mkSignature_euf_cma_twoKey_bound`, `mkSignatureSparse_euf_cma_twoKey_bound` | Proved; security is under the assumption that the two-key problem is hard for the key distribution |
 | GGM seed tree compressing the revealed round seeds, over any prefix-free leaf set (complete or truncated trees): rebuilding from the published maximal-full-subtree cover recovers the seed of every revealed leaf and of no other leaf (generic; the concrete layout, SHAKE expansion and byte encoding are the downstream LESS instance) | `Assay.SeedTree.seedAt_eq_descend_of_cover`, `exists_inCover_prefix`, `mem_of_inCover_prefix` | Proved |
 | Known-answer-test harness: decoding a hexadecimal encoding returns the bytes; draws from a seed-expansion randomness source are consecutive slices of the expansion | `Assay.Kat.Hex.decode_encode`, `Assay.Kat.Harness.RandomBytes.draw_ofExpansion` | Proved |
+| VOLE in the head: the verifier's VOLE rows from all leaves but the hidden one satisfy the VOLE correlation `Q = V - u • Δ` and do not depend on the hidden leaf; linear maps preserve the correlation; QuickSilver is complete, and a false constraint of degree at most `d` passes for at most `d` values of `Δ` | `Assay.Vole.voleQ_eq`, `voleQ_congr`, `key_eq`, `hashTags_key`, `check_complete`, `card_check_le` | Proved |
 
 "Proved" means no hypotheses beyond the theorem's arguments. "Statement
 only" means a `Prop` with no inhabitant yet; it is never cited as a result.

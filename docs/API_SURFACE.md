@@ -97,6 +97,17 @@ hard for the key distribution.
 
 No declaration listed here is Statement only.
 
+## VOLE in the head (`Assay.Vole`, Mathlib only)
+
+Module paths are relative to `Assay/Vole/`.
+
+| Declaration | Module | Status |
+|-------------|--------|--------|
+| `Assay.Vole.voleU`, `voleV`, `voleQ`, `voleQ_eq` (the verifier's row is `v j - [bit j of δ] • u`), `voleQ_congr` (it does not depend on the hidden leaf's string), `voleQ_eq_sum_ne` (characteristic-two form) | `Convert.lean` | Proved |
+| `Assay.Vole.tag`, `key`, `globalKey`, `key_eq` (the VOLE correlation `Q i = V i - u i • Δ`), `key_congr` | `Correlation.lean` | Proved |
+| `Assay.Vole.hashBits`, `hashTags`, `hashTags_key`, `hashTags_key_eq` (a matrix over the bits preserves the correlation) | `Consistency.lean` | Proved |
+| `Assay.Vole.checkValue`, `checkPoly`, `eval_checkPoly`, `natDegree_checkPoly_le`, `coeff_checkPoly` (the verifier's value is a polynomial in `Δ` of degree at most `d` with top coefficient `f (w)`), `check_complete` (QuickSilver completeness), `card_check_le` (soundness: a false constraint of degree at most `d` passes for at most `d` values of `Δ`) | `QuickSilver.lean` | Proved |
+
 ## Known-answer-test harness
 
 Module paths are relative to `Assay/Kat/`. The harness imports no Mathlib.

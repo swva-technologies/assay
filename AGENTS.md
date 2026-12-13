@@ -37,8 +37,10 @@ The library has these parts:
    runner; it imports no Mathlib) and the shared CI gates (`gates/`, the
    reusable workflow `.github/workflows/assay-gates.yml`), which this
    repository's own CI runs too, and the scheme-repository template
-   (`template/`, instantiated by `scripts/new_scheme_repo.sh`). A generic
-   VOLE-in-the-head layer is next.
+   (`template/`, instantiated by `scripts/new_scheme_repo.sh`).
+4. **VOLE in the head** (`Assay.Vole`, Mathlib only): VOLE from seed-tree
+   leaves, the VOLE correlation, linear hashing, and the QuickSilver degree
+   check (completeness and soundness), shared by the FAEST and SDitH models.
 
 **This repository is public.** Never put unpublished findings about a
 reference implementation (counterexamples, crashes, vulnerabilities) here;
@@ -117,7 +119,8 @@ from `Assay.lean`. `Assay.Signatures` and the modules below it import VCVio;
 the modules under `Assay/GroupAction/` and `Assay/Hardness/` must never import
 VCVio or a signature module, and the modules under `Assay/Kat/` import only
 Lean's core, VCVio's pure algorithms (`VCVio.Algorithms.*`) and each other
-(`scripts/check_layering.sh`).
+(`scripts/check_layering.sh`); the modules under `Assay/Vole/` import only
+Mathlib and each other.
 
 ## Source layout
 
@@ -161,6 +164,11 @@ Assay/
   Kat/Harness.lean                  NIST harness seeds and messages; randomness sources, draw_ofExpansion
   Kat/Scheme.lean                   SignatureScheme: sizes, randomness, keygen, sign, verify, rejection cases
   Kat/Runner.lean                   The runner: layout, keys, signatures, verification, rejection; env config
+  Vole.lean                         Import file of the VOLE-in-the-head layer (Mathlib only)
+  Vole/Convert.lean                 VOLE from seed-tree leaves: q = v - [bit of δ] • u, independent of the hidden leaf
+  Vole/Correlation.lean             The rows as field elements: the VOLE correlation Q = V - u • Δ
+  Vole/Consistency.lean             Linear maps (the consistency check's hash) preserve the correlation
+  Vole/QuickSilver.lean             QuickSilver degree check: completeness, soundness (at most d passing Δ)
 gates/                              Shared CI gates (also used by scheme repositories)
   check_no_sorry.sh                 Comment-aware no-sorry grep
   check_no_axiom_decls.sh           No axiom declarations
@@ -461,7 +469,7 @@ this repository's own checks:
    (`gates/check_naming.sh`).
 9. Import layering (`scripts/check_layering.sh`): the reductions import only
    Mathlib and each other; the harness only Lean's core, VCVio's pure
-   algorithms and itself.
+   algorithms and itself; the VOLE layer only Mathlib and itself.
 10. Harness self-test (`lake exe kat_selftest`), built with no warnings.
 11. Template test (`scripts/test_template.sh`): a repository created from
     `template/` builds without warnings and passes its tests and the gates.

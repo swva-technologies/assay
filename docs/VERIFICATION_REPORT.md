@@ -5,7 +5,7 @@
 | Build | `lake build Assay` (CI; `Assay.Signatures` builds VCVio from source) | success, no warnings |
 | No `sorry` | `gates/check_no_sorry.sh Assay`; `sorryAx` in the axiom audit | none |
 | No custom axioms | `gates/check_no_axiom_decls.sh Assay` | none |
-| Import layering | `scripts/check_layering.sh` | `Assay/GroupAction/`, `Assay/Hardness/` import only Mathlib and each other; `Assay/Kat/` only Lean's core, `VCVio.Algorithms.*` and itself |
+| Import layering | `scripts/check_layering.sh` | `Assay/GroupAction/`, `Assay/Hardness/` import only Mathlib and each other; `Assay/Kat/` only Lean's core, `VCVio.Algorithms.*` and itself; `Assay/Vole/` only Mathlib and itself |
 | Axiom dependencies | `gates/axiom_audit.sh Assay` | every `Assay.*` constant depends only on `propext`, `Classical.choice`, `Quot.sound` |
 | Headline statements | `lake env lean scripts/HeadlineStatements.lean` | compiles |
 | Hypothesis consumption | `python3 gates/audit_hypothesis_consumption.py Assay` | zero violations |
