@@ -133,6 +133,11 @@ def runner : IO Unit := do
   Runner.checkScheme cfg (Harness.draws 3) { toy with signatureLength := .atMost 16 }
   expectFailure "a signature over the maximum" "not at most 15 bytes" <|
     Runner.checkScheme cfg (Harness.draws 3) { toy with signatureLength := .atMost 15 }
+  -- A wrong key in test 0 is reported from test 0 on, and skipped from test 1 on.
+  writeToy dir (tests.modify 0 fun t => { t with pk := SignatureScheme.flipBit t.pk 0 })
+  expectFailure "a wrong key in the first test" "test 0: public key mismatch" <|
+    Runner.checkScheme cfg (Harness.draws 3) toy
+  Runner.checkScheme { cfg with first := 1 } (Harness.draws 3) toy
   writeToy dir (tests.modify 1 fun t => { t with seed := SignatureScheme.flipBit t.seed 0 })
   expectFailure "a seed that is not the harness's" "differs from the harness's draws" <|
     Runner.checkScheme cfg (Harness.draws 3) toy

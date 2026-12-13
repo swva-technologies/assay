@@ -7,8 +7,8 @@ import SCHEMENAME
 `lake exe kat` checks each parameter set against the reference's `.rsp` file in `kat/reference/`
 (fetched by `scripts/fetch_kat.sh`) with `Assay.Kat.Runner`: the layout, the harness's seeds
 and messages, the keys, the signed messages, verification and rejection cases. The environment
-variables `KAT_KEYGEN_TESTS`, `KAT_SIGN_TESTS`, `KAT_VERIFY_TESTS`, `KAT_REJECT_TESTS` and
-`KAT_FILES` choose how much to run.
+variables `KAT_KEYGEN_TESTS`, `KAT_SIGN_TESTS`, `KAT_VERIFY_TESTS`, `KAT_REJECT_TESTS`,
+`KAT_FIRST` and `KAT_FILES` choose how much to run.
 -/
 
 open Assay.Kat

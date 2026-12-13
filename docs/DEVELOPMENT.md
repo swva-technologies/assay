@@ -237,9 +237,10 @@ number, message length, key sizes, signature length, the signed message's prefix
 harness's draws; for the first `keygenTests` tests the keys; for the first `signTests` the
 signed messages; for the first `verifyTests` acceptance of the signature; and for the first
 `rejectTests` refusal of modified inputs, generic and scheme-specific. The counts come from
-`KAT_KEYGEN_TESTS`, `KAT_SIGN_TESTS`, `KAT_VERIFY_TESTS` and `KAT_REJECT_TESTS`, and
-`KAT_FILES` selects parameter sets by name, so a CI run can check a subset and a local run
-everything.
+`KAT_KEYGEN_TESTS`, `KAT_SIGN_TESTS`, `KAT_VERIFY_TESTS` and `KAT_REJECT_TESTS`,
+`KAT_FIRST` starts those checks at a later test (so a long full run can be split across
+processes), and `KAT_FILES` selects parameter sets by name, so a CI run can check a subset and
+a local run everything.
 
 Signatures may have a fixed length or a maximum (`Assay.Kat.SignatureLength`). Checks that only
 one scheme needs (LESS's canonical-form agreement, a block-cipher vector) stay in that

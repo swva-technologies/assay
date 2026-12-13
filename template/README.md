@@ -29,7 +29,8 @@ lake exe cache get              # Mathlib build cache
 lake build                      # the SCHEMENAME library
 ./scripts/fetch_kat.sh          # the reference's KATs into kat/reference/ (data only)
 lake exe kat                    # known-answer tests (KAT_KEYGEN_TESTS, KAT_SIGN_TESTS,
-                                #   KAT_VERIFY_TESTS, KAT_REJECT_TESTS, KAT_FILES=<name>,...)
+                                #   KAT_VERIFY_TESTS, KAT_REJECT_TESTS, KAT_FIRST,
+                                #   KAT_FILES=<name>,...)
 ```
 
 CI runs Assay's shared gates (`assay-gates.yml`) at the Assay commit pinned in
