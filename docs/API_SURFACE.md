@@ -61,8 +61,7 @@ same diff.
 
 The LESS instance of these signatures (monomial code equivalence, the RREF
 canonical form, Gauss–Jordan elimination) and its headline declarations are
-in [assay-less](https://github.com/swva-technologies/assay-less), in that
-repository's `docs/API_SURFACE.md`.
+in a downstream scheme repository that is not yet public.
 
 Paths are relative to `Assay/`. The EUF-CMA theorem is an unconditional
 bound: forgery probability is bounded by the success probability of an
