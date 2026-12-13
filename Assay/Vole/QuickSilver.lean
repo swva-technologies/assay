@@ -57,8 +57,10 @@ variable {σ F : Type*} [Field F]
 /-- The line `a + b X`. -/
 noncomputable def line (a b : F) : F[X] := C b * X + C a
 
+/-- A line has degree at most one. -/
 theorem natDegree_line_le (a b : F) : (line a b).natDegree ≤ 1 := natDegree_linear_le
 
+/-- The coefficient of degree one of the line `a + b X` is its slope `b`. -/
 theorem coeff_line_one (a b : F) : (line a b).coeff 1 = b := by
   simp [line, coeff_C]
 
