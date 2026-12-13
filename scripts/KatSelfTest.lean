@@ -1,0 +1,147 @@
+/-
+  Assay - machine-checked cryptographic reference specifications
+  Copyright (C) 2026  Adam Hall
+  This program comes with ABSOLUTELY NO WARRANTY.
+  This is free software, and you are welcome to redistribute it
+  under certain conditions. See: https://github.com/hatter6822/Orbcrypt/blob/main/LICENSE
+-/
+
+import Assay.Kat
+
+/-!
+# Self-tests of the harness
+
+Run with `lake exe assay_test` (CI does). Any failure raises an error.
+
+* **The NIST generator's draws** against the first seed and message that every NIST
+  post-quantum `.rsp` file shares (`count = 0`).
+* **Hexadecimal parsing** of both cases, and refusal of odd lengths and non-digits.
+* **The runner on a toy scheme.** The test writes a three-test `.rsp` file for a toy scheme
+  with `Assay.Kat.Rsp.render`, reads it back, and runs `Assay.Kat.Runner.checkScheme` on it. It then
+  checks that the runner reports each kind of fault: wrong keys, a wrong signature, a verifier
+  that accepts everything, a seed that is not the harness's, and a wrong declared size.
+-/
+
+namespace KatSelfTest
+
+open Assay.Kat
+
+/-- Fail with `msg` unless `ok`. -/
+def check (ok : Bool) (msg : String) : IO Unit :=
+  unless ok do throw (IO.userError msg)
+
+/-- The bytes of a hexadecimal literal of the tests. -/
+def hex (s : String) : ByteArray :=
+  match Hex.ofHex s with
+  | .ok b => b
+  | .error _ => ByteArray.empty
+
+/-- Test 0 of every NIST `.rsp` file: its seed and its 33-byte message. -/
+def harnessDraws : IO Unit := do
+  let d := Harness.draws 2
+  check (d[0]!.1 == hex "061550234D158C5EC95595FE04EF7A25767F2E24CC2BC479D09D86DC9ABCFDE7056A8C266F9EF97ED08541DBD2E1FFA1")
+    "harness: seed of test 0"
+  check (d[0]!.2 == hex "D81C4D8D734FCBFBEADE3D3F8A039FAA2A2C9957E835AD55B22E75BF57BB556AC8")
+    "harness: message of test 0"
+  check (d[1]!.2.size = 66) "harness: message length of test 1"
+  IO.println "harness: the draws of test 0 match the NIST files"
+
+/-- Hexadecimal parsing. -/
+def hexParsing : IO Unit := do
+  check (match Hex.ofHex "00aBcD7f" with
+    | .ok b => b == ⟨#[0x00, 0xab, 0xcd, 0x7f]⟩ | .error _ => false) "hex: mixed case"
+  check (Hex.toHex ⟨#[0x00, 0xab, 0xcd, 0x7f]⟩ == "00ABCD7F") "hex: upper-case output"
+  check (match Hex.ofHex "abc" with | .error _ => true | .ok _ => false) "hex: odd length"
+  check (match Hex.ofHex "0g" with | .error _ => true | .ok _ => false) "hex: non-digit"
+  IO.println "hex: parsing and printing"
+
+/-- The toy scheme's message digest: the byte sum plus the length, modulo 256. -/
+def digest (msg : ByteArray) : UInt8 :=
+  msg.foldl (· + ·) msg.size.toUInt8
+
+/-- The toy scheme's tag over a nonce `r`: `r_j ⊕ sk_j ⊕ digest msg` for `j < 8`. -/
+def tag (sk r msg : ByteArray) : ByteArray :=
+  ⟨(Array.range 8).map fun j => r.get! j ^^^ sk.get! j ^^^ digest msg⟩
+
+/-- The byte reversal of a byte string. -/
+def reverse (b : ByteArray) : ByteArray :=
+  ⟨b.data.reverse⟩
+
+/-- A toy scheme, insecure by design, that exercises the runner: an 8-byte secret key drawn
+from the stream, its reversal as public key, and as signature an 8-byte nonce drawn after it
+followed by `tag`. -/
+def toy : SignatureScheme where
+  name := "TOY"
+  rspFile := "toy/PQCsignKAT_8.rsp"
+  publicKeyBytes := 8
+  secretKeyBytes := 8
+  signatureLength := .fixed 16
+  keygen rng :=
+    let (sk, rng) := Harness.nist.draw rng 8
+    some ((reverse sk, sk), rng)
+  sign sk msg rng :=
+    let (r, _) := Harness.nist.draw rng 8
+    some (r ++ tag sk r msg)
+  verify pk msg sig :=
+    sig.size == 16 && pk.size == 8 &&
+      sig.extract 8 16 == tag (reverse pk) (sig.extract 0 8) msg
+
+/-- The toy scheme's tests, from the harness's draws. -/
+def toyTests (n : Nat) : Array Rsp.SignTest := Id.run do
+  let mut out := #[]
+  for i in [0:n] do
+    let (seed, msg) := (Harness.draws n)[i]!
+    let some ((pk, sk), rng) := toy.keygen (toy.randomness.init seed) | return out
+    let some sig := toy.sign sk msg rng | return out
+    let t : Rsp.SignTest :=
+      ⟨i, seed, msg.size, msg, pk, sk, msg.size + sig.size, msg ++ sig⟩
+    out := out.push t
+  return out
+
+/-- Write `tests` as the toy's `.rsp` file under `dir`. -/
+def writeToy (dir : System.FilePath) (tests : Array Rsp.SignTest) : IO Unit := do
+  IO.FS.createDirAll (dir / "toy")
+  IO.FS.writeFile (dir / toy.rspFile) (Rsp.render "TOY" tests)
+
+/-- Expect `act` to fail with an error that mentions `fragment`. -/
+def expectFailure (what fragment : String) (act : IO Unit) : IO Unit := do
+  let failed ← try act; pure none catch e => pure (some (toString e))
+  match failed with
+  | none => throw (IO.userError s!"runner: {what} was not reported")
+  | some e => check ((e.splitOn fragment).length > 1) s!"runner: {what} reported as: {e}"
+
+/-- The runner on the toy scheme, and on each kind of fault. -/
+def runner : IO Unit := do
+  let dir : System.FilePath := ".lake/assay-test"
+  let tests := toyTests 3
+  let cfg : Runner.Config := { katDir := dir, expectedTests := 3, rejectTests := 3 }
+  writeToy dir tests
+  check ((← Rsp.readSignTests (dir / toy.rspFile)).map Rsp.SignTest.lines ==
+    tests.map Rsp.SignTest.lines) "rsp: rendering does not read back"
+  Runner.checkScheme cfg (Harness.draws 3) toy
+  expectFailure "a wrong public key" "public key mismatch" <|
+    Runner.checkScheme cfg (Harness.draws 3)
+      { toy with keygen := fun rng => (toy.keygen rng).map fun ((pk, sk), r) =>
+          ((SignatureScheme.flipBit pk 3, sk), r) }
+  expectFailure "a wrong signature" "signed message mismatch" <|
+    Runner.checkScheme cfg (Harness.draws 3)
+      { toy with sign := fun sk msg rng => (toy.sign sk msg rng).map (·.push 0) }
+  expectFailure "a verifier that accepts everything" "accepted" <|
+    Runner.checkScheme cfg (Harness.draws 3) { toy with verify := fun _ _ _ => true }
+  expectFailure "a wrong declared size" "signature is 16 bytes" <|
+    Runner.checkScheme cfg (Harness.draws 3) { toy with signatureLength := .fixed 17 }
+  Runner.checkScheme cfg (Harness.draws 3) { toy with signatureLength := .atMost 16 }
+  expectFailure "a signature over the maximum" "not at most 15 bytes" <|
+    Runner.checkScheme cfg (Harness.draws 3) { toy with signatureLength := .atMost 15 }
+  writeToy dir (tests.modify 1 fun t => { t with seed := SignatureScheme.flipBit t.seed 0 })
+  expectFailure "a seed that is not the harness's" "differs from the harness's draws" <|
+    Runner.checkScheme cfg (Harness.draws 3) toy
+  IO.println "runner: the toy scheme passes, and each fault is reported"
+
+end KatSelfTest
+
+/-- Run every self-test; any failure raises an error. -/
+def main : IO Unit := do
+  KatSelfTest.harnessDraws
+  KatSelfTest.hexParsing
+  KatSelfTest.runner

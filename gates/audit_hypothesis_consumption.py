@@ -7,37 +7,29 @@
 # under certain conditions. See: https://github.com/hatter6822/Orbcrypt/blob/main/LICENSE
 #
 """
-audit_hypothesis_consumption.py — pre-merge gate for the "theatrical
-theorem" pattern.
+audit_hypothesis_consumption.py - flag theorems that ignore a hypothesis.
 
-A "theatrical theorem" is one whose proof body never references a
-non-underscored hypothesis name in the parameter list. The pattern has
-recurred across post-landing audits — R-TI Phase 3 v1, Workstream I v1,
-the Stage-3/Stage-5 identity-case witnesses, and the audit-2 cleanup
-of the post-Path-B Discharge.lean — and each recurrence has been caught
-only by a deep-audit pass *after* landing. This gate catches the
-regression pre-merge.
+A theorem whose proof never uses one of its named hypotheses usually states
+less than it appears to: the hypothesis is decoration, and a reader who trusts
+the statement is misled. This gate parses the Lean theorem and lemma
+declarations under the given source directories, extracts their explicit
+binders, and checks that each non-underscored hypothesis name occurs after its
+binder (in a later binder, the conclusion or the proof body).
 
-Strategy: regex-parse Lean theorem/lemma declarations under `Assay/` and `Assay/`,
-extract their parameter lists, and check whether each non-underscored
-hypothesis name appears as a token in the proof body. Tactics that
-consume hypotheses by type (`omega`, `simp`, `simp_all`, `assumption`,
-`aesop`, `decide`, `linarith`, etc.) short-circuit the check (treat the
-body as covering all hypotheses).
+Tactics that consume hypotheses by type (`omega`, `simp`, `decide`, `aesop`,
+`assumption`, ...) short-circuit the check for that theorem. Underscored names
+(`_hFoo`) are exempt by Lean's convention for intentionally unused bindings.
 
-Allow-list: theorems whose hypothesis is intentionally a release-facing
-*signature marker* — its presence is the API content even if the proof
-does not consume it. Underscored names (`_h_foo`) are exempt by
-convention (Lean's "intentionally unused" prefix).
+Exceptions go in an allow file, one per line: `<file suffix> <theorem name>`,
+followed by `#` and the justification. Blank lines and lines starting with `#`
+are ignored.
 
-Output: list of `<file>:<line>: theorem '<name>': hypothesis '<hyp>'
-not consumed` violations. Exit code 1 on any finding.
+Usage (from the repository root):
 
-Usage:
-    python3 scripts/audit_hypothesis_consumption.py
+    python3 gates/audit_hypothesis_consumption.py [--allow FILE] DIR [DIR ...]
 
-This is a Workstream-2 deliverable of the 2026-05-06 structural review;
-see `docs/dev_history/AUDIT_2026-05-06_STRUCTURAL_REVIEW.md` § 1 row 2.
+Output: `<file>:<line>: theorem '<name>': hypothesis '<hyp>' not consumed`.
+Exit code 1 on any finding, 2 on a missing directory or allow file.
 """
 
 from __future__ import annotations
@@ -46,61 +38,42 @@ import re
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
-SOURCE_DIRS = [ROOT / "Assay"]
+ROOT = Path.cwd()
 
 # Tactics that consume hypotheses by type (not by name). When any of these
-# appears in the proof body, we cannot reliably detect unused hypotheses
-# and short-circuit the per-theorem check (treat all hypotheses as
-# consumed). The list is conservative — adding a tactic only weakens
-# detection on theorems that already use it; missing one only causes
-# false positives that the allow-list can handle.
+# appears in the proof body, unused hypotheses cannot be detected reliably, so
+# the theorem is skipped. Adding a tactic only weakens detection on theorems
+# that use it; a missing one only causes false positives.
 HYPOTHESIS_CONSUMING_TACTICS = frozenset({
-    # Arithmetic decision procedures — close goals using all in-context
-    # numeric hypotheses without referencing them by name.
     "omega", "linarith", "nlinarith", "polyrith",
-    # Simp family — consumes any hypothesis tagged `[simp]` and uses
-    # local hypotheses in `simp_all` mode.
     "simp", "simp_all", "simp_arith", "simp_rw", "simpa",
-    # Decidability decision procedures.
     "decide", "decide!",
-    # Hypothesis lookups by type.
     "assumption",
-    # Automation closing tactics — use any hypothesis they need.
     "aesop", "tauto",
-    # Algebraic normalization — close goals from hypotheses by
-    # rewriting / cancellation.
     "field_simp", "ring", "ring_nf", "noncomm_ring", "abel", "abel_nf",
-    # Hint / search tactics.
     "exact?", "apply?", "hint", "search_proof",
-    # Case splits that materialize / consume implicit goals.
     "fin_cases", "interval_cases",
-    # Linear combination tactic.
     "linear_combination",
-    # NOTE: `rfl`, `trivial`, and `match_target` are NOT in the list.
-    # `rfl` is pure reflexivity (doesn't consume hypotheses); a proof
-    # body of just `rfl` with an unused hypothesis IS theatrical and
-    # should be flagged. `trivial` is similar (it's `rfl ; assumption`
-    # in older Lean, but in Lean 4's Mathlib it's mostly `rfl`-like).
+    # `rfl` and `trivial` are deliberately absent: a proof of just `rfl` with
+    # an unused hypothesis does ignore it.
 })
 
-# Allow-list: (file_suffix, theorem_name) pairs whose unused hypothesis
-# is a deliberate release-facing signature marker. Each entry must be
-# justified inline. The list starts empty; entries land only when a
-# review establishes the hypothesis is API-essential despite being
-# unconsumed.
-ALLOW_LIST: set[tuple[str, str]] = {
-    # K4 companion (audit 2026-04-21 finding M1, Workstream K4 of
-    # `docs/dev_history/AUDIT_2026-04-21_WORKSTREAM_PLAN.md`): the
-    # `_hDistinct` hypothesis is a release-facing signature marker —
-    # it pins the theorem to the classical IND-1-CPA distinct-challenge
-    # game shape. The bound holds for every adversary (collision or
-    # not) per `indCPAAdvantage_collision_zero`, so `_hDistinct` is
-    # not consumed in the proof. Already underscored, so this entry is
-    # defensive (the gate's underscore exemption already covers it).
-    ("Hardness/Reductions.lean",
-     "concrete_hardness_chain_implies_1cpa_advantage_bound_distinct"),
-}
+# (file suffix, theorem name) pairs exempted by the allow file.
+ALLOW_LIST: set[tuple[str, str]] = set()
+
+
+def read_allow_file(path: Path) -> set[tuple[str, str]]:
+    """Read `<file suffix> <theorem name> # justification` lines."""
+    entries: set[tuple[str, str]] = set()
+    for raw in path.read_text(encoding="utf-8").splitlines():
+        line = raw.split("#", 1)[0].strip()
+        if not line:
+            continue
+        parts = line.split()
+        if len(parts) != 2:
+            raise ValueError(f"{path}: malformed allow entry: {raw!r}")
+        entries.add((parts[0], parts[1]))
+    return entries
 
 
 def strip_comments(src: str) -> str:
@@ -436,41 +409,41 @@ def audit_file(path: Path) -> list[tuple[int, str, str]]:
     return findings
 
 
-def main() -> int:
-    for source_dir in SOURCE_DIRS:
-        if not source_dir.is_dir():
-            print(
-                f"error: source directory not found at {source_dir}",
-                file=sys.stderr,
-            )
+def main(argv: list[str]) -> int:
+    args = list(argv)
+    if len(args) >= 2 and args[0] == "--allow":
+        allow_path = Path(args[1])
+        if not allow_path.is_file():
+            print(f"error: allow file not found at {allow_path}", file=sys.stderr)
             return 2
-    files = sorted(f for d in SOURCE_DIRS for f in d.rglob("*.lean"))
+        ALLOW_LIST.update(read_allow_file(allow_path))
+        args = args[2:]
+    if not args:
+        print("usage: audit_hypothesis_consumption.py [--allow FILE] DIR [DIR ...]",
+              file=sys.stderr)
+        return 2
+    source_dirs = [ROOT / d for d in args]
+    for source_dir in source_dirs:
+        if not source_dir.is_dir():
+            print(f"error: source directory not found at {source_dir}", file=sys.stderr)
+            return 2
+    files = sorted(f for d in source_dirs for f in d.rglob("*.lean"))
     total = 0
     for f in files:
         for line, thm, hyp in audit_file(f):
             rel = f.relative_to(ROOT)
-            print(
-                f"{rel}:{line}: theorem '{thm}': "
-                f"hypothesis '{hyp}' not consumed in proof body"
-            )
+            print(f"{rel}:{line}: theorem '{thm}': hypothesis '{hyp}' not consumed in proof body")
             total += 1
     if total:
-        print(
-            f"\nFAIL: {total} theatrical-theorem violation(s) found "
-            f"across {len(files)} files.",
-            file=sys.stderr,
-        )
-        print(
-            "Either consume the hypothesis in the proof, prefix it "
-            "with '_' to mark it intentionally unused, or add it to "
-            "ALLOW_LIST in scripts/audit_hypothesis_consumption.py "
-            "with an inline justification.",
-            file=sys.stderr,
-        )
+        print(f"\nFAIL: {total} unconsumed hypothesis finding(s) across {len(files)} files.",
+              file=sys.stderr)
+        print("Consume the hypothesis in the proof, prefix it with '_' to mark it "
+              "intentionally unused, or add it to the allow file with a justification.",
+              file=sys.stderr)
         return 1
-    print(f"OK: {len(files)} files audited; zero violations.")
+    print(f"OK: {len(files)} files audited; zero findings.")
     return 0
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(main(sys.argv[1:]))

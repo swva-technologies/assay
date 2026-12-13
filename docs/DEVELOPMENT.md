@@ -22,7 +22,10 @@ removed because the cipher is broken; see `docs/CIPHER_RETROSPECTIVE.md`.
    a canonical-form quotient variant, the Fiat–Shamir signature with an
    EUF-CMA bound in the random-oracle model, and a linear-code-equivalence
    instance in the style of LESS.
-3. **Case study (later).** Class-revealing encryption from the diagonal
+3. **The framework**: the known-answer-test harness, the shared CI gates and
+   the contract of a scheme repository (§ 4); a scheme-repository template
+   and a generic VOLE-in-the-head layer are next.
+4. **Case study (later).** Class-revealing encryption from the diagonal
    action of a commutative group action, under a weak-PRF assumption.
 
 ## 2. Mathematical content of the reductions
@@ -186,7 +189,118 @@ assumption that the group-action relation is hard on average for the chosen
 key distribution. The worst-case reductions of § 2 are not evidence for that
 assumption.
 
-## 4. Conventions
+## 4. The framework
+
+Assay checks executable Lean models of cryptographic schemes against their
+references and keeps the checks of every scheme repository identical. This
+section describes the known-answer-test harness (`Assay.Kat`), the gates, and
+what a scheme repository provides.
+
+### 4.1 The pin chain
+
+```
+Mathlib, VCVio  →  assay  →  assay-<scheme>
+```
+
+A scheme repository requires this repository at a commit and receives Mathlib
+and VCVio through it. To move Mathlib or VCVio, bump this repository's pins,
+then each scheme's pin; `lean-toolchain` is the same everywhere. The harness
+imports no Mathlib module (only Lean's core and VCVio's pure
+`VCVio.Algorithms.*`), so a scheme's known-answer-test executable stays small
+and `lake build Assay.Kat` builds in a minute.
+
+### 4.2 The harness
+
+The NIST harness of the post-quantum processes, `PQCgenKAT_sign.c`, does the same thing
+for every signature submission:
+
+1. Seed the AES-256 counter-mode generator with the bytes `0, 1, …, 47`.
+2. For test `i`, draw a 48-byte seed and a message of `33 (i + 1)` bytes.
+3. Reseed `randombytes` with the test's seed, run key generation, then sign the message.
+4. Write `count`, `seed`, `mlen`, `msg`, `pk`, `sk`, `smlen` and `sm` (the message followed
+   by its signature) to the `.rsp` file.
+
+`Assay.Kat.Harness.draws` replays steps 1 and 2 with VCVio's generator, so every seed and message
+of a file is checked without the reference's C code. `Assay.Kat.Harness.RandomBytes` models the
+stream of step 3: `Assay.Kat.Harness.nist` is the standard generator, and
+`RandomBytes.ofExpansion` covers submissions that replace it with an expansion of the seed
+(LESS uses SHAKE).
+
+A scheme's key generation receives the freshly seeded stream and returns the state it leaves;
+signing continues from that state. This is the order of the reference harness, and it is why
+`Assay.Kat.SignatureScheme.keygen` returns the state.
+
+### 4.3 The runner
+
+`Assay.Kat.Runner.checkScheme` reads one `.rsp` file and checks, for each test, the layout (test
+number, message length, key sizes, signature length, the signed message's prefix) and the
+harness's draws; for the first `keygenTests` tests the keys; for the first `signTests` the
+signed messages; for the first `verifyTests` acceptance of the signature; and for the first
+`rejectTests` refusal of modified inputs, generic and scheme-specific. The counts come from
+`KAT_KEYGEN_TESTS`, `KAT_SIGN_TESTS`, `KAT_VERIFY_TESTS` and `KAT_REJECT_TESTS`, and
+`KAT_FILES` selects parameter sets by name, so a CI run can check a subset and a local run
+everything.
+
+Signatures may have a fixed length or a maximum (`Assay.Kat.SignatureLength`). Checks that only
+one scheme needs (LESS's canonical-form agreement, a block-cipher vector) stay in that
+scheme's `scripts/KnownAnswerTests.lean`, before or after `Assay.Kat.Runner.run`.
+
+### 4.4 The gates
+
+`gates/` holds the checks every repository runs, and `.github/workflows/assay-gates.yml` runs
+them as a reusable workflow:
+
+| Gate | Script | What it rejects |
+| --- | --- | --- |
+| Build without warnings | workflow step | any `warning:` in the build log |
+| No `sorry` | `check_no_sorry.sh` | `sorry` outside comments and docstrings |
+| No `axiom` | `check_no_axiom_decls.sh` | `axiom` declarations |
+| Manifest drift | `check_manifest_drift.py` | a lakefile pin that `lake-manifest.json` does not match |
+| Hypothesis consumption | `audit_hypothesis_consumption.py` | a theorem whose proof ignores a named hypothesis |
+| Axiom audit | `axiom_audit.sh` | a constant depending on anything but `propext`, `Classical.choice`, `Quot.sound` |
+| Headline freeze | workflow step | a changed headline statement without an edit to `scripts/HeadlineStatements.lean` |
+| Naming | `check_naming.sh` | a new declaration named after a process (workstream, phase, step, session) |
+| Tests | workflow input | whatever the repository's test command finds, such as a known-answer mismatch |
+
+A scheme repository's workflow is a few lines:
+
+```yaml
+jobs:
+  gates:
+    uses: swva-technologies/assay/.github/workflows/assay-gates.yml@<Assay commit>
+    with:
+      roots: SDitH
+      test-command: ./scripts/fetch_kat.sh && lake build kat && KAT_SIGN_TESTS=1 lake exe kat
+```
+
+The workflow reads the scripts from `.lake/packages/assay`, so they are those of the Assay
+commit in the lakefile; pin the workflow to the same commit. Assay runs the same
+workflow on itself (`assay-path: "."`), followed by its layering check and the harness
+self-test `lake exe kat_selftest`.
+
+### 4.5 What a scheme repository provides
+
+A scheme joins the framework when its repository has:
+
+1. **A pinned target**: the reference's repository, tag and commit, and the specification's
+   version, recorded in its plan.
+2. **The pinned chain**: Assay at a commit, and `lean-toolchain` equal to Assay's.
+3. **Parameter sets as data**, with sizes proved equal to the specification's tables.
+4. **Executable key generation, signing and verification** on byte arrays, using shared
+   primitives from VCVio.
+5. **All official known-answer tests reproduced** through `Assay.Kat.Runner`.
+6. **Recorded specification quirks**: each place where the document, the reference code and
+   the model disagree, and which one the model follows.
+7. **Bridge theorems**: each executable function proved equal to a mathematical
+   specification, or listed as tested only.
+8. **Correctness**: honest signatures verify, for every parameter set.
+9. **Security**: the scheme's notion as a bound on a named reduction, under named
+   `Prop`-valued assumptions.
+10. **The shared gates** in CI, through `assay-gates.yml`.
+
+Items 1–5 and 10 make a checked reference; items 6–9 make it a verified one.
+
+## 5. Conventions
 
 `CLAUDE.md` holds the coding conventions (no `sorry`, no axioms, explicit
 universes, content-describing names, docstrings) and the release-messaging

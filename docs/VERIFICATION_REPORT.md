@@ -2,15 +2,19 @@
 
 | Check | How | Expected |
 |-------|-----|----------|
-| Build | `lake build Assay` (CI; `Assay.Signatures` builds VCVio from source, warnings fail the build only where linters are configured) | success |
-| No `sorry` | comment-aware grep in CI; `sorryAx` in the axiom audit | none |
-| No custom axioms | `grep '^axiom'` in CI | none |
-| Reductions isolation | CI step | `Assay/GroupAction/`, `Assay/Hardness/` import only Mathlib and each other |
-| Axiom dependencies | `lake env lean scripts/AxiomAudit.lean` | every `Assay.*` constant depends only on `propext`, `Classical.choice`, `Quot.sound` |
+| Build | `lake build Assay` (CI; `Assay.Signatures` builds VCVio from source) | success, no warnings |
+| No `sorry` | `gates/check_no_sorry.sh Assay`; `sorryAx` in the axiom audit | none |
+| No custom axioms | `gates/check_no_axiom_decls.sh Assay` | none |
+| Import layering | `scripts/check_layering.sh` | `Assay/GroupAction/`, `Assay/Hardness/` import only Mathlib and each other; `Assay/Kat/` only Lean's core, `VCVio.Algorithms.*` and itself |
+| Axiom dependencies | `gates/axiom_audit.sh Assay` | every `Assay.*` constant depends only on `propext`, `Classical.choice`, `Quot.sound` |
 | Headline statements | `lake env lean scripts/HeadlineStatements.lean` | compiles |
-| Hypothesis consumption | `python3 scripts/audit_hypothesis_consumption.py` | zero violations |
-| Manifest drift | CI step | `lakefile.lean` and `lake-manifest.json` agree |
-| Naming rule | CI step on pull requests | no process-marker names in new declarations |
+| Hypothesis consumption | `python3 gates/audit_hypothesis_consumption.py Assay` | zero violations |
+| Manifest drift | `python3 gates/check_manifest_drift.py` | `lakefile.lean` and `lake-manifest.json` agree |
+| Harness self-test | `lake exe kat_selftest` | the NIST harness draws, `.rsp` round trip, toy scheme passes and every injected fault is reported |
+| Naming rule | `gates/check_naming.sh <base>` on pull requests | no process-marker names in new declarations |
+
+All of these run in `.github/workflows/assay-gates.yml` (the gates scheme
+repositories reuse) or after it in `.github/workflows/lean4-build.yml`.
 
 The headline results and their status are in `docs/API_SURFACE.md`. The
 earlier 200 KB report described the removed cipher and is in git history at

@@ -1,0 +1,28 @@
+/-
+  Assay - machine-checked cryptographic reference specifications
+  Copyright (C) 2026  Adam Hall
+  This program comes with ABSOLUTELY NO WARRANTY.
+  This is free software, and you are welcome to redistribute it
+  under certain conditions. See: https://github.com/hatter6822/Orbcrypt/blob/main/LICENSE
+-/
+
+module
+
+public import Assay.Kat.Hex
+public import Assay.Kat.Rsp
+public import Assay.Kat.Harness
+public import Assay.Kat.Scheme
+public import Assay.Kat.Runner
+
+/-!
+# The known-answer-test harness
+
+Checks an executable signature scheme against the `.rsp` files of the NIST
+`PQCgenKAT_sign` harness: hexadecimal and `.rsp` parsing (`Assay.Kat.Hex`,
+`Assay.Kat.Rsp`), the harness's AES-256 counter-mode generator and per-test
+randomness (`Assay.Kat.Harness`), the interface a scheme implements
+(`Assay.Kat.SignatureScheme`), and the runner that replays key generation,
+signing, verification and rejection cases (`Assay.Kat.Runner`). It imports no
+Mathlib, so a scheme's test executable stays small; `lake build Assay.Kat`
+builds it alone.
+-/
