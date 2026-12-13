@@ -595,3 +595,23 @@ example {σ F : Type} [Field F] [Fintype F] [DecidableEq F] {f : MvPolynomial σ
   Assay.Vole.card_check_le h hf c
 
 end Vole
+
+section BinaryField
+
+-- The executable product is multiplication in `F₂[x] / (modulus)`.
+example (F : Assay.BinaryField) (hF : F.WellFormed) (a b : ℕ) :
+    F.elem (F.mul a b) = F.elem a * F.elem b :=
+  F.elem_mul hF a b
+
+-- The numbers below `2 ^ bits` are exactly the field's elements.
+example (F : Assay.BinaryField) (hF : F.WellFormed) :
+    Function.Bijective fun a : Fin (2 ^ F.bits) => F.elem a :=
+  F.elem_bijective hF
+
+-- The moduli in use are irreducible.
+example : Irreducible Assay.BinaryField.field8.modulus := Assay.BinaryField.irreducible_field8
+example : Irreducible Assay.BinaryField.field128.modulus := Assay.BinaryField.irreducible_field128
+example : Irreducible Assay.BinaryField.field192.modulus := Assay.BinaryField.irreducible_field192
+example : Irreducible Assay.BinaryField.field256.modulus := Assay.BinaryField.irreducible_field256
+
+end BinaryField

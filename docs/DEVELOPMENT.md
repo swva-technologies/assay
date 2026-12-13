@@ -358,6 +358,26 @@ values, and the Fiat–Shamir transform of the multi-round proof. A scheme repos
 that its reference computes the objects above (its leaf labelling, basis and constraint
 polynomials).
 
+## 6. Binary fields
+
+`Assay.BinaryField` is the arithmetic of `F_2[x] / (x^bits + low)` that the schemes compute
+with: AES's `F_{2^8}` and the `F_{2^λ}` of FAEST and SDitH. Elements are natural numbers
+(bit `i` the coefficient of `x^i`), encoded little-endian in bytes.
+
+- **Executable** (`BinaryField/Basic.lean`, no Mathlib, so a test executable can use it): the
+  carry-less product four bits at a time, reduction by folding the bits above `bits` with the
+  modulus (a fuelled recursion), multiplication, powers and inverses, and the byte encodings.
+- **Its meaning** (`BinaryField/Algebra.lean`). `toPoly` reads a number as a polynomial over
+  `F₂`; XOR is addition, the carry-less product is the polynomial product (`toPoly_clmul`),
+  reduction is `%ₘ modulus`, and `mul` is multiplication in `AdjoinRoot modulus`
+  (`elem_mul`). The numbers below `2^bits` are exactly its elements (`elem_bijective`), and
+  with an irreducible modulus it is `GaloisField 2 bits`. Irreducibility is Rabin's test,
+  with `x^(2^bits) = x` checked by repeated squaring and one Bézout certificate per proper
+  divisor of `bits`, all evaluated by the kernel (`irreducible_modulus_of`).
+- **The fields in use** (`BinaryField/Moduli.lean`): `field8` (`x^8 + x^4 + x^3 + x + 1`),
+  `field128` and `field192` (`x^λ + x^7 + x^2 + x + 1`) and `field256`
+  (`x^256 + x^10 + x^5 + x^2 + 1`), each with its modulus proved irreducible.
+
 ## 6. Conventions
 
 `CLAUDE.md` holds the coding conventions (no `sorry`, no axioms, explicit
