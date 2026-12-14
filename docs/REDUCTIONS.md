@@ -229,3 +229,17 @@ say nothing about the average-case hardness that a cryptographic scheme
 needs. No Turing-machine cost model is formalised: that evaluating the
 layout's arithmetic terms is in logspace (hence polynomial time) is the
 textbook fact cited in § 1a, not a Lean theorem.
+
+## 6. A reduction the other way on a subclass: trivial hulls (`Assay/Hardness/Hull.lean`)
+
+The reductions above put graph isomorphism below code equivalence. On codes
+whose hull `C ∩ C^⊥` is trivial, code equivalence also sits below a graph
+problem: `arePermEquivalentLinear_iff_of_hull_eq_bot` says two such codes are
+permutation equivalent exactly when their projection matrices (onto the code
+along its dual) are conjugate by a permutation, that is, when two complete
+edge-weighted digraphs on the coordinates are isomorphic. The same holds for
+monomial maps whose scalars square to `1` (`map_eq_iff_hullProjection` with
+`isDotIsometry_monoEquiv`). The condition is checkable:
+`hull_spanRows_eq_bot_iff` (`G Gᵀ` invertible). This identifies weak
+instances; it is not a polynomial-time algorithm in Lean, and it says
+nothing about monomial equivalence with general scalars.

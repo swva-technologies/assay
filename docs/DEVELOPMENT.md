@@ -466,6 +466,22 @@ reductions between them. The deterministic definitions they use live in
   support regular with that probability). This is Theorem 5.1 of the SDitH
   specification. A systematic-form `H = [I | H']`, as in SDitH, is not
   permutation-invariant, so the bound applies to SD with uniform `H`.
+- **Weak keys for code equivalence** (`Hardness/Hull.lean`): when a code's
+  hull `C ∩ C^⊥` is trivial, `C` and `C^⊥` are complementary and the
+  projection `P_C` onto `C` along `C^⊥` depends only on the code. Maps
+  preserving the dot product (`IsDotIsometry`: permutations, and monomial
+  maps whose scalars square to `1`) carry `P_C` to `f P_C f⁻¹`, and a code is
+  the range of its projection, so
+  `arePermEquivalentLinear_iff_of_hull_eq_bot`: permutation equivalence of
+  trivial-hull codes is permutation conjugacy of the projection matrices, an
+  isomorphism problem for complete edge-weighted digraphs that invariant
+  refinement (as in support splitting) handles in practice. The key check is
+  `hull_spanRows_eq_bot_iff` (`G Gᵀ` invertible). Random codes have a
+  trivial hull with probability about `1 - 1/q`, which is why permutation
+  equivalence is a weak basis for a scheme. Monomial maps with other scalars
+  do not preserve the hull; uniform scalars are all signs with probability
+  at most `(2 / (q - 1))^n` (`card_signScalars_le`), so MCE as LESS samples
+  it is outside this subclass.
 - **Random self-reducibility** (`Problem/GroupAction.lean`):
   `prEvent_gaRerandomise` and `prEvent_canonRerandomise`: for a fixed base
   point, a solver that succeeds with probability `ε` on random instances of

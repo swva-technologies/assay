@@ -711,6 +711,35 @@ example : Irreducible Assay.BinaryField.field256.modulus := Assay.BinaryField.ir
 
 end BinaryField
 
+section Hull
+
+open Matrix
+
+-- For codes with trivial hulls, permutation equivalence is permutation conjugacy of the
+-- projection matrices onto the codes along their duals.
+example {F ι : Type*} [Field F] [Fintype ι] [DecidableEq ι] {C C' : Submodule F (ι → F)}
+    (h : Assay.hull C = ⊥) (h' : Assay.hull C' = ⊥) :
+    Assay.ArePermEquivalentLinear C C' ↔ ∃ π : Equiv.Perm ι, ∀ i j,
+      LinearMap.toMatrix' (Assay.hullProjection C' h') (π i) (π j) =
+        LinearMap.toMatrix' (Assay.hullProjection C h) i j :=
+  Assay.arePermEquivalentLinear_iff_of_hull_eq_bot h h'
+
+-- The same for any map preserving the dot product (permutations, signed permutations).
+example {F ι : Type*} [Field F] [Fintype ι] {f : (ι → F) ≃ₗ[F] (ι → F)}
+    (hf : Assay.IsDotIsometry f) {C C' : Submodule F (ι → F)} (h : Assay.hull C = ⊥)
+    (h' : Assay.hull C' = ⊥) :
+    C.map (f : (ι → F) →ₗ[F] (ι → F)) = C' ↔
+      ∀ x, Assay.hullProjection C' h' x = f (Assay.hullProjection C h (f.symm x)) :=
+  Assay.map_eq_iff_hullProjection hf h h'
+
+-- The key check: the hull is trivial iff `G Gᵀ` is invertible.
+example {F ι κ : Type*} [Field F] [Fintype ι] [Fintype κ] [DecidableEq κ] (G : Matrix κ ι F)
+    (hG : LinearIndependent F G.row) :
+    Assay.hull (Assay.spanRows G) = ⊥ ↔ IsUnit (G * Gᵀ).det :=
+  Assay.hull_spanRows_eq_bot_iff G hG
+
+end Hull
+
 section Problems
 
 open OracleSpec OracleComp Matrix
