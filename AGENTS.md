@@ -184,6 +184,7 @@ Assay/
   Problem/SyndromeDecoding.lean     SD and regular SD problems, the reduction from SD to RSD
   Problem/Systematic.lean           Systematic parity-check matrices [I | H']: the SD-to-RSD reduction covers them
   Problem/GroupAction.lean          Rerandomisation within an orbit; multi-target to two-key modulo H
+  Problem/Leakage.lean              Complete invariants reveal only the orbit; a point of the orbit can fix the secret
   Kat.lean                          Import file of the known-answer-test harness (no Mathlib)
   Kat/Hex.lean                      Hexadecimal decoding and encoding, decode_encode
   Kat/Rsp.lean                      `.rsp` records, the signature-test fields, rendering
