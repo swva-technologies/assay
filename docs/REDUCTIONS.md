@@ -246,3 +246,18 @@ by `diag(1, -1)`, but no permutation conjugates their projections). The conditio
 `hull_spanRows_eq_bot_iff` (`G Gᵀ` invertible). This identifies weak
 instances; it is not a polynomial-time algorithm in Lean, and it says
 nothing about monomial equivalence with general scalars.
+
+## 7. Matrix codes and tensors (`Assay/Hardness/MatrixCode.lean`)
+
+A 3-tensor `T` over a field spans the matrix code of its slices
+`j k ↦ T i j k`, and matrix codes are equivalent when `M ↦ A M Bᵀ` carries one
+onto the other for invertible `A`, `B`.
+`areMatrixCodeEquivalent_iff_areTensorIsomorphic` proves that, for tensors
+whose slices are linearly independent, the codes are equivalent exactly when
+the tensors are `GL³`-isomorphic; one direction
+(`areMatrixCodeEquivalent_of_areTensorIsomorphic`) holds for all tensors.
+With § 4 this places graph isomorphism below matrix code equivalence for the
+Grochow–Qiao encoder's tensors only where their slices are independent, which
+is not proved here. The reductions from Hamming-metric (monomial) code
+equivalence to matrix code equivalence need extra gadgets and are not
+formalised.

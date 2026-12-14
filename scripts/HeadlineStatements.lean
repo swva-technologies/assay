@@ -746,6 +746,18 @@ example {F ι κ : Type*} [Field F] [Fintype ι] [Fintype κ] [DecidableEq κ] (
 
 end Hull
 
+section MatrixCode
+
+-- For tensors whose slices are linearly independent, matrix code equivalence of the codes
+-- spanned by the slices is `GL³` tensor isomorphism.
+example {n : ℕ} {F : Type*} [Field F] {T T' : Assay.Tensor3 n F}
+    (hT' : LinearIndependent F (Assay.slice T')) :
+    Assay.AreMatrixCodeEquivalent (Assay.matrixCode T) (Assay.matrixCode T') ↔
+      Assay.AreTensorIsomorphic T T' :=
+  Assay.areMatrixCodeEquivalent_iff_areTensorIsomorphic hT'
+
+end MatrixCode
+
 section Problems
 
 open OracleSpec OracleComp Matrix
