@@ -468,7 +468,16 @@ reductions between them. The deterministic definitions they use live in
   `card_perm_regular_mul_choose` (a random permutation makes a weight-`w`
   support regular with that probability). This is Theorem 5.1 of the SDitH
   specification. A systematic-form `H = [I | H']`, as in SDitH, is not
-  permutation-invariant, so the bound applies to SD with uniform `H`.
+  permutation-invariant, so the bound applies to SD with uniform `H`;
+  `Problem/Systematic.lean` closes that gap. Multiplying an instance on the
+  left by an invertible matrix keeps its solutions, so `systematicReduction`
+  brings a uniform `H` with invertible left block `L` to `(L⁻¹ H, L⁻¹ y)`,
+  whose matrix is `[I | L⁻¹ R]` with `L⁻¹ R` again uniform
+  (`sum_systematize`). Hence `rsdGenerable_systematic_bound`: RSD on uniform
+  `H` is at least as hard as RSD on systematic `H`, up to the probability
+  `p = ∏_{i < c} (1 - q^{i - c})` that `L` is invertible (`card_isUnit_det`;
+  about `0.289` over `F₂`), and `sdReduction_systematic_bound`: SD on uniform
+  `H` reduces to RSD on systematic `H`, losing `C(w m, w) / m^w · 1 / p`.
 - **Weak keys for code equivalence** (`Hardness/Hull.lean`): when a code's
   hull `C ∩ C^⊥` is trivial, `C` and `C^⊥` are complementary and the
   projection `P_C` onto `C` along `C^⊥` depends only on the code. Maps
