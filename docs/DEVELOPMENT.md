@@ -497,6 +497,18 @@ reductions between them. The deterministic definitions they use live in
   do not preserve the hull; uniform scalars are all signs with probability
   at most `(2 / (q - 1))^n` (`card_signScalars_le`), so MCE as LESS samples
   it is outside this subclass.
+- **Matrix codes** (`Hardness/MatrixCode.lean`): a matrix code is a subspace
+  of `n × n` matrices, and two are equivalent when `M ↦ A M Bᵀ` carries one
+  onto the other for invertible `A`, `B` (the rank-metric equivalence problem
+  of MEDS-style schemes). A 3-tensor spans the code of its slices
+  `j k ↦ T i j k`, and `slice_smul` computes the slices of `(L, A, B) • T`:
+  `L`-combinations of the sandwiched slices of `T`. So isomorphic tensors give
+  equivalent codes, and when the slices of the target tensor are linearly
+  independent the converse holds too
+  (`areMatrixCodeEquivalent_iff_areTensorIsomorphic`): `L` is read off as the
+  change of basis between the two families of slices. The reductions from
+  Hamming-metric code equivalence to matrix code equivalence in the
+  literature need further gadgets and are not formalised.
 - **Keyed one-way functions** (`Problem/OneWay.lean`): `cipherOwfGenerable E
   keyGen inGen` publishes `(x, E k x)`, the shape of the assumption of
   signatures in the head of a block cipher (FAEST). The key distribution is a

@@ -159,6 +159,7 @@ Assay/
     CodePadding.lean                Padding codes with zero coordinates preserves and reflects equivalence
     GraphCode.lean                  Linear-code encoder of simple graphs, both directions, any field
     TensorAction.lean               Tensor3, GL³ MulAction, AreTensorIsomorphic, DigraphIsoReducesToTI statement
+    MatrixCode.lean                 Matrix codes; for bases, their equivalence is GL³ tensor isomorphism
     Isotopy.lean                    Isotopy of algebras; Albert: isotopic unital algebras are isomorphic
     TensorIsotopy.lean              GL³-isomorphic structure tensors ⇒ isotopy ⇒ algebra isomorphism
     SquareZeroSplitting.lean        Algebra isomorphisms of radical-square-zero algebras preserve the quiver
