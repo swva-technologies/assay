@@ -497,6 +497,15 @@ reductions between them. The deterministic definitions they use live in
   do not preserve the hull; uniform scalars are all signs with probability
   at most `(2 / (q - 1))^n` (`card_signScalars_le`), so MCE as LESS samples
   it is outside this subclass.
+- **Keyed one-way functions** (`Problem/OneWay.lean`): `cipherOwfGenerable E
+  keyGen inGen` publishes `(x, E k x)`, the shape of the assumption of
+  signatures in the head of a block cipher (FAEST). The key distribution is a
+  parameter because schemes reject some keys; with uniform keys the
+  experiment is VCVio's `OneWay.owfExperiment` for `k ↦ E k x`
+  (`hardRelationExperiment_cipherOwfGenerable`). The hash properties that
+  hash-based signatures rest on (tweakable-hash SM-DT-TCR, DSPR, PRE) are
+  VCVio's (`VCVio/CryptoFoundations/HardnessAssumptions/TweakableHash/`) and
+  are not restated here.
 - **Random self-reducibility** (`Problem/GroupAction.lean`):
   `prEvent_gaRerandomise` and `prEvent_canonRerandomise`: for a fixed base
   point, a solver that succeeds with probability `ε` on random instances of
