@@ -47,6 +47,13 @@ The library has these parts:
    arithmetic imports no Mathlib): `F_2[x] / (modulus)` on natural numbers,
    proved to be `GaloisField 2 bits`, with the moduli of AES, FAEST and SDitH
    proved irreducible.
+6. **The problem library** (`Assay.Problems`, on VCVio; deterministic parts
+   in `Assay.Hardness`): each scheme's hardness assumption as a search problem
+   on its key distribution (monomial code equivalence `mceGenerable`, syndrome
+   decoding and regular SD), reductions between them (`sdReduction_bound`,
+   `hardRelationExperiment_le_translateSolver`), and random
+   self-reducibility within an orbit (`prEvent_canonRerandomise`,
+   `mkCanonSelfReduction_bound`). No problem is assumed hard.
 
 **This repository is public.** Never put unpublished findings about a
 reference implementation (counterexamples, crashes, vulnerabilities) here;
@@ -147,6 +154,7 @@ Assay/
     Uniform.lean                    Uniform projections: layouts as arithmetic terms in m and the position
     CodeEquivalence.lean            Codeword-set permutation equivalence, PAut, GIReducesToCodewordSetEquiv
     LinearCode.lean                 Linear codes, permutation and monomial equivalence, reduction statements
+    SyndromeDecoding.lean           Regular supports and vectors, column permutations, the SD/RSD counting
     CodePadding.lean                Padding codes with zero coordinates preserves and reflects equivalence
     GraphCode.lean                  Linear-code encoder of simple graphs, both directions, any field
     TensorAction.lean               Tensor3, GL³ MulAction, AreTensorIsomorphic, DigraphIsoReducesToTI statement
@@ -169,6 +177,11 @@ Assay/
   Signature.lean                    One-key, multi-key and canonical-form signatures, EUF-CMA bounds
   MultiTarget.lean                  Random self-reduction: two-key problem ≤ multi-target problem
   SeedTree.lean                     GGM seed tree: rebuild from the published cover recovers the revealed leaves
+  Problems.lean                     Import file of the problem library (requires VCVio)
+  Problem/Basic.lean                Reduction by instance translation
+  Problem/CodeEquivalence.lean      Monomial code equivalence on a key distribution
+  Problem/SyndromeDecoding.lean     SD and regular SD problems, the reduction from SD to RSD
+  Problem/GroupAction.lean          Rerandomisation within an orbit; multi-target to two-key modulo H
   Kat.lean                          Import file of the known-answer-test harness (no Mathlib)
   Kat/Hex.lean                      Hexadecimal decoding and encoding, decode_encode
   Kat/Rsp.lean                      `.rsp` records, the signature-test fields, rendering

@@ -166,7 +166,11 @@ For `[Group G] [SampleableType G] [MulAction G X] [DecidableEq X]`
   the `H`-orbits (`canon_smul_eq_canon_smul_iff`), which gives all four
   properties; predictability takes `k` bounding `{g | g • x ∈ H • x}` (for
   LESS, the automorphism group of the code). `canonSignature` and
-  `canonSignatureFixedWeight` carry the one-key bounds over.
+  `canonSignatureFixedWeight` carry the one-key bounds over. Their key
+  generation `canonGenerable` publishes `(x₀, cf.canon (g • x₀))`: only the
+  `H`-orbit of `g • x₀` is public. Publishing `g • x₀` itself would make the
+  one-key problem trivial for the LESS action, since the columns of
+  `g • M₀` are the columns of `M₀` permuted and scaled.
 
 - the LESS instance lives in a downstream scheme repository (not yet
   public): the monomial group acting on
@@ -426,7 +430,55 @@ with: AES's `F_{2^8}` and the `F_{2^λ}` of FAEST and SDitH. Elements are natura
   `field128` and `field192` (`x^λ + x^7 + x^2 + x + 1`) and `field256`
   (`x^256 + x^10 + x^5 + x^2 + 1`), each with its modulus proved irreducible.
 
-## 6. Conventions
+## 7. The problem library
+
+`Assay.Problems` (on VCVio) states the hardness assumptions of the modelled
+schemes as search problems on their key distributions, and proves the
+reductions between them. The deterministic definitions they use live in
+`Assay.Hardness`, which builds without VCVio.
+
+- **Problems as `GenerableRelation`s.** A problem is a VCVio
+  `GenerableRelation`: a computation drawing an instance with a witness, and
+  the relation an answer must satisfy. `hardRelationExperiment hr adv` runs a
+  solver on a drawn instance. No problem is assumed hard: a theorem names the
+  solver whose success bounds an adversary's, and reading it as security is
+  the assumption that the problem is hard on that distribution.
+- **Reduction by instance translation** (`Problem/Basic.lean`):
+  `hardRelationExperiment_le_translateSolver` turns a solver of one problem
+  into a solver of another when instances translate with the right
+  distribution and answers translate back. Scheme repositories use it to
+  move a signature's key-recovery problem onto a problem stated here.
+- **Monomial code equivalence** (`Problem/CodeEquivalence.lean`):
+  `mceGenerable base nf hnf` draws `M₀ ← base` and a uniform monomial map
+  `g`, and publishes `(M₀, nf (g • M₀))` for a normal form `nf` that keeps
+  the code. The normal form is part of the problem: with `nf = id` the
+  columns reveal `g`. `exists_mceRel_iff`: an instance has a solution exactly
+  when its codes are monomially equivalent.
+- **Syndrome decoding** (`Hardness/SyndromeDecoding.lean`,
+  `Problem/SyndromeDecoding.lean`): SD (`x` of weight `w` with `H x = y`)
+  and regular SD (one nonzero position in each of `w` blocks of `m`), on a
+  matrix distribution `μ`. `sdReduction_bound`: if `μ` is invariant under
+  column permutations, an RSD solver gives an SD solver (`sdReduction`:
+  permute the columns at random, solve, permute back) losing a factor
+  `C(w m, w) / m^w`. The counting is `card_regular_mul_choose` (regular
+  vectors are a fraction `m^w / C(w m, w)` of the weight-`w` vectors) and
+  `card_perm_regular_mul_choose` (a random permutation makes a weight-`w`
+  support regular with that probability). This is Theorem 5.1 of the SDitH
+  specification. A systematic-form `H = [I | H']`, as in SDitH, is not
+  permutation-invariant, so the bound applies to SD with uniform `H`.
+- **Random self-reducibility** (`Problem/GroupAction.lean`):
+  `prEvent_gaRerandomise` and `prEvent_canonRerandomise`: for a fixed base
+  point, a solver that succeeds with probability `ε` on random instances of
+  the orbit succeeds with probability `ε` on every instance, in any
+  presentation modulo `H`. This is where worst case and average case meet;
+  it says nothing about the base-point distribution.
+  `mkCanonSelfReduction_bound` is the canonical-form analogue of
+  `mkSelfReduction_bound` (multi-target modulo `H` ≤ 2 · two-key modulo
+  `H`), and `mkCanonSignatureSparse_euf_cma_twoKey_bound` puts the
+  LESS-shaped signature on the one-key problem of `canonGenerable`, which
+  for LESS is monomial code equivalence on the scheme's key distribution.
+
+## 8. Conventions
 
 `CLAUDE.md` holds the coding conventions (no `sorry`, no axioms, explicit
 universes, content-describing names, docstrings) and the release-messaging

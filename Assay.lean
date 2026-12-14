@@ -10,6 +10,7 @@ module
 
 public import Assay.Reductions
 public import Assay.Signatures
+public import Assay.Problems
 public import Assay.Kat
 public import Assay.Vole
 public import Assay.BinaryField
@@ -19,12 +20,15 @@ public import Assay.BinaryField
 
 Root import file. Assay is a framework for machine-checking cryptographic reference
 specifications: executable models of schemes checked against their known-answer tests, with
-theorems on the same definitions. The library has five parts so far:
+theorems on the same definitions. The library has six parts so far:
 
 * `Assay.Reductions` — finite group actions, canonical forms, and the isomorphism reductions
   (graph isomorphism to code equivalence and to tensor isomorphism), without VCVio.
 * `Assay.Signatures` — group-action Σ-protocols and their Fiat–Shamir signatures on VCVio,
   with EUF-CMA bounds, and the GGM seed tree.
+* `Assay.Problems` — the problem library: each scheme's hardness assumption as a search
+  problem on its key distribution (monomial code equivalence, syndrome decoding and its regular
+  variant), with reductions between them and random self-reducibility within an orbit.
 * `Assay.Kat` — the known-answer-test harness: `.rsp` parsing, the NIST generator, the
   scheme interface and the runner, without Mathlib.
 * `Assay.Vole` — the generic VOLE-in-the-head layer: VOLE from seed-tree leaves, the VOLE

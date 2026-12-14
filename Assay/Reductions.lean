@@ -17,6 +17,7 @@ public import Assay.Hardness.Projection
 public import Assay.Hardness.Uniform
 public import Assay.Hardness.CodeEquivalence
 public import Assay.Hardness.LinearCode
+public import Assay.Hardness.SyndromeDecoding
 public import Assay.Hardness.CodePadding
 public import Assay.Hardness.GraphCode
 public import Assay.Hardness.TensorAction
