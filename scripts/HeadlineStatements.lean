@@ -676,6 +676,30 @@ example {ℓ m : ℕ} {K : Type} [CommRing K] [IsDomain K] [Fintype K] [Decidabl
       Fintype.card K ^ ((ℓ - 1) * m) :=
   Assay.Vole.card_hashBits_eq_le he b
 
+-- The systematic hash `[I | M]` sends a nonzero vector to zero for few `M`.
+example {m n : ℕ} {K : Type} [CommRing K] [IsDomain K] [Fintype K] [DecidableEq K]
+    {e : Fin (m + n) → K} (he : e ≠ 0) :
+    (Finset.univ.filter fun M : Fin m → Fin n → K =>
+      Assay.Vole.hashBits (Assay.Vole.identityHash M) e = 0).card ≤
+      Fintype.card K ^ ((n - 1) * m) :=
+  Assay.Vole.card_identityHash_eq_zero_le he
+
+-- Repetitions with their own bits and blocks of `Δ`.
+example {ℓ m τ : ℕ} {A F : Type} [CommRing A] [CommRing F] [Algebra A F]
+    (H : Fin m → Fin ℓ → A) {u : Fin τ → Fin ℓ → A} {V Q : Fin ℓ → F} {Δ : Fin τ → F}
+    (hQ : ∀ i, Q i = V i - ∑ e, u e i • Δ e) (r : Fin m) :
+    Assay.Vole.hashTags H Q r =
+      Assay.Vole.hashTags H V r - ∑ e, Assay.Vole.hashBits H (u e) r • Δ e :=
+  Assay.Vole.hashTags_blockKey H hQ r
+
+-- A nonzero combination of independent blocks takes a value on few points.
+example {K F X : Type} [Ring K] [AddCommGroup F] [Module K F] [DecidableEq F] [Fintype X]
+    [DecidableEq X] {L : ℕ} (ι : Fin L → X → F) {l0 : Fin L} (hι : Function.Injective (ι l0))
+    (E : Fin L → K) (hE : IsUnit (E l0)) (b : F) :
+    (Finset.univ.filter fun g : Fin L → X => ∑ l, E l • ι l (g l) = b).card ≤
+      Fintype.card X ^ (L - 1) :=
+  Assay.Vole.card_sum_smul_eq_le ι hι E hE b
+
 -- QuickSilver completeness.
 example {σ F : Type} [Field F] {f : MvPolynomial σ F} {d : ℕ} (h : f.totalDegree ≤ d)
     {V w : σ → F} (hf : MvPolynomial.eval w f = 0) (Δ : F) :

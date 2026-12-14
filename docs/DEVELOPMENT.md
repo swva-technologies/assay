@@ -394,9 +394,15 @@ steps, stated once.
   consistency check and of opening a linear function of the committed values. The hash
   itself is sound: a uniformly random matrix with `m` rows maps a nonzero vector to any
   given value with probability at most `|K|^-m` (`card_hashBits_eq_le`, from
-  `card_linearForm_eq_le`, which counts the solutions of one linear equation). The
-  soundness of the whole check (an inconsistent prover is caught except with small
-  probability over the hash and the key) is not yet proved.
+  `card_linearForm_eq_le`, which counts the solutions of one linear equation), and so is the
+  systematic hash `[I | M]` (`identityHash`) that SDitH draws: a random `M` sends a nonzero
+  vector to zero with probability at most `|K|^-m` (`card_identityHash_eq_zero_le`). For a
+  VOLE merged from `τ` repetitions whose bits may differ, `hashTags_blockKey` writes the
+  hashed keys with one term per repetition and block of `Δ`; when the prover's claimed hashed
+  bits differ from some repetition's, the check is a nonzero combination of independent
+  blocks, which holds for at most a `|X|^-1` share of them (`card_sum_smul_eq_le`). These
+  are the two halves of the check's soundness; a scheme puts them together on its own VOLE
+  layout.
 - **QuickSilver** (`Vole/QuickSilver.lean`). For a constraint `f` of total degree at most
   `d` over a field and committed values with `Q i = V i + w i * Δ`, the verifier's value
   `∑ k ≤ d, f_k (Q) Δ ^ (d - k)` is the value at `Δ` of a polynomial of degree at most `d`
