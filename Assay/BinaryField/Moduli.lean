@@ -39,6 +39,13 @@ def field8 : BinaryField := ⟨8, 0x1b⟩
 /-- `field8` has a positive degree and a low part below `x^8`. -/
 theorem field8_wellFormed : field8.WellFormed := ⟨by decide, by decide⟩
 
+/-- The modulus of `field8` is `x^8 + x^4 + x^3 + x + 1`. -/
+theorem modulus_field8 : field8.modulus = X ^ 8 + X ^ 4 + X ^ 3 + X + 1 := by
+  -- `0x1b` is `x^4 + x^3 + x + 1` bit by bit.
+  have h : (0x1b : ℕ) = 1 <<< 4 ^^^ 1 <<< 3 ^^^ 1 <<< 1 ^^^ 1 := by decide
+  simp only [modulus, field8, h, toPoly_xor, toPoly_shiftLeft, toPoly_one]
+  ring
+
 /-- The proper divisors of 8. -/
 theorem properDivisors_8 : Nat.properDivisors 8 = {1, 2, 4} := by
   decide +kernel
