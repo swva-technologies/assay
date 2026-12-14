@@ -22,7 +22,9 @@ coefficient) is a fixed function of at most one adjacency bit, and the output
 has polynomially many entries. Projections are the finest of the usual
 reduction notions: each output entry is a constant, an input bit or a fixed
 function of one input bit, so any uniform family of them is computable in
-logarithmic space, in `AC⁰` and in polynomial time.
+logarithmic space, in `AC⁰` and in polynomial time. The statements quantify
+over uniform families, given by arithmetic terms
+(`Assay/Hardness/Uniform.lean`); this file holds the projection at one `m`.
 
 An existence statement without such a constraint says little. With
 classical choice, an encoder can send each isomorphism class to its own
@@ -40,15 +42,12 @@ whereas the choice encoder meets the bare iff (`iff_comp_isoClassRep`).
   `Fin m` to `ι`-indexed data in `α`: the bit each entry reads (or none) and
   the value it takes on that bit.
 * `Assay.AdjProjection.eval` — the output on an adjacency matrix.
-* `Assay.AdjProjection.ofLocal` — the projection of a family whose entries
-  each depend on one designated bit.
 * `Assay.PolyBounded` — a size function bounded by a polynomial.
 * `Assay.isoClassRep` — a representative of the isomorphism class, chosen
   by `Quotient.out`.
 
 ## Main results
 
-* `AdjProjection.eval_ofLocal`.
 * `AdjProjection.eval_adjBool_eq_of_isoInvariant`,
   `AdjProjection.not_iff_of_isoInvariant`: sanity lemmas.
 * `iff_comp_isoClassRep`: precomposing an encoder with the class
@@ -89,37 +88,6 @@ def bit (p : AdjProjection m ι α) (adj : Fin m → Fin m → Bool) (x : ι) : 
 /-- The output of a projection on an adjacency matrix. -/
 def eval (p : AdjProjection m ι α) (adj : Fin m → Fin m → Bool) : ι → α :=
   fun x => p.val x (p.bit adj x)
-
-/-- The output of a projection indexed by pairs, read as a matrix: row `i`
-is the family `j ↦ eval adj (i, j)`. -/
-def matrix {κ : Type*} (p : AdjProjection m (ι × κ) α) (adj : Fin m → Fin m → Bool) :
-    ι → κ → α :=
-  fun i j => p.eval adj (i, j)
-
-/-- The projection of `f`, whose entry `x` depends on `adj` only through the
-bit at `pos x`: the value of entry `x` on a bit `b` is `f x` at the constant
-matrix `b`. -/
-def ofLocal (pos : ι → Option (Fin m × Fin m))
-    (f : ι → (Fin m → Fin m → Bool) → α) : AdjProjection m ι α where
-  pos := pos
-  val x b := f x fun _ _ => b
-
-/-- If entry `x` of `f` depends on `adj` only through the bit at `pos x`, the
-projection `ofLocal pos f` computes `f`. -/
-theorem eval_ofLocal {pos : ι → Option (Fin m × Fin m)}
-    {f : ι → (Fin m → Fin m → Bool) → α}
-    (hf : ∀ x adj adj', (∀ q, pos x = some q → adj q.1 q.2 = adj' q.1 q.2) →
-      f x adj = f x adj')
-    (adj : Fin m → Fin m → Bool) : (ofLocal pos f).eval adj = fun x => f x adj := by
-  funext x
-  simp only [eval, bit, ofLocal]
-  cases h : pos x with
-  | none => exact hf x _ _ (fun q hq => by simp [h] at hq)
-  | some q =>
-    refine hf x _ _ (fun q' hq' => ?_)
-    rw [h, Option.some.injEq] at hq'
-    subst hq'
-    rfl
 
 end AdjProjection
 

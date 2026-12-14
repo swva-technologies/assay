@@ -39,28 +39,38 @@ example (m : ℕ) (adj : Fin m → Fin m → Bool) :
     (PetrankRoth.prEncode m adj).card = PetrankRoth.codeSizePR m :=
   PetrankRoth.prEncode_card m adj
 
+-- Uniform projections: entry `x` reads the adjacency bit `(src, dst)` when
+-- `reads` is positive and both are vertices, and is `val₁` when that bit is
+-- set and `val₀` otherwise; every term is an arithmetic term in `m` and `x`.
+example {k : ℕ} (U : UniformProjection k) (m : ℕ) (adj : Fin m → Fin m → Bool)
+    (x : Fin k → ℕ) :
+    U.entry m adj x =
+      if (if h : 0 < U.reads.eval m x ∧ U.src.eval m x < m ∧ U.dst.eval m x < m then
+          adj ⟨_, h.2.1⟩ ⟨_, h.2.2⟩ else false) then U.val₁.eval m x else U.val₀.eval m x := by
+  unfold UniformProjection.entry UniformProjection.pos
+  split_ifs <;> simp_all
+
+-- The side lengths of a uniform projection are polynomial in `m`.
+example {k : ℕ} (U : UniformProjection k) (i : Fin k) :
+    ∃ c d : ℕ, ∀ m, U.sideAt m i ≤ c * (m + 1) ^ d :=
+  U.polyBounded_sideAt i
+
 -- Petrank–Roth: simple-graph isomorphism reduces to codeword-set
--- permutation equivalence (both directions), by a polynomial-size
--- projection: bit `i` of codeword `r` is `val m (r, i) b`, where `b` is the
--- adjacency bit at `pos m (r, i)` (`false` when it reads none).
-example : ∃ (dim codeSize : ℕ → ℕ)
-    (pos : (m : ℕ) → Fin (codeSize m) × Fin (dim m) → Option (Fin m × Fin m))
-    (val : (m : ℕ) → Fin (codeSize m) × Fin (dim m) → Bool → Bool),
-    (∃ c k : ℕ, ∀ m, dim m ≤ c * (m + 1) ^ k) ∧
-    (∃ c k : ℕ, ∀ m, codeSize m ≤ c * (m + 1) ^ k) ∧
-    (∀ m, 0 < codeSize m) ∧
-    (∀ m (G : SimpleGraph (Fin m)), Function.Injective fun r i =>
-      val m (r, i) ((pos m (r, i)).elim false fun q => adjBool G q.1 q.2)) ∧
+-- permutation equivalence (both directions), by a uniform projection: bit
+-- `c` of codeword `r` is `U.entry m adj ![r, c]`, set when positive.
+example : ∃ U : UniformProjection 2,
+    (∀ m, 0 < U.sideAt m 0) ∧
+    (∀ m (G : SimpleGraph (Fin m)), Function.Injective
+      fun (r : Fin (U.sideAt m 0)) (c : Fin (U.sideAt m 1)) =>
+        decide (0 < U.entry m (adjBool G) ![r.val, c.val])) ∧
     (∀ (m : ℕ) (G₁ G₂ : SimpleGraph (Fin m)),
       Nonempty (G₁ ≃g G₂) ↔
         ArePermEquivalent
-          (Finset.univ.image fun r i =>
-            val m (r, i) ((pos m (r, i)).elim false fun q => adjBool G₁ q.1 q.2))
-          (Finset.univ.image fun r i =>
-            val m (r, i) ((pos m (r, i)).elim false fun q => adjBool G₂ q.1 q.2))) := by
-  obtain ⟨dim, codeSize, p, h₁, h₂, h₃, h₄, h₅⟩ :=
-    PetrankRoth.petrankRoth_reducesToCodewordSetEquiv
-  exact ⟨dim, codeSize, fun m => (p m).pos, fun m => (p m).val, h₁, h₂, h₃, h₄, h₅⟩
+          (Finset.univ.image fun (r : Fin (U.sideAt m 0)) (c : Fin (U.sideAt m 1)) =>
+            decide (0 < U.entry m (adjBool G₁) ![r.val, c.val]))
+          (Finset.univ.image fun (r : Fin (U.sideAt m 0)) (c : Fin (U.sideAt m 1)) =>
+            decide (0 < U.entry m (adjBool G₂) ![r.val, c.val]))) :=
+  PetrankRoth.petrankRoth_reducesToCodewordSetEquiv
 
 -- Petrank–Roth on simple graphs: isomorphism iff equivalent encodings.
 example (m : ℕ) (G₁ G₂ : SimpleGraph (Fin m)) :
@@ -120,29 +130,27 @@ example (m : ℕ) (adj₁ adj₂ : Fin m → Fin m → Bool)
     ∃ σ : Equiv.Perm (Fin m), ∀ i j, adj₁ i j = adj₂ (σ i) (σ j) :=
   GrochowQiao.grochowQiaoEncode_reverse m adj₁ adj₂ h
 
--- GI ≤ TI over ℚ, with no hypotheses, by a polynomial-size projection:
--- coefficient `x` is `val m x b`, where `b` is the adjacency bit at `pos m x`.
-example : ∃ (dim : ℕ → ℕ)
-    (pos : (m : ℕ) → Fin (dim m) × Fin (dim m) × Fin (dim m) → Option (Fin m × Fin m))
-    (val : (m : ℕ) → Fin (dim m) × Fin (dim m) × Fin (dim m) → Bool → ℚ),
-    (∃ c k : ℕ, ∀ m, dim m ≤ c * (m + 1) ^ k) ∧
+-- GI ≤ TI over ℚ, with no hypotheses, by a uniform projection: coefficient
+-- `(i, j, k)` is `U.entry m adj ![i, j, k]`, on a cube of side `U.sideAt m 0`.
+example : ∃ U : UniformProjection 3,
     (∀ m, 1 ≤ m → ∀ adj : Fin m → Fin m → Bool,
-      (fun i j k => val m (i, j, k) ((pos m (i, j, k)).elim false fun q => adj q.1 q.2) :
-        Tensor3 (dim m) ℚ) ≠ (fun _ _ _ => 0)) ∧
+      (fun i j k => (U.entry m adj ![i.val, j.val, k.val] : ℚ) : Tensor3 (U.sideAt m 0) ℚ) ≠
+        (fun _ _ _ => 0)) ∧
     (∀ (m : ℕ) (adj₁ adj₂ : Fin m → Fin m → Bool),
       (∃ σ : Equiv.Perm (Fin m), ∀ i j, adj₁ i j = adj₂ (σ i) (σ j)) ↔
-      ∃ g : GL (Fin (dim m)) ℚ × GL (Fin (dim m)) ℚ × GL (Fin (dim m)) ℚ,
-        g • (show Tensor3 (dim m) ℚ from fun i j k =>
-            val m (i, j, k) ((pos m (i, j, k)).elim false fun q => adj₁ q.1 q.2)) =
-          (show Tensor3 (dim m) ℚ from fun i j k =>
-            val m (i, j, k) ((pos m (i, j, k)).elim false fun q => adj₂ q.1 q.2))) := by
-  obtain ⟨dim, p, h₁, h₂, h₃⟩ := GrochowQiao.grochowQiao_reducesToTI
-  exact ⟨dim, fun m => (p m).pos, fun m => (p m).val, h₁, h₂, h₃⟩
+      ∃ g : GL (Fin (U.sideAt m 0)) ℚ × GL (Fin (U.sideAt m 0)) ℚ × GL (Fin (U.sideAt m 0)) ℚ,
+        g • (show Tensor3 (U.sideAt m 0) ℚ from fun i j k =>
+            (U.entry m adj₁ ![i.val, j.val, k.val] : ℚ)) =
+          (show Tensor3 (U.sideAt m 0) ℚ from fun i j k =>
+            (U.entry m adj₂ ![i.val, j.val, k.val] : ℚ))) :=
+  GrochowQiao.grochowQiao_reducesToTI
 
--- The Grochow–Qiao projection computes the Grochow–Qiao encoder.
+-- The Grochow–Qiao uniform projection computes the Grochow–Qiao encoder.
 example (m : ℕ) (adj : Fin m → Fin m → Bool) :
-    (GrochowQiao.gqProjection m).tensor adj = GrochowQiao.grochowQiaoEncode m adj :=
-  GrochowQiao.gqProjection_tensor m adj
+    (show Tensor3 (GrochowQiao.dimGQ m) ℚ from fun i j k =>
+      (GrochowQiao.gqUniform.entry m adj ![i.val, j.val, k.val] : ℚ)) =
+      GrochowQiao.grochowQiaoEncode m adj :=
+  GrochowQiao.gqUniform_tensor m adj
 
 -- GI ≤ TI for Mathlib simple graphs.
 example (m : ℕ) (G₁ G₂ : SimpleGraph (Fin m)) :
@@ -168,41 +176,38 @@ example (F : Type*) [Field F] (m : ℕ) (G₁ G₂ : SimpleGraph (Fin m)) :
         (GraphCode.code F G₁).map (LinearMap.funLeft F F π.symm) = GraphCode.code F G₂ :=
   GraphCode.code_iff G₁ G₂
 
--- The same, by a polynomial-size projection to generator matrices: entry
--- `(r, c)` is `val m (r, c) b`, where `b` is the adjacency bit at `pos m (r, c)`.
-example (F : Type*) [Field F] : ∃ (rows dim : ℕ → ℕ)
-    (pos : (m : ℕ) → Fin (rows m) × Fin (dim m) → Option (Fin m × Fin m))
-    (val : (m : ℕ) → Fin (rows m) × Fin (dim m) → Bool → F),
-    (∃ c k : ℕ, ∀ m, rows m ≤ c * (m + 1) ^ k) ∧
-    (∃ c k : ℕ, ∀ m, dim m ≤ c * (m + 1) ^ k) ∧
+-- The same, by a uniform projection to generator matrices: entry `(r, c)` is
+-- `U.entry m adj ![r, c]`, cast to `F`.
+example (F : Type*) [Field F] : ∃ U : UniformProjection 2,
     ∀ (m : ℕ) (G₁ G₂ : SimpleGraph (Fin m)),
       Nonempty (G₁ ≃g G₂) ↔
-        ∃ π : Equiv.Perm (Fin (dim m)),
-          (Submodule.span F (Set.range fun r c =>
-              val m (r, c) ((pos m (r, c)).elim false fun q => adjBool G₁ q.1 q.2))).map
+        ∃ π : Equiv.Perm (Fin (U.sideAt m 1)),
+          (Submodule.span F (Set.range fun (r : Fin (U.sideAt m 0)) (c : Fin (U.sideAt m 1)) =>
+              (U.entry m (adjBool G₁) ![r.val, c.val] : F))).map
             (LinearMap.funLeft F F π.symm) =
-          Submodule.span F (Set.range fun r c =>
-            val m (r, c) ((pos m (r, c)).elim false fun q => adjBool G₂ q.1 q.2)) := by
-  obtain ⟨rows, dim, p, h₁, h₂, h₃⟩ := GraphCode.graphCode_reducesToLinearCE F
-  exact ⟨rows, dim, fun m => (p m).pos, fun m => (p m).val, h₁, h₂, h₃⟩
+          Submodule.span F (Set.range fun (r : Fin (U.sideAt m 0)) (c : Fin (U.sideAt m 1)) =>
+            (U.entry m (adjBool G₂) ![r.val, c.val] : F)) :=
+  GraphCode.graphCode_reducesToLinearCE F
 
 -- GI ≤ monomial code equivalence (the LESS problem), over every field, by the
--- same projection.
-example (F : Type*) [Field F] : ∃ (rows dim : ℕ → ℕ)
-    (pos : (m : ℕ) → Fin (rows m) × Fin (dim m) → Option (Fin m × Fin m))
-    (val : (m : ℕ) → Fin (rows m) × Fin (dim m) → Bool → F),
-    (∃ c k : ℕ, ∀ m, rows m ≤ c * (m + 1) ^ k) ∧
-    (∃ c k : ℕ, ∀ m, dim m ≤ c * (m + 1) ^ k) ∧
+-- same uniform projection.
+example (F : Type*) [Field F] : ∃ U : UniformProjection 2,
     ∀ (m : ℕ) (G₁ G₂ : SimpleGraph (Fin m)),
       Nonempty (G₁ ≃g G₂) ↔
-        ∃ (π : Equiv.Perm (Fin (dim m))) (d : Fin (dim m) → Fˣ),
-          (Submodule.span F (Set.range fun r c =>
-              val m (r, c) ((pos m (r, c)).elim false fun q => adjBool G₁ q.1 q.2))).map
-            (monoCode π d) =
-          Submodule.span F (Set.range fun r c =>
-            val m (r, c) ((pos m (r, c)).elim false fun q => adjBool G₂ q.1 q.2)) := by
-  obtain ⟨rows, dim, p, h₁, h₂, h₃⟩ := GraphCode.graphCode_reducesToMonomialCE F
-  exact ⟨rows, dim, fun m => (p m).pos, fun m => (p m).val, h₁, h₂, h₃⟩
+        ∃ (π : Equiv.Perm (Fin (U.sideAt m 1))) (d : Fin (U.sideAt m 1) → Fˣ),
+          (Submodule.span F (Set.range fun (r : Fin (U.sideAt m 0)) (c : Fin (U.sideAt m 1)) =>
+              (U.entry m (adjBool G₁) ![r.val, c.val] : F))).map (monoCode π d) =
+          Submodule.span F (Set.range fun (r : Fin (U.sideAt m 0)) (c : Fin (U.sideAt m 1)) =>
+            (U.entry m (adjBool G₂) ![r.val, c.val] : F)) :=
+  GraphCode.graphCode_reducesToMonomialCE F
+
+-- Padding a code with zero coordinates preserves and reflects monomial
+-- equivalence.
+example {F ι κ : Type*} [Field F] [Fintype ι] (f : ι ↪ κ) (C₁ C₂ : Submodule F (ι → F)) :
+    (∃ (π : Equiv.Perm κ) (d : κ → Fˣ),
+      (C₁.map (padCode f)).map (monoCode π d) = C₂.map (padCode f)) ↔
+      ∃ (π : Equiv.Perm ι) (d : ι → Fˣ), C₁.map (monoCode π d) = C₂ :=
+  areMonomialEquivalentLinear_padCode_iff f C₁ C₂
 
 -- Sanity lemma: a projection whose output depends only on the isomorphism
 -- class satisfies no reduction iff into a reflexive relation (three or more
@@ -214,6 +219,15 @@ example {m : ℕ} {ι α : Type*} (p : AdjProjection m ι α) (hm : 3 ≤ m)
     ¬ ∀ G₁ G₂ : SimpleGraph (Fin m),
       Nonempty (G₁ ≃g G₂) ↔ R (p.eval (adjBool G₁)) (p.eval (adjBool G₂)) :=
   p.not_iff_of_isoInvariant hm hp R hR
+
+-- The same for uniform projections.
+example {k : ℕ} (U : UniformProjection k) {m : ℕ} (hm : 3 ≤ m)
+    (hU : ∀ G₁ G₂ : SimpleGraph (Fin m), Nonempty (G₁ ≃g G₂) →
+      U.entry m (adjBool G₁) = U.entry m (adjBool G₂))
+    (R : ((Fin k → ℕ) → ℕ) → ((Fin k → ℕ) → ℕ) → Prop) (hR : ∀ y, R y y) :
+    ¬ ∀ G₁ G₂ : SimpleGraph (Fin m),
+      Nonempty (G₁ ≃g G₂) ↔ R (U.entry m (adjBool G₁)) (U.entry m (adjBool G₂)) :=
+  U.not_iff_of_isoInvariant hm hU R hR
 
 -- ... whereas the bare iff is kept by precomposing with a chosen class
 -- representative.

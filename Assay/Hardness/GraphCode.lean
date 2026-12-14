@@ -14,7 +14,8 @@ public import Mathlib.Data.Fintype.Prod
 public import Mathlib.Data.Fintype.Option
 public import Mathlib.Data.Sym.Card
 public import Mathlib.Algebra.Module.Basic
-public import Assay.Hardness.LinearCode
+public import Assay.Hardness.CodePadding
+public import Mathlib.Order.Sym2
 
 @[expose] public section
 
@@ -56,9 +57,10 @@ same argument to the inverse permutation gives the converse.
 ## Main results
 
 * `GraphCode.code_iff`: `Nonempty (G₁ ≃g G₂) ↔ ArePermEquivalentLinear (code G₁) (code G₂)`.
-* `GraphCode.gcProjection`, `GraphCode.spanRows_gcProjection`: the generator
-  matrix, with a zero row for each absent edge, is a projection of the
-  adjacency matrix whose rows span the code.
+* `GraphCode.gcUniform`, `GraphCode.spanRows_gcUniform`: a uniform
+  projection of the adjacency matrix (one row per vertex and per ordered pair
+  of vertices, zero unless the pair is an edge `u < v`) whose rows span the
+  code padded with zero coordinates (`padCode`).
 * `GraphCode.graphCode_reducesToLinearCE : GIReducesToLinearCE F` and
   `GraphCode.graphCode_reducesToMonomialCE : GIReducesToMonomialCE F`, for
   every field `F`.
@@ -470,14 +472,6 @@ theorem code_iff (G₁ G₂ : SimpleGraph (Fin m)) :
     Nonempty (G₁ ≃g G₂) ↔ ArePermEquivalentLinear (code F G₁) (code F G₂) :=
   ⟨fun ⟨σ⟩ => arePermEquivalentLinear_of_iso σ, nonempty_iso_of_arePermEquivalentLinear⟩
 
-/-- The code length: the number of coordinates, `3 · (m + #Sym2 (Fin m)) + m`. -/
-def dimGC (m : ℕ) : ℕ := Fintype.card (Coord m)
-
-/-- The code of `G` with coordinates relabelled to `Fin (dimGC m)`. -/
-noncomputable def codeFin (F : Type*) [Field F] (G : SimpleGraph (Fin m)) :
-    Submodule F (Fin (dimGC m) → F) :=
-  (code F G).map (reindexCode (Fintype.equivFin (Coord m)))
-
 /-- **GI ≤ monomial code equivalence.** Two simple graphs are isomorphic iff
 their codes are monomially equivalent, over any field. Monomial equivalence
 is the code equivalence problem of LESS. -/
@@ -487,145 +481,321 @@ theorem code_iff_monomial (G₁ G₂ : SimpleGraph (Fin m)) :
     nonempty_iso_of_areMonomialEquivalentLinear⟩
 
 -- ============================================================================
--- The encoder as a projection
+-- The encoder as a uniform projection
 -- ============================================================================
 
-/-- The number of generators, `m + #Sym2 (Fin m)`. -/
-def rowsGC (m : ℕ) : ℕ := Fintype.card (RowIndex m)
+open ArithTerm
 
-/-- The ordered pair of vertices the edge row of `s` reads: a representative
-of the unordered pair. -/
-noncomputable def edgeEnds (s : Sym2 (Fin m)) : Fin m × Fin m := Quot.out s
+/-- The number of uniform rows, `m + m²`: the vertices, then the ordered pairs. -/
+def rowsT : ArithTerm 2 := size + size * size
+/-- The first vertex of the pair of row `r ≥ m`: `(r - m) / m`. -/
+def pairUT : ArithTerm 2 := (var 0 - size) / size
+/-- The second vertex of the pair of row `r ≥ m`: `(r - m) % m`. -/
+def pairVT : ArithTerm 2 := (var 0 - size) % size
+/-- `[r < m]`: row `r` is a vertex row. -/
+def vertexRowT : ArithTerm 2 := ltT (var 0) size
+/-- `[c is a private coordinate of row r]`. -/
+def privHitT : ArithTerm 2 := ltT (var 1) (const 3 * rowsT) * eqT (var 1 / const 3) (var 0)
+/-- `[c is the shared coordinate of vertex t]`. -/
+def sharedT (t : ArithTerm 2) : ArithTerm 2 := eqT (var 1) (const 3 * rowsT + t)
 
-/-- The representative represents the pair. -/
-theorem mk_edgeEnds (s : Sym2 (Fin m)) : s((edgeEnds s).1, (edgeEnds s).2) = s :=
-  Quot.out_eq s
+/-- **The graph-code encoder as a uniform projection.** Rows `0, …, m - 1` are
+the vertex rows; row `m + m·u + v` is the edge row of the pair `(u, v)`, which
+reads the adjacency bit `(u, v)` when `u < v` and is zero otherwise.
+Coordinates `3r, 3r + 1, 3r + 2` are private to row `r`; coordinate
+`3(m + m²) + w` is the shared coordinate of vertex `w`. -/
+def gcUniform : UniformProjection 2 where
+  side := ![size + size * size, const 3 * (size + size * size) + size]
+  reads := (const 1 - vertexRowT) * ltT pairUT pairVT
+  src := pairUT
+  dst := pairVT
+  val₀ := vertexRowT * (privHitT + sharedT (var 0))
+  val₁ := vertexRowT * (privHitT + sharedT (var 0)) +
+    (const 1 - vertexRowT) * (privHitT + sharedT pairUT + sharedT pairVT)
 
-/-- The generator matrix of an adjacency matrix: every vertex row, and the
-edge row of `s` when the adjacency bit of its ends is set (a zero row
-otherwise). -/
-noncomputable def genRow (F : Type*) [Field F] (adj : Fin m → Fin m → Bool) :
-    RowIndex m → Coord m → F
-  | .inl v => row (.inl v)
-  | .inr s => if adj (edgeEnds s).1 (edgeEnds s).2 then row (.inr s) else 0
+/-- There are `m + m²` rows. -/
+theorem gcUniform_sideAt_zero (m : ℕ) : gcUniform.sideAt m 0 = m + m * m := rfl
+/-- There are `3 (m + m²) + m` columns. -/
+theorem gcUniform_sideAt_one (m : ℕ) : gcUniform.sideAt m 1 = 3 * (m + m * m) + m := rfl
 
-/-- An edge row is used by `G` exactly when the adjacency bit of its ends is
-set. -/
-theorem active_inr_iff (G : SimpleGraph (Fin m)) (s : Sym2 (Fin m)) :
-    Active G (.inr s) ↔ adjBool G (edgeEnds s).1 (edgeEnds s).2 = true := by
-  rw [adjBool_eq_true]
-  have h := SimpleGraph.mem_edgeSet G (v := (edgeEnds s).1) (w := (edgeEnds s).2)
-  rw [mk_edgeEnds] at h
-  exact h
+/-- The first component of `m·a + b` in base `m`. -/
+theorem pair_div (m a b : ℕ) (hb : b < m) : (m * a + b) / m = a := by
+  rw [Nat.add_comm, Nat.add_mul_div_left _ _ (by omega), Nat.div_eq_of_lt hb, Nat.zero_add]
 
-/-- The rows of the generator matrix of `adjBool G` span the code of `G`:
-the zero rows add nothing. -/
-theorem spanRows_genRow (G : SimpleGraph (Fin m)) :
-    spanRows (genRow F (adjBool G)) = code F G := by
+/-- The second component of `m·a + b` in base `m`. -/
+theorem pair_mod (m a b : ℕ) (hb : b < m) : (m * a + b) % m = b := by
+  rw [Nat.add_comm, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt hb]
+
+/-- Base-`m` pairs are equal iff their components are. -/
+theorem pair_eq_iff {m a b a' b' : ℕ} (hb : b < m) (hb' : b' < m) :
+    m * a + b = m * a' + b' ↔ a = a' ∧ b = b' := by
+  constructor
+  · intro h
+    exact ⟨by rw [← pair_div m a b hb, h, pair_div m a' b' hb'],
+      by rw [← pair_mod m a b hb, h, pair_mod m a' b' hb']⟩
+  · rintro ⟨rfl, rfl⟩; rfl
+
+/-- On a vertex row the entry is `1` on the row's private and shared
+coordinates. -/
+theorem gcUniform_entry_vertex (m : ℕ) (adj : Fin m → Fin m → Bool) (r c : ℕ) (hr : r < m) :
+    (gcUniform.entry m adj ![r, c] : ℕ) =
+      if (c < 3 * (m + m * m) ∧ c / 3 = r) ∨ c = 3 * (m + m * m) + r then 1 else 0 := by
+  have hpos : gcUniform.pos m ![r, c] = none := by
+    unfold UniformProjection.pos
+    refine dite_eq_right_iff.2 fun hc => absurd hc ?_
+    simp [gcUniform, vertexRowT, hr]
+  rw [UniformProjection.entry, hpos]
+  by_cases h1 : c < 3 * (m + m * m) <;> by_cases h2 : c / 3 = r <;>
+    by_cases h3 : c = 3 * (m + m * m) + r <;>
+    simp [gcUniform, vertexRowT, privHitT, sharedT, rowsT, hr, h1, h2, h3]
+
+/-- On the row of the pair `(a, b)` the entry is `1` on the row's private
+coordinates and the shared coordinates of `a` and `b` when `a < b` and the
+adjacency bit is set, and `0` otherwise. -/
+theorem gcUniform_entry_pair (m : ℕ) (adj : Fin m → Fin m → Bool) (a b : Fin m) (c : ℕ) :
+    (gcUniform.entry m adj ![m + m * a.val + b.val, c] : ℕ) =
+      if a < b ∧ adj a b = true ∧ ((c < 3 * (m + m * m) ∧ c / 3 = m + m * a.val + b.val) ∨
+          c = 3 * (m + m * m) + a.val ∨ c = 3 * (m + m * m) + b.val) then 1 else 0 := by
+  have hb := b.isLt
+  have hu : (m + m * a.val + b.val - m) / m = a.val := by
+    rw [Nat.add_assoc, Nat.add_sub_cancel_left, pair_div m _ _ hb]
+  have hv : (m + m * a.val + b.val - m) % m = b.val := by
+    rw [Nat.add_assoc, Nat.add_sub_cancel_left, pair_mod m _ _ hb]
+  have hnv : ¬ m + m * a.val + b.val < m := by omega
+  by_cases hab : a < b
+  · have hpos : gcUniform.pos m ![m + m * a.val + b.val, c] = some (a, b) := by
+      unfold UniformProjection.pos
+      split_ifs with hcond
+      · simp [gcUniform, pairUT, pairVT, hu, hv]
+      · refine absurd ?_ hcond
+        simp [gcUniform, vertexRowT, pairUT, pairVT, hu, hv, hnv, Fin.lt_def.1 hab]
+    rw [UniformProjection.entry, hpos]
+    by_cases hadj : adj a b
+    · have hab' := Fin.lt_def.1 hab
+      simp only [Option.elim_some, hadj, ite_true]
+      by_cases h1 : c < 3 * (m + m * m) <;> by_cases h2 : c / 3 = m + m * a.val + b.val <;>
+        by_cases h3 : c = 3 * (m + m * m) + a.val <;> by_cases h4 : c = 3 * (m + m * m) + b.val <;>
+        simp [gcUniform, vertexRowT, privHitT, sharedT, rowsT, pairUT, pairVT, hu, hv, hnv, hab,
+          h1, h2, h3, h4] <;> omega
+    · simp [hadj, hab, gcUniform, vertexRowT, hnv]
+  · have hpos : gcUniform.pos m ![m + m * a.val + b.val, c] = none := by
+      unfold UniformProjection.pos
+      refine dite_eq_right_iff.2 fun hc => absurd hc ?_
+      simp [gcUniform, vertexRowT, pairUT, pairVT, hu, hv, hnv, Fin.lt_def.not.1 hab]
+    rw [UniformProjection.entry, hpos]
+    simp [hab, gcUniform, vertexRowT, hnv]
+
+
+/-- The uniform row of a generator: `v` for the vertex row of `v`, and
+`m + m·a + b` for the edge row of the pair `{a, b}` with `a ≤ b`. -/
+def rowNum : RowIndex m → ℕ
+  | .inl v => v.val
+  | .inr s => m + m * s.inf.val + s.sup.val
+
+/-- The uniform coordinate of a coordinate of the graph code. -/
+def coordNum : Coord m → ℕ
+  | .inl (i, k) => 3 * rowNum i + k.val
+  | .inr w => 3 * (m + m * m) + w.val
+
+/-- A base-`m` pair is below `m²`. -/
+theorem pair_lt_sq {a b : ℕ} (ha : a < m) (hb : b < m) : m * a + b < m * m :=
+  calc m * a + b < m * a + m := by omega
+    _ = m * (a + 1) := by rw [Nat.mul_succ]
+    _ ≤ m * m := Nat.mul_le_mul_left _ ha
+
+/-- Uniform row numbers are below `m + m²`. -/
+theorem rowNum_lt (i : RowIndex m) : rowNum i < m + m * m := by
+  rcases i with v | s
+  · have := v.isLt; simp only [rowNum]; omega
+  · have := pair_lt_sq s.inf.isLt s.sup.isLt
+    simp only [rowNum]; omega
+
+/-- Distinct generators have distinct uniform rows. -/
+theorem rowNum_injective : Function.Injective (rowNum (m := m)) := by
+  rintro (v | s) (v' | s') h <;> simp only [rowNum] at h
+  · exact congrArg _ (Fin.ext h)
+  · have := v.isLt; omega
+  · have := v'.isLt; omega
+  · rw [Nat.add_assoc, Nat.add_assoc, Nat.add_left_cancel_iff,
+      pair_eq_iff s.sup.isLt s'.sup.isLt] at h
+    exact congrArg _ (Sym2.inf_eq_inf_and_sup_eq_sup.1 ⟨Fin.ext h.1, Fin.ext h.2⟩)
+
+/-- Uniform coordinate numbers are below `3 (m + m²) + m`. -/
+theorem coordNum_lt (y : Coord m) : coordNum y < 3 * (m + m * m) + m := by
+  rcases y with ⟨i, k⟩ | w
+  · have := rowNum_lt i; have := k.isLt; simp only [coordNum]; omega
+  · have := w.isLt; simp only [coordNum]; omega
+
+/-- Distinct coordinates have distinct uniform numbers. -/
+theorem coordNum_injective : Function.Injective (coordNum (m := m)) := by
+  rintro (⟨i, k⟩ | w) (⟨i', k'⟩ | w') h <;> simp only [coordNum] at h
+  · have hk := k.isLt; have hk' := k'.isLt
+    have h1 : rowNum i = rowNum i' := by omega
+    have h2 : k.val = k'.val := by omega
+    rw [rowNum_injective h1, Fin.ext h2]
+  · have := rowNum_lt i; have := k.isLt; omega
+  · have := rowNum_lt i'; have := k'.isLt; omega
+  · exact congrArg _ (Fin.ext (by omega))
+
+/-- The coordinates of the graph code inside the uniform coordinates. -/
+def coordEmb (m : ℕ) : Coord m ↪ Fin (gcUniform.sideAt m 1) :=
+  ⟨fun y => ⟨coordNum y, coordNum_lt y⟩, fun _ _ h => coordNum_injective (Fin.ext_iff.1 h)⟩
+
+/-- Casting an indicator. -/
+theorem cast_ite_one_zero {S : Type*} [AddMonoidWithOne S] (p : Prop) [Decidable p] :
+    ((if p then 1 else 0 : ℕ) : S) = if p then 1 else 0 := by
+  split_ifs <;> simp
+
+/-- A pair is the pair of its minimum and maximum. -/
+theorem sym2_eq_mk_inf_sup (s : Sym2 (Fin m)) : s = s(Sym2.inf s, Sym2.sup s) :=
+  (Sym2.sortEquiv.symm_apply_apply s).symm
+
+/-- The members of a pair are its minimum and maximum. -/
+theorem mem_iff_inf_or_sup (s : Sym2 (Fin m)) (w : Fin m) :
+    w ∈ s ↔ w = Sym2.inf s ∨ w = Sym2.sup s := by
+  conv_lhs => rw [sym2_eq_mk_inf_sup s]
+  exact Sym2.mem_iff
+
+/-- Entry `(rowNum i, coordNum y)` of the uniform matrix is entry `y` of the
+generator `i`, for a generator used by `G`. -/
+theorem gcUniform_entry_coordNum (F : Type*) [Field F] (G : SimpleGraph (Fin m))
+    (i : RowIndex m) (hi : Active G i) (y : Coord m) :
+    ((gcUniform.entry m (adjBool G) ![rowNum i, coordNum y] : ℕ) : F) = row i y := by
+  rcases i with v | s
+  · rw [show rowNum (.inl v) = v.val from rfl, gcUniform_entry_vertex m _ _ _ v.isLt,
+      cast_ite_one_zero]
+    rcases y with ⟨j, k⟩ | w
+    · have hj := rowNum_lt j
+      have hk := k.isLt
+      have hiff : ((3 * rowNum j + k.val < 3 * (m + m * m) ∧ (3 * rowNum j + k.val) / 3 = v.val) ∨
+          3 * rowNum j + k.val = 3 * (m + m * m) + v.val) ↔ j = .inl v := by
+        rw [← rowNum_injective.eq_iff, show rowNum (.inl v) = v.val from rfl]
+        omega
+      simp only [coordNum, row_private]
+      exact if_congr hiff rfl rfl
+    · have hw := w.isLt
+      simp only [coordNum, row_shared, touches]
+      refine if_congr ?_ rfl rfl
+      simp only [decide_eq_true_eq, Fin.ext_iff]
+      omega
+  · have hadj : adjBool G (Sym2.inf s) (Sym2.sup s) = true := by
+      rw [adjBool_eq_true]
+      have h := hi
+      simp only [Active] at h
+      rwa [sym2_eq_mk_inf_sup s, SimpleGraph.mem_edgeSet] at h
+    have hlt : Sym2.inf s < Sym2.sup s := by
+      refine lt_of_le_of_ne (Sym2.inf_le_sup s) fun h => ?_
+      rw [adjBool_eq_true, h] at hadj
+      exact G.irrefl hadj
+    rw [show rowNum (.inr s) = m + m * (Sym2.inf s).val + (Sym2.sup s).val from rfl,
+      gcUniform_entry_pair, cast_ite_one_zero]
+    have hs := pair_lt_sq (Sym2.inf s).isLt (Sym2.sup s).isLt
+    rcases y with ⟨j, k⟩ | w
+    · have hj := rowNum_lt j
+      have hk := k.isLt
+      simp only [coordNum, row_private]
+      refine if_congr ?_ rfl rfl
+      rw [← rowNum_injective.eq_iff,
+        show rowNum (.inr s) = m + m * (Sym2.inf s).val + (Sym2.sup s).val from rfl]
+      simp only [hlt, hadj, true_and]
+      omega
+    · have hw := w.isLt
+      simp only [coordNum, row_shared, touches, decide_eq_true_eq]
+      refine if_congr ?_ rfl rfl
+      rw [mem_iff_inf_or_sup, Fin.ext_iff, Fin.ext_iff]
+      simp only [hlt, hadj, true_and]
+      omega
+
+/-- Off the numbered coordinates, the uniform rows of the generators vanish. -/
+theorem gcUniform_entry_eq_zero (G : SimpleGraph (Fin m)) (i : RowIndex m) (c : ℕ)
+    (hc : ∀ y : Coord m, coordNum y ≠ c) :
+    gcUniform.entry m (adjBool G) ![rowNum i, c] = 0 := by
+  have hc3 := Nat.mod_lt c (show 0 < 3 by decide)
+  have hdiv := Nat.div_add_mod c 3
+  rcases i with v | s
+  · rw [show rowNum (.inl v) = v.val from rfl, gcUniform_entry_vertex m _ _ _ v.isLt]
+    refine ite_eq_right_iff.2 fun h => absurd h ?_
+    rintro (⟨-, h⟩ | h)
+    · exact hc (.inl (.inl v, ⟨c % 3, hc3⟩)) (by simp only [coordNum, rowNum]; omega)
+    · exact hc (.inr v) (by simp only [coordNum]; omega)
+  · rw [show rowNum (.inr s) = m + m * (Sym2.inf s).val + (Sym2.sup s).val from rfl,
+      gcUniform_entry_pair]
+    refine ite_eq_right_iff.2 fun h => absurd h ?_
+    rintro ⟨-, -, (⟨-, h⟩ | h | h)⟩
+    · exact hc (.inl (.inr s, ⟨c % 3, hc3⟩)) (by simp only [coordNum, rowNum]; omega)
+    · exact hc (.inr (Sym2.inf s)) (by simp only [coordNum]; omega)
+    · exact hc (.inr (Sym2.sup s)) (by simp only [coordNum]; omega)
+
+/-- The uniform row of a generator used by `G` is the padded generator. -/
+theorem gcUniform_rows_rowNum (F : Type*) [Field F] (G : SimpleGraph (Fin m))
+    (i : RowIndex m) (hi : Active G i) :
+    gcUniform.rows F m (adjBool G) ⟨rowNum i, rowNum_lt i⟩ = padCode (coordEmb m) (row i) := by
+  funext c
+  by_cases hc : ∃ y, coordEmb m y = c
+  · obtain ⟨y, rfl⟩ := hc
+    rw [padCode_apply_image]
+    exact gcUniform_entry_coordNum F G i hi y
+  · rw [padCode_apply_of_notMem_range _ _ fun y hy => hc ⟨y, hy⟩]
+    show ((gcUniform.entry m (adjBool G) ![rowNum i, c.val] : ℕ) : F) = 0
+    rw [gcUniform_entry_eq_zero G i c.val fun y hy => hc ⟨y, Fin.ext hy⟩, Nat.cast_zero]
+
+/-- Every uniform row is zero or the uniform row of a generator used by `G`. -/
+theorem gcUniform_rows_eq_zero_or (F : Type*) [Field F] (G : SimpleGraph (Fin m))
+    (r : Fin (gcUniform.sideAt m 0)) :
+    gcUniform.rows F m (adjBool G) r = 0 ∨ ∃ i, Active G i ∧ rowNum i = r.val := by
+  have hr : r.val < m + m * m := r.isLt
+  by_cases hv : r.val < m
+  · exact Or.inr ⟨.inl ⟨r.val, hv⟩, trivial, rfl⟩
+  · have hm : 0 < m := by
+      rcases Nat.eq_zero_or_pos m with h | h
+      · subst h; simp at hr
+      · exact h
+    set a : Fin m := ⟨(r.val - m) / m, Nat.div_lt_of_lt_mul (by
+      rw [Nat.mul_comm]; exact Nat.sub_lt_left_of_lt_add (by omega) hr)⟩
+    set b : Fin m := ⟨(r.val - m) % m, Nat.mod_lt _ hm⟩
+    have hrab : r.val = m + m * a.val + b.val := by
+      have := Nat.div_add_mod (r.val - m) m
+      simp only [a, b]; omega
+    by_cases hab : a < b ∧ adjBool G a b = true
+    · refine Or.inr ⟨.inr s(a, b), ?_, ?_⟩
+      · show s(a, b) ∈ G.edgeSet
+        rw [SimpleGraph.mem_edgeSet, ← adjBool_eq_true]; exact hab.2
+      · rw [hrab]
+        simp [rowNum, hab.1.le]
+    · refine Or.inl (funext fun c => ?_)
+      show ((gcUniform.entry m (adjBool G) ![r.val, c.val] : ℕ) : F) = 0
+      rw [hrab, gcUniform_entry_pair, ite_eq_right_iff.2 fun h => absurd ⟨h.1, h.2.1⟩ hab, Nat.cast_zero]
+
+/-- **The uniform rows span the padded graph code.** -/
+theorem spanRows_gcUniform (F : Type*) [Field F] (G : SimpleGraph (Fin m)) :
+    spanRows (gcUniform.rows F m (adjBool G)) = (code F G).map (padCode (coordEmb m)) := by
+  rw [code, Submodule.map_span, spanRows]
   apply le_antisymm
   · refine Submodule.span_le.2 ?_
-    rintro _ ⟨i, rfl⟩
-    rcases i with v | s
-    · exact Submodule.subset_span ⟨.inl v, trivial, rfl⟩
-    · simp only [genRow]
-      split_ifs with h
-      · exact Submodule.subset_span ⟨.inr s, (active_inr_iff G s).2 h, rfl⟩
-      · exact zero_mem _
+    rintro _ ⟨r, rfl⟩
+    rcases gcUniform_rows_eq_zero_or F G r with h | ⟨i, hi, hri⟩
+    · rw [h]; exact zero_mem _
+    · have hr : r = ⟨rowNum i, rowNum_lt i⟩ := Fin.ext hri.symm
+      rw [hr, gcUniform_rows_rowNum F G i hi]
+      exact Submodule.subset_span ⟨row i, ⟨i, hi, rfl⟩, rfl⟩
   · refine Submodule.span_le.2 ?_
-    rintro _ ⟨i, hi, rfl⟩
-    rcases i with v | s
-    · exact Submodule.subset_span ⟨.inl v, rfl⟩
-    · exact Submodule.subset_span ⟨.inr s, by simp [genRow, (active_inr_iff G s).1 hi]⟩
+    rintro _ ⟨_, ⟨i, hi, rfl⟩, rfl⟩
+    exact Submodule.subset_span ⟨⟨rowNum i, rowNum_lt i⟩, gcUniform_rows_rowNum F G i hi⟩
 
-/-- The generators, numbered `0, …, rowsGC m - 1`. -/
-noncomputable def rowEquiv (m : ℕ) : Fin (rowsGC m) ≃ RowIndex m :=
-  (Fintype.equivFin _).symm
-
-/-- The coordinates, numbered `0, …, dimGC m - 1`. -/
-noncomputable def coordEquiv (m : ℕ) : Fin (dimGC m) ≃ Coord m :=
-  (Fintype.equivFin _).symm
-
-/-- The adjacency bit a generator-matrix entry reads: the ends of the pair
-for an edge row, none for a vertex row. -/
-noncomputable def genBit (x : Fin (rowsGC m) × Fin (dimGC m)) : Option (Fin m × Fin m) :=
-  match rowEquiv m x.1 with
-  | .inl _ => none
-  | .inr s => some (edgeEnds s)
-
-/-- **The graph-code encoder as a projection.** Entry `(r, c)` of the
-generator matrix is a constant on vertex rows and reads the adjacency bit of
-the pair on edge rows. -/
-noncomputable def gcProjection (F : Type*) [Field F] (m : ℕ) :
-    AdjProjection m (Fin (rowsGC m) × Fin (dimGC m)) F :=
-  AdjProjection.ofLocal genBit fun x adj => genRow F adj (rowEquiv m x.1) (coordEquiv m x.2)
-
-/-- The projection computes the generator matrix, renumbered. -/
-theorem gcProjection_matrix (adj : Fin m → Fin m → Bool) :
-    (gcProjection F m).matrix adj = fun r c => genRow F adj (rowEquiv m r) (coordEquiv m c) := by
-  -- Only edge rows read `adj`, and they read the bit `genBit` names.
-  have hloc : ∀ (x : Fin (rowsGC m) × Fin (dimGC m)) (adj adj' : Fin m → Fin m → Bool),
-      (∀ q, genBit x = some q → adj q.1 q.2 = adj' q.1 q.2) →
-      genRow F adj (rowEquiv m x.1) (coordEquiv m x.2) =
-        genRow F adj' (rowEquiv m x.1) (coordEquiv m x.2) := by
-    intro x adj adj' h
-    unfold genBit at h
-    generalize rowEquiv m x.1 = i at h ⊢
-    rcases i with v | s
-    · rfl
-    · simp only [genRow, h _ rfl]
-  funext r c
-  exact congrFun (AdjProjection.eval_ofLocal hloc adj) (r, c)
-
-/-- The rows of the projection's matrix span the code of `G`, with its
-coordinates renumbered. -/
-theorem spanRows_gcProjection (G : SimpleGraph (Fin m)) :
-    spanRows ((gcProjection F m).matrix (adjBool G)) = codeFin F G := by
-  rw [gcProjection_matrix, codeFin, ← spanRows_genRow, spanRows, spanRows, Submodule.map_span,
-    ← Set.range_comp]
-  exact congrArg (Submodule.span F) ((rowEquiv m).surjective.range_comp
-    (fun i c => genRow F (adjBool G) i (coordEquiv m c)))
-
-/-- There are at most `m + m²` generators. -/
-theorem rowsGC_le (m : ℕ) : rowsGC m ≤ m + m * m := by
-  have h : Fintype.card (Sym2 (Fin m)) ≤ m * m := by
-    have := Fintype.card_le_of_surjective (fun p : Fin m × Fin m => s(p.1, p.2))
-      (fun s => by obtain ⟨p, rfl⟩ := Quot.mk_surjective s; exact ⟨p, rfl⟩)
-    simpa using this
-  simp only [rowsGC, RowIndex, Fintype.card_sum, Fintype.card_fin]
-  omega
-
-/-- The code length is `3 · rowsGC m + m`. -/
-theorem dimGC_eq (m : ℕ) : dimGC m = 3 * rowsGC m + m := by
-  simp only [dimGC, rowsGC, Coord, Fintype.card_sum, Fintype.card_prod, Fintype.card_fin]
-  omega
-
-/-- Both sizes are at most `7 (m + 1)²`. -/
-theorem rowsGC_le_sq (m : ℕ) : rowsGC m ≤ 7 * (m + 1) ^ 2 ∧ dimGC m ≤ 7 * (m + 1) ^ 2 := by
-  have hr := rowsGC_le m
-  have hsq : m * m ≤ (m + 1) ^ 2 := by
-    rw [sq]; exact Nat.mul_le_mul (Nat.le_succ m) (Nat.le_succ m)
-  have hm : m + 1 ≤ (m + 1) ^ 2 := Nat.le_self_pow (by decide) _
-  rw [dimGC_eq]
-  generalize (m + 1) ^ 2 = t at hsq hm
-  generalize m * m = q at hr hsq
-  omega
-
-/-- **GI ≤ linear permutation code equivalence over every field**, by a
-projection to `rowsGC m × dimGC m` generator matrices, with
-`rowsGC m = m + #Sym2 (Fin m)` and `dimGC m = 3 · rowsGC m + m`. -/
+/-- **GI ≤ linear permutation code equivalence over every field**, by the
+uniform projection `gcUniform`: `m + m²` generator rows of length
+`3 (m + m²) + m`, spanning the graph code padded with zero coordinates. -/
 theorem graphCode_reducesToLinearCE (F : Type*) [Field F] : GIReducesToLinearCE F :=
-  ⟨rowsGC, dimGC, gcProjection F, ⟨7, 2, fun m => (rowsGC_le_sq m).1⟩,
-    ⟨7, 2, fun m => (rowsGC_le_sq m).2⟩, fun _ G₁ G₂ => by
-      rw [spanRows_gcProjection, spanRows_gcProjection]
-      exact (code_iff G₁ G₂).trans (arePermEquivalentLinear_reindex_iff _ _ _).symm⟩
+  ⟨gcUniform, fun _ G₁ G₂ => by
+    rw [spanRows_gcUniform, spanRows_gcUniform, arePermEquivalentLinear_padCode_iff]
+    exact code_iff G₁ G₂⟩
 
-/-- **GI ≤ monomial code equivalence over every field**, by the same
+/-- **GI ≤ monomial code equivalence over every field**, by the same uniform
 projection. Monomial equivalence is the code equivalence problem of LESS. -/
 theorem graphCode_reducesToMonomialCE (F : Type*) [Field F] : GIReducesToMonomialCE F :=
-  ⟨rowsGC, dimGC, gcProjection F, ⟨7, 2, fun m => (rowsGC_le_sq m).1⟩,
-    ⟨7, 2, fun m => (rowsGC_le_sq m).2⟩, fun _ G₁ G₂ => by
-      rw [spanRows_gcProjection, spanRows_gcProjection]
-      exact (code_iff_monomial G₁ G₂).trans (areMonomialEquivalentLinear_reindex_iff _ _ _).symm⟩
+  ⟨gcUniform, fun _ G₁ G₂ => by
+    rw [spanRows_gcUniform, spanRows_gcUniform, areMonomialEquivalentLinear_padCode_iff]
+    exact code_iff_monomial G₁ G₂⟩
 
 end GraphCode
 end Assay

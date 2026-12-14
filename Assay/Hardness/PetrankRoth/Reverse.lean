@@ -22,8 +22,9 @@ graphs (symmetric, loopless adjacency) are permutation-equivalent codeword
 sets, then the graphs are isomorphic. Together with `prEncode_forward` this
 gives a hypothesis-free reduction from simple-graph isomorphism to
 codeword-set permutation equivalence, `petrankRoth_reducesToCodewordSetEquiv`.
-Each codeword bit is a constant or the adjacency bit of its edge slot, so the
-encoder is a projection (`prProjection`, `image_prProjection_matrix`).
+Each codeword bit is a constant or the adjacency bit of its edge slot, at
+positions given by arithmetic terms, so the encoder is a uniform projection
+(`prUniform`, `prUniform_boolRows`).
 
 ## Proof outline
 
@@ -388,7 +389,7 @@ theorem prEncodeGraph_iff {m : ℕ} (G₁ G₂ : SimpleGraph (Fin m)) :
     (prEncode_iff (isSimpleAdj_adjBool G₁) (isSimpleAdj_adjBool G₂))
 
 -- ============================================================================
--- The encoder as a projection
+-- The encoder as a uniform projection
 -- ============================================================================
 
 /-- The codewords of the Petrank–Roth encoding, indexed by kind: vertex,
@@ -438,76 +439,224 @@ theorem prWord_injective (m : ℕ) (adj : Fin m → Fin m → Bool) :
   exact Finset.card_image_iff.1 hcard (Finset.mem_coe.2 (Finset.mem_univ a))
     (Finset.mem_coe.2 (Finset.mem_univ b)) hab
 
-/-- The codeword indices, numbered `0, …, codeSizePR m - 1`. -/
-noncomputable def prWordEquiv (m : ℕ) : Fin (codeSizePR m) ≃ PRWord m :=
-  (Fintype.equivFinOfCardEq (card_prWord m)).symm
+open ArithTerm
 
-/-- The adjacency bit a codeword bit reads: the endpoints of its slot for an
-edge codeword, none for the other codewords. -/
-noncomputable def prBit (m : ℕ) (x : Fin (codeSizePR m) × Fin (dimPR m)) :
-    Option (Fin m × Fin m) :=
-  match prWordEquiv m x.1 with
-  | .inr (.inl e) => some (edgeEndpoints m e)
-  | _ => none
+/-- The source of edge slot `e` is `e / (m - 1)`. -/
+theorem edgeEndpoints_fst_val (m : ℕ) (e : Fin (numEdges m)) :
+    (edgeEndpoints m e).1.val = e.val / (m - 1) := rfl
 
-/-- **The Petrank–Roth encoder as a projection.** Bit `i` of codeword `r` is
-a constant, except on edge codewords, where it reads the adjacency bit of
-the slot's endpoints. -/
-noncomputable def prProjection (m : ℕ) :
-    AdjProjection m (Fin (codeSizePR m) × Fin (dimPR m)) Bool :=
-  AdjProjection.ofLocal (prBit m) fun x adj => prWord m adj (prWordEquiv m x.1) x.2
+/-- The target of edge slot `e` is the `(e % (m - 1))`-th vertex other than
+its source. -/
+theorem edgeEndpoints_snd_val (m : ℕ) (e : Fin (numEdges m)) :
+    (edgeEndpoints m e).2.val =
+      if e.val % (m - 1) < e.val / (m - 1) then e.val % (m - 1) else e.val % (m - 1) + 1 := by
+  have h1 : ((edgeSlotEquiv m) e).1.val = e.val / (m - 1) := rfl
+  have h2 : ((edgeSlotEquiv m) e).2.val = e.val % (m - 1) := rfl
+  show (otherVertex m _ _).val = _
+  unfold otherVertex
+  simp only [h1, h2]
+  split_ifs <;> simp
 
-/-- The projection computes the indexed codewords. -/
-theorem prProjection_matrix (m : ℕ) (adj : Fin m → Fin m → Bool) :
-    (prProjection m).matrix adj = fun r => prWord m adj (prWordEquiv m r) := by
-  -- Each codeword bit depends only on the bit `prBit` names: only edge
-  -- codewords read `adj`, through `edgePresent`.
-  have hloc : ∀ (x : Fin (codeSizePR m) × Fin (dimPR m)) (adj adj' : Fin m → Fin m → Bool),
-      (∀ q, prBit m x = some q → adj q.1 q.2 = adj' q.1 q.2) →
-      prWord m adj (prWordEquiv m x.1) x.2 = prWord m adj' (prWordEquiv m x.1) x.2 := by
-    intro x adj adj' h
-    unfold prBit at h
-    generalize prWordEquiv m x.1 = w at h ⊢
-    rcases w with v | e | ⟨e, k⟩ | ⟨⟩
-    · rfl
-    · have he := h _ rfl
-      simp only [prWord, edgeCodeword, edgePresent, he]
-    · rfl
-    · rfl
-  funext r i
-  exact congrFun (AdjProjection.eval_ofLocal hloc adj) (r, i)
+/-- The number of edge slots, as a term. -/
+def numEdgesT : ArithTerm 2 := size * (size - const 1)
+/-- `[codeword r is an edge codeword]`. -/
+def isEdgeT : ArithTerm 2 := ltT (var 0) (size + numEdgesT) * (const 1 - ltT (var 0) size)
+/-- The source of the edge slot of row `r`: `(r - m) / (m - 1)`. -/
+def srcPRT : ArithTerm 2 := (var 0 - size) / (size - const 1)
+/-- The position of the target among the other vertices: `(r - m) % (m - 1)`. -/
+def slotPRT : ArithTerm 2 := (var 0 - size) % (size - const 1)
+/-- The target of the edge slot of row `r`: the slot position, skipping
+the source. -/
+def dstPRT : ArithTerm 2 := ite slotPRT srcPRT slotPRT (slotPRT + const 1)
 
-/-- The projection's codewords are the Petrank–Roth encoding. -/
-theorem image_prProjection_matrix (m : ℕ) (adj : Fin m → Fin m → Bool) :
-    Finset.univ.image ((prProjection m).matrix adj) = prEncode m adj := by
-  rw [prProjection_matrix, ← image_prWord]
-  ext c
-  simp only [Finset.mem_image, Finset.mem_univ, true_and]
-  exact (prWordEquiv m).exists_congr_left.trans (by simp)
+/-- **The Petrank–Roth encoder as a uniform projection.** Codeword `r` is
+the codeword owning column `r` (`rowWord`): it is `true` at column `r`, and
+the edge codeword of slot `r - m` is also `true` at the vertex columns of the
+slot's endpoints when the slot's adjacency bit is set. -/
+def prUniform : UniformProjection 2 where
+  side _ := size + const 4 * (size * (size - const 1)) + const 1
+  reads := isEdgeT
+  src := srcPRT
+  dst := dstPRT
+  val₀ := eqT (var 1) (var 0)
+  val₁ := eqT (var 1) (var 0) +
+    isEdgeT * ltT (var 1) size * (eqT (var 1) srcPRT + eqT (var 1) dstPRT)
 
-/-- The codeword length and the number of codewords are at most
-`5 (m + 1)²`. -/
-theorem dimPR_le (m : ℕ) : dimPR m ≤ 5 * (m + 1) ^ 2 := by
-  have h : numEdges m ≤ (m + 1) ^ 2 := by
-    unfold numEdges
-    calc m * (m - 1) ≤ (m + 1) * (m + 1) :=
-          Nat.mul_le_mul (Nat.le_succ m) (by omega)
-      _ = (m + 1) ^ 2 := (sq _).symm
-  have h2 : m + 1 ≤ (m + 1) ^ 2 := Nat.le_self_pow (by norm_num) _
-  unfold dimPR
-  generalize (m + 1) ^ 2 = t at h h2 ⊢
-  omega
+/-- The column a codeword owns. -/
+def wordKind (m : ℕ) : PRWord m → PRCoordKind m
+  | .inl v => .vertex v
+  | .inr (.inl e) => .incid e
+  | .inr (.inr (.inl (e, k))) => .marker e k
+  | .inr (.inr (.inr ())) => .sentinel
+
+/-- A row that is not an edge row is the indicator of its own column. -/
+theorem prUniform_entry_of_not_edge (m : ℕ) (adj : Fin m → Fin m → Bool) (r c : ℕ)
+    (h : r < m ∨ m + numEdges m ≤ r) :
+    prUniform.entry m adj ![r, c] = if c = r then 1 else 0 := by
+  have hpos : prUniform.pos m ![r, c] = none := by
+    unfold UniformProjection.pos
+    refine dite_eq_right_iff.2 fun hc => absurd hc ?_
+    simp only [prUniform, isEdgeT, numEdgesT, ArithTerm.eval_mul, ArithTerm.eval_ltT,
+      ArithTerm.eval_sub, ArithTerm.eval_add, ArithTerm.eval_size, ArithTerm.eval_const,
+      ArithTerm.eval_var, Matrix.cons_val_zero]
+    unfold numEdges at h
+    rintro ⟨h1, -⟩
+    rcases h with h | h
+    · simp [h] at h1
+    · have : ¬ r < m + m * (m - 1) := by omega
+      simp [this] at h1
+  rw [UniformProjection.entry, hpos]
+  simp [prUniform]
+
+/-- Edge row `m + e` reads the adjacency bit of the endpoints of slot `e`. -/
+theorem prUniform_pos_edge (m : ℕ) (e : Fin (numEdges m)) (c : ℕ) :
+    prUniform.pos m ![m + e.val, c] = some (edgeEndpoints m e) := by
+  have he := e.isLt
+  have h1 := (edgeEndpoints m e).1.isLt
+  have h2 := (edgeEndpoints m e).2.isLt
+  rw [edgeEndpoints_fst_val] at h1
+  rw [edgeEndpoints_snd_val] at h2
+  unfold numEdges at he
+  unfold UniformProjection.pos
+  split_ifs with hcond
+  · refine congrArg some (Prod.ext (Fin.ext ?_) (Fin.ext ?_)) <;>
+      simp [prUniform, srcPRT, dstPRT, slotPRT, edgeEndpoints_fst_val, edgeEndpoints_snd_val]
+  · refine absurd ?_ hcond
+    simp only [prUniform, isEdgeT, numEdgesT, srcPRT, dstPRT, slotPRT, ArithTerm.eval_mul,
+      ArithTerm.eval_ltT, ArithTerm.eval_sub, ArithTerm.eval_add, ArithTerm.eval_size,
+      ArithTerm.eval_const, ArithTerm.eval_var, ArithTerm.eval_div, ArithTerm.eval_mod,
+      ArithTerm.eval_ite, Matrix.cons_val_zero, Nat.add_sub_cancel_left]
+    refine ⟨?_, h1, h2⟩
+    have : ¬ m + e.val < m := by omega
+    simp [he, this]
+
+/-- The entries of edge row `m + e`. -/
+theorem prUniform_entry_edge (m : ℕ) (adj : Fin m → Fin m → Bool) (e : Fin (numEdges m))
+    (c : ℕ) :
+    prUniform.entry m adj ![m + e.val, c] =
+      (if c = m + e.val then 1 else 0) +
+        if edgePresent m adj e ∧ c < m then
+          (if c = (edgeEndpoints m e).1.val then 1 else 0) +
+            (if c = (edgeEndpoints m e).2.val then 1 else 0)
+        else 0 := by
+  have he := e.isLt
+  unfold numEdges at he
+  have hne : ¬ m + e.val < m := by omega
+  simp only [UniformProjection.entry, prUniform_pos_edge, Option.elim_some, edgePresent]
+  by_cases hadj : adj (edgeEndpoints m e).1 (edgeEndpoints m e).2 <;>
+    by_cases hc : c < m <;>
+    simp [hadj, hc, prUniform, isEdgeT, numEdgesT, srcPRT, dstPRT, slotPRT, he, hne,
+      edgeEndpoints_fst_val, edgeEndpoints_snd_val]
+  split_ifs <;> simp_all
+
+/-- A bit of a row that is not an edge row is set exactly at the row's own
+column. -/
+theorem prUniform_entry_pos_iff_of_not_edge (m : ℕ) (adj : Fin m → Fin m → Bool) (r c : ℕ)
+    (h : r < m ∨ m + numEdges m ≤ r) :
+    0 < prUniform.entry m adj ![r, c] ↔ c = r := by
+  rw [prUniform_entry_of_not_edge m adj r c h]
+  by_cases hc : c = r <;> simp [hc]
+
+/-- The set bits of edge row `m + e`: its own column, and the endpoint
+columns when the slot is present. -/
+theorem prUniform_entry_pos_iff_edge (m : ℕ) (adj : Fin m → Fin m → Bool)
+    (e : Fin (numEdges m)) (c : ℕ) :
+    0 < prUniform.entry m adj ![m + e.val, c] ↔
+      c = m + e.val ∨ (edgePresent m adj e = true ∧ c < m ∧
+        (c = (edgeEndpoints m e).1.val ∨ c = (edgeEndpoints m e).2.val)) := by
+  rw [prUniform_entry_edge]
+  by_cases h0 : c = m + e.val <;> by_cases hp : edgePresent m adj e <;>
+    by_cases hc : c < m <;> by_cases ha : c = (edgeEndpoints m e).1.val <;>
+    by_cases hb : c = (edgeEndpoints m e).2.val <;> simp [h0, hp, hc, ha, hb] <;> simp_all
+
+/-- Row `prCoord (wordKind w)` of the uniform projection is the codeword `w`. -/
+theorem prUniform_entry_pos_iff_word (m : ℕ) (adj : Fin m → Fin m → Bool) (w : PRWord m)
+    (K : PRCoordKind m) :
+    0 < prUniform.entry m adj ![(prCoord m (wordKind m w)).val, (prCoord m K).val] ↔
+      prWord m adj w (prCoord m K) = true := by
+  rcases w with v | e | ⟨e, k⟩ | ⟨⟩
+  · have := v.isLt
+    rw [show (prCoord m (wordKind m (.inl v))).val = v.val from rfl,
+      prUniform_entry_pos_iff_of_not_edge m adj v.val _ (Or.inl v.isLt)]
+    rcases K with ⟨v', hv'⟩ | ⟨e', he'⟩ | ⟨⟨e', he'⟩, ⟨k', hk'⟩⟩ | _ <;>
+      simp [prWord, Fin.ext_iff] <;> omega
+  · have := e.isLt
+    rw [show (prCoord m (wordKind m (.inr (.inl e)))).val = m + e.val from rfl,
+      prUniform_entry_pos_iff_edge]
+    rcases K with ⟨v', hv'⟩ | ⟨e', he'⟩ | ⟨⟨e', he'⟩, ⟨k', hk'⟩⟩ | _ <;>
+      simp [prWord, Fin.ext_iff] <;>
+      first | omega | (cases edgePresent m adj e <;> simp <;> omega)
+  · have := e.isLt
+    have := k.isLt
+    rw [show (prCoord m (wordKind m (.inr (.inr (.inl (e, k)))))).val =
+        m + numEdges m + 3 * e.val + k.val from rfl,
+      prUniform_entry_pos_iff_of_not_edge m adj _ _ (Or.inr (by omega))]
+    rcases K with ⟨v', hv'⟩ | ⟨e', he'⟩ | ⟨⟨e', he'⟩, ⟨k', hk'⟩⟩ | _ <;>
+      simp [prWord, Fin.ext_iff] <;> omega
+  · rw [show (prCoord m (wordKind m (.inr (.inr (.inr ()))))).val = m + 4 * numEdges m from rfl,
+      prUniform_entry_pos_iff_of_not_edge m adj _ _ (Or.inr (by omega))]
+    rcases K with ⟨v', hv'⟩ | ⟨e', he'⟩ | ⟨⟨e', he'⟩, ⟨k', hk'⟩⟩ | _ <;>
+      simp [prWord] <;> omega
+
+/-- The codeword of each column kind. -/
+def kindWord (m : ℕ) : PRCoordKind m → PRWord m
+  | .vertex v => .inl v
+  | .incid e => .inr (.inl e)
+  | .marker e k => .inr (.inr (.inl (e, k)))
+  | .sentinel => .inr (.inr (.inr ()))
+
+/-- Codewords and column kinds correspond. -/
+def wordKindEquiv (m : ℕ) : PRWord m ≃ PRCoordKind m where
+  toFun := wordKind m
+  invFun := kindWord m
+  left_inv w := by rcases w with v | e | ⟨e, k⟩ | ⟨⟩ <;> rfl
+  right_inv K := by cases K <;> rfl
+
+/-- Row `r` of the uniform projection is the codeword owning column `r`. -/
+def rowWord (m : ℕ) : Fin (dimPR m) ≃ PRWord m :=
+  (prCoordEquiv m).symm.trans (wordKindEquiv m).symm
+
+/-- There are `dimPR m` codewords of length `dimPR m`. -/
+theorem prUniform_sideAt (m : ℕ) (i : Fin 2) : prUniform.sideAt m i = dimPR m := rfl
+
+/-- The uniform projection computes the Petrank–Roth codewords, row `r` being
+the codeword that owns column `r`. -/
+theorem prUniform_boolRows (m : ℕ) (adj : Fin m → Fin m → Bool) (r : Fin (dimPR m))
+    (c : Fin (dimPR m)) :
+    prUniform.boolRows m adj r c = prWord m adj (rowWord m r) c := by
+  have hr : r = prCoord m (wordKind m (rowWord m r)) := by
+    simp [rowWord, wordKindEquiv, prCoordEquiv, show ∀ K, wordKind m (kindWord m K) = K by
+      intro K; cases K <;> rfl, prCoord_prCoordKind]
+  have hc : c = prCoord m (prCoordKind m c) := (prCoord_prCoordKind m c).symm
+  unfold UniformProjection.boolRows
+  rw [Bool.eq_iff_iff, decide_eq_true_iff]
+  conv_lhs => rw [show r.val = (prCoord m (wordKind m (rowWord m r))).val from congrArg _ hr,
+    show c.val = (prCoord m (prCoordKind m c)).val from congrArg _ hc]
+  rw [prUniform_entry_pos_iff_word, ← hc]
 
 /-- **Petrank–Roth reduction.** Simple-graph isomorphism reduces to
-codeword-set permutation equivalence by a projection of size
-`codeSizePR m × dimPR m`, with `codeSizePR m = dimPR m = m + 4 m (m - 1) + 1`.
+codeword-set permutation equivalence by the uniform projection `prUniform`,
+with `dimPR m = m + 4 m (m - 1) + 1` codewords of length `dimPR m`.
 Hypothesis-free. -/
 theorem petrankRoth_reducesToCodewordSetEquiv : GIReducesToCodewordSetEquiv := by
-  refine ⟨dimPR, codeSizePR, prProjection, ⟨5, 2, dimPR_le⟩, ⟨5, 2, dimPR_le⟩,
-    codeSizePR_pos, fun m G => ?_, fun m G₁ G₂ => ?_⟩
-  · rw [prProjection_matrix]
-    exact (prWord_injective m _).comp (prWordEquiv m).injective
-  · rw [image_prProjection_matrix, image_prProjection_matrix]
+  have hrows : ∀ m (adj : Fin m → Fin m → Bool),
+      prUniform.boolRows m adj = fun r => prWord m adj (rowWord m r) := fun m adj =>
+    funext fun r => funext fun c => prUniform_boolRows m adj r c
+  have himage : ∀ m (adj : Fin m → Fin m → Bool),
+      Finset.univ.image (prUniform.boolRows m adj) = prEncode m adj := by
+    intro m adj
+    have h : Finset.univ.image (fun r => prWord m adj (rowWord m r)) = prEncode m adj := by
+      rw [← image_prWord]
+      refine Finset.ext fun c => ?_
+      simp only [Finset.mem_image, Finset.mem_univ, true_and]
+      exact (rowWord m).exists_congr_left.trans (by simp)
+    rw [hrows]
+    exact h
+  refine ⟨prUniform, fun m => ?_, fun m G => ?_, fun m G₁ G₂ => ?_⟩
+  · rw [prUniform_sideAt]; unfold dimPR; omega
+  · rw [hrows]
+    exact (prWord_injective m _).comp (rowWord m).injective
+  · rw [himage, himage]
     exact prEncodeGraph_iff G₁ G₂
 
 -- ============================================================================

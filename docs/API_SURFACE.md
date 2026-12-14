@@ -24,18 +24,20 @@ same diff.
 |-------------|--------|--------|
 | `AdjProjection.not_iff_of_isoInvariant`, `AdjProjection.not_iff_digraphIso_of_isoInvariant` (no projection whose output depends only on the isomorphism class is a reduction, `m ≥ 3`), `AdjProjection.eval_adjBool_eq_of_isoInvariant` | `Hardness/Projection.lean` | Proved |
 | `iff_comp_isoClassRep` (the bare iff survives precomposing with a chosen class representative, which is why the statements require projections) | `Hardness/Projection.lean` | Proved |
+| `UniformProjection`, `ArithTerm` (layouts as arithmetic terms); `ArithTerm.polyBounded_eval`, `UniformProjection.polyBounded_sideAt` (sides polynomial in `m`); `UniformProjection.eval_toAdjProjection`; `UniformProjection.not_iff_of_isoInvariant` | `Hardness/Uniform.lean` | Proved |
+| `arePermEquivalentLinear_padCode_iff`, `areMonomialEquivalentLinear_padCode_iff` (padding with zero coordinates preserves and reflects code equivalence) | `Hardness/CodePadding.lean` | Proved |
 | `PetrankRoth.prEncode_forward` | `Hardness/PetrankRoth.lean` | Proved |
 | `PetrankRoth.prEncode_card` | `Hardness/PetrankRoth.lean` | Proved |
 | `PetrankRoth.colWeight_prEncode_at_vertex` (and `_incid`, `_marker`, `_sentinel`) | `Hardness/PetrankRoth/MarkerForcing.lean` | Proved |
 | `PetrankRoth.prEncode_reverse` (simple adjacency: `IsSimpleAdj`) | `Hardness/PetrankRoth/Reverse.lean` | Proved |
 | `PetrankRoth.prEncodeGraph_iff` (`SimpleGraph`, `≃g`) | `Hardness/PetrankRoth/Reverse.lean` | Proved |
-| `GIReducesToCodewordSetEquiv` (polynomial-size projection reduction) | `Hardness/CodeEquivalence.lean` | Proved by `PetrankRoth.petrankRoth_reducesToCodewordSetEquiv` (via `PetrankRoth.prProjection`) |
+| `GIReducesToCodewordSetEquiv` (uniform projection reduction) | `Hardness/CodeEquivalence.lean` | Proved by `PetrankRoth.petrankRoth_reducesToCodewordSetEquiv` (via `PetrankRoth.prUniform`) |
 | `PetrankRoth.prEncode_not_faithful_on_loops` | `Hardness/PetrankRoth/Reverse.lean` | Proved (the encoder has no reverse direction on graphs with loops) |
 | `GraphCode.exists_support_eq_of_mem_code` (codewords of weight ≤ 5 have the support of one generator) | `Hardness/GraphCode.lean` | Proved |
 | `GraphCode.code_iff` (`SimpleGraph`, `≃g`, any field) | `Hardness/GraphCode.lean` | Proved |
-| `GIReducesToLinearCE F` (every field `F`; polynomial-size projection to generator matrices) | `Hardness/LinearCode.lean` | Proved by `GraphCode.graphCode_reducesToLinearCE` (via `GraphCode.gcProjection`) |
+| `GIReducesToLinearCE F` (every field `F`; uniform projection to generator matrices) | `Hardness/LinearCode.lean` | Proved by `GraphCode.graphCode_reducesToLinearCE` (via `GraphCode.gcUniform`) |
 | `GraphCode.code_iff_monomial` (`SimpleGraph`, `≃g`, any field) | `Hardness/GraphCode.lean` | Proved |
-| `GIReducesToMonomialCE F` (every field `F`; the LESS problem; polynomial-size projection) | `Hardness/LinearCode.lean` | Proved by `GraphCode.graphCode_reducesToMonomialCE` |
+| `GIReducesToMonomialCE F` (every field `F`; the LESS problem; uniform projection) | `Hardness/LinearCode.lean` | Proved by `GraphCode.graphCode_reducesToMonomialCE` |
 | `GrochowQiao.grochowQiaoEncode_forward` (digraph isomorphism ⇒ `GL³` isomorphism) | `Hardness/GrochowQiao.lean` | Proved |
 | `GrochowQiao.grochowQiaoEncode_nonzero_of_pos_dim` | `Hardness/GrochowQiao/StructureTensor.lean` | Proved |
 | `nonempty_algEquiv_of_isotopy` (Albert) | `Hardness/Isotopy.lean` | Proved |
@@ -44,8 +46,8 @@ same diff.
 | `GrochowQiao.structureTensor_encoderBasis` (the encoder is the structure tensor of `ℚ[Q]/J² × ℚ^p`) | `Hardness/GrochowQiao/EncoderAlgebra.lean` | Proved |
 | `GrochowQiao.grochowQiaoEncode_reverse` | `Hardness/GrochowQiao/EncoderAlgebra.lean` | Proved |
 | `GrochowQiao.grochowQiaoEncode_iff_areTensorIsomorphic` | `Hardness/GrochowQiao.lean` | Proved |
-| `GrochowQiao.grochowQiaoEncode_local`, `GrochowQiao.gqProjection_tensor` (each coefficient reads at most one adjacency bit) | `Hardness/GrochowQiao.lean` | Proved |
-| `DigraphIsoReducesToTI` (over `ℚ`, digraphs with self-loops allowed; polynomial-size projection) | `Hardness/TensorAction.lean` | Proved by `GrochowQiao.grochowQiao_reducesToTI` |
+| `GrochowQiao.gqUniform_entry`, `GrochowQiao.gqUniform_tensor` (the uniform projection `gqUniform` computes the encoding; each coefficient reads at most one adjacency bit) | `Hardness/GrochowQiao.lean` | Proved |
+| `DigraphIsoReducesToTI` (over `ℚ`, digraphs with self-loops allowed; uniform projection) | `Hardness/TensorAction.lean` | Proved by `GrochowQiao.grochowQiao_reducesToTI` |
 | `GrochowQiao.grochowQiaoEncode_simpleGraph_iff` (`SimpleGraph`, `≃g`) | `Hardness/GrochowQiao.lean` | Proved |
 
 ## Supporting structure

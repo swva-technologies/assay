@@ -11,7 +11,7 @@ module
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.Data.Matrix.Basic
 public import Assay.Hardness.GraphIso
-public import Assay.Hardness.Projection
+public import Assay.Hardness.Uniform
 
 @[expose] public section
 
@@ -27,8 +27,7 @@ The action of `GL(n,F)³` on 3-tensors by trilinear contraction, its
 * `Assay.tensorContract` — trilinear contraction by three matrices
 * `Assay.tensorAction` — `MulAction` of `GL(n,F)³` on `Tensor3 n F`
 * `Assay.AreTensorIsomorphic` — tensor isomorphism relation
-* `Assay.AdjProjection.tensor` — the tensor output of a projection.
-* `Assay.DigraphIsoReducesToTI` — statement of a polynomial-size projection
+* `Assay.DigraphIsoReducesToTI` — statement of a uniform projection
   reduction from directed-graph isomorphism (loops allowed) to TI, with a
   non-zero-encoder side condition. The Grochow–Qiao encoder inhabits it over `ℚ`
   (`GrochowQiao.grochowQiao_reducesToTI` in `Assay/Hardness/GrochowQiao.lean`).
@@ -290,40 +289,34 @@ theorem areTensorIsomorphic_symm {T₁ T₂ : Tensor3 n F}
   subst hg
   simp [smul_smul]
 
-/-- The 3-tensor whose coefficients are the output of a projection indexed by
-triples of coordinates. -/
-def AdjProjection.tensor {m n : ℕ} (p : AdjProjection m (Fin n × Fin n × Fin n) F)
-    (adj : Fin m → Fin m → Bool) : Tensor3 n F :=
-  fun i j k => p.eval adj (i, j, k)
-
-/-- **Projection reduction from directed-graph isomorphism to tensor
+/-- **Uniform projection reduction from directed-graph isomorphism to tensor
     isomorphism over `F`.**
 
-    There exist a polynomially bounded dimension function `dim` and for every
-    `m` a projection `proj m` from adjacency matrices on `Fin m` to 3-tensors
-    of side `dim m`, each coefficient a fixed function of at most one
-    adjacency bit (`Assay.AdjProjection`), such that the encoding of every
-    graph on `m ≥ 1` vertices is a non-zero tensor, and two adjacency
-    relations on `Fin m` are isomorphic (as directed graphs, self-loops
-    included) iff their encodings are `GL³`-isomorphic.
+    There is a uniform projection `U` (`Assay.UniformProjection`): arithmetic
+    terms that give, for every number of vertices `m`, the side `U.sideAt m 0`
+    of a 3-tensor and, for every coefficient, the adjacency bit it reads, if
+    any, and its two values (`UniformProjection.tensor`), such that the
+    encoding of every graph on `m ≥ 1` vertices is a non-zero tensor, and two
+    adjacency relations on `Fin m` are isomorphic (as directed graphs,
+    self-loops included) iff their encodings are `GL³`-isomorphic. The side
+    is polynomial in `m` (`UniformProjection.polyBounded_sideAt`).
 
     Without the projection constraint the iff alone would be met by an
     encoder chosen on isomorphism classes; no projection factors through
     isomorphism classes
-    (`Assay.AdjProjection.not_iff_digraphIso_of_isoInvariant`).
+    (`Assay.AdjProjection.not_iff_digraphIso_of_isoInvariant`, which applies
+    to `UniformProjection.toAdjProjection`).
 
     Over `ℚ` it is proved by `GrochowQiao.grochowQiao_reducesToTI`. -/
 def DigraphIsoReducesToTI : Prop :=
-  ∃ (dim : ℕ → ℕ)
-    (proj : (m : ℕ) → AdjProjection m (Fin (dim m) × Fin (dim m) × Fin (dim m)) F),
-    PolyBounded dim ∧
+  ∃ U : UniformProjection 3,
     -- Non-degeneracy: for non-empty graphs (m ≥ 1), the encoder
     -- must not produce the zero tensor.
-    (∀ m, 1 ≤ m → ∀ adj, (proj m).tensor adj ≠ (fun _ _ _ => 0)) ∧
+    (∀ m, 1 ≤ m → ∀ adj, U.tensor F m adj ≠ (fun _ _ _ => 0)) ∧
     -- The reduction itself.
     (∀ (m : ℕ) (adj₁ adj₂ : Fin m → Fin m → Bool),
       DigraphIso adj₁ adj₂ ↔
-      @AreTensorIsomorphic (dim m) F _ ((proj m).tensor adj₁) ((proj m).tensor adj₂))
+      @AreTensorIsomorphic (U.sideAt m 0) F _ (U.tensor F m adj₁) (U.tensor F m adj₂))
 
 end TensorIsomorphism
 

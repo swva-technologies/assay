@@ -25,6 +25,7 @@ public import Mathlib.Data.Fintype.Basic
 public import Mathlib.Data.Fintype.Prod
 public import Mathlib.Data.Fintype.Sum
 public import Mathlib.Logic.Equiv.Basic
+public import Mathlib.Logic.Equiv.Fin.Basic
 
 @[expose] public section
 
@@ -319,9 +320,10 @@ theorem edgeSlot_card (m : ℕ) : Fintype.card (EdgeSlot m) = numEdges m := by
   rw [Fintype.card_prod, Fintype.card_fin, Fintype.card_fin]
 
 /-- Canonical equivalence between `Fin (numEdges m)` and the
-directed-edge-pair product type `EdgeSlot m`. -/
-noncomputable def edgeSlotEquiv (m : ℕ) : Fin (numEdges m) ≃ EdgeSlot m :=
-  (Fintype.equivFinOfCardEq (edgeSlot_card m)).symm
+directed-edge-pair product type `EdgeSlot m`: slot `e` is the pair
+`(e / (m - 1), e % (m - 1))`. -/
+def edgeSlotEquiv (m : ℕ) : Fin (numEdges m) ≃ EdgeSlot m :=
+  finProdFinEquiv.symm
 
 /-- Decode an edge index to its directed endpoint pair `(u, v)` with
 `u ≠ v`. -/

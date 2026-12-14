@@ -68,19 +68,26 @@ uses only that the map moves supports along a permutation, so it also covers
 monomial maps: `AreMonomialEquivalentLinear` (the LESS problem) is reduced
 from GI by the same encoder. See `docs/REDUCTIONS.md` § 3.
 
-**Reduction statements as projections** (`Assay/Hardness/Projection.lean`).
-The headline Props ask for a polynomial-size projection (Skyum–Valiant):
-codewords, generator-matrix entries or tensor coefficients, each a fixed
-function of at most one adjacency bit (`AdjProjection`), in a shape bounded
-by a polynomial in `m` (`PolyBounded`). All three encoders have this form:
-Petrank–Roth edge codewords read the bit of their slot, graph-code edge rows
-are gated by the bit of their pair (absent edges give zero rows, which span
-nothing), and a Grochow–Qiao coefficient with two distinct arrow slots is `0`,
-so each coefficient reads the bit of its first arrow slot. Requiring a
-projection is what excludes encoders chosen on isomorphism classes
+**Reduction statements as uniform projections** (`Assay/Hardness/Uniform.lean`,
+`Assay/Hardness/Projection.lean`). The headline Props ask for a uniform
+projection (Immerman's quantifier-free projections, the uniform version of
+Skyum–Valiant's): codewords, generator-matrix entries or tensor coefficients,
+each a fixed function of at most one adjacency bit, where the output's sides,
+the bit an entry reads and its two values are arithmetic terms
+(`ArithTerm`: `m`, the entry's position, numerals, `+ - * / %` and a
+comparison) in `m` and the entry's position (`UniformProjection`). The sides
+are then polynomial in `m`. All three encoders have this form, with base-`m`
+numbering: Petrank–Roth edge codewords read the bit of their slot
+(`prUniform`); graph-code pair rows `m + m·u + v` read bit `(u, v)` when
+`u < v` and are zero otherwise (`gcUniform`; its code is the graph code
+padded with zero coordinates, and padding preserves and reflects code
+equivalence, `Assay/Hardness/CodePadding.lean`); a Grochow–Qiao coefficient
+with two distinct arrow slots is `0`, so each coefficient reads the bit of
+its first arrow slot (`gqUniform`). Requiring a projection is what excludes
+encoders chosen on isomorphism classes
 (`AdjProjection.not_iff_of_isoInvariant`); a bare iff does not
-(`iff_comp_isoClassRep`). The statements are non-uniform and carry no
-Turing-machine cost; see `docs/REDUCTIONS.md` § 1a.
+(`iff_comp_isoClassRep`). No Turing-machine cost model is formalised; see
+`docs/REDUCTIONS.md` § 1a.
 
 ## 3. Group-action signatures
 

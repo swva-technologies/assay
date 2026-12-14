@@ -26,20 +26,31 @@ Known relations used for context, not formalised: GI ≤ PCE (Petrank–Roth
 GI ≤ TI and TI-completeness of many isomorphism problems (Grochow–Qiao
 2021/2023); reductions among CE variants (arXiv 2502.07916).
 
-## 1a. What a reduction statement asserts (`Assay/Hardness/Projection.lean`)
+## 1a. What a reduction statement asserts (`Assay/Hardness/Uniform.lean`, `Assay/Hardness/Projection.lean`)
 
 Each headline Prop (`GIReducesToCodewordSetEquiv`, `GIReducesToLinearCE F`,
-`GIReducesToMonomialCE F`, `DigraphIsoReducesToTI`) asserts a
-**polynomial-size projection reduction** in the sense of Skyum and Valiant
-(J. ACM 1985):
+`GIReducesToMonomialCE F`, `DigraphIsoReducesToTI`) asserts a **uniform
+projection reduction**: a quantifier-free first-order projection with
+arithmetic in the sense of Immerman (*Descriptive Complexity*, § 11.2), the
+uniform version of the projections of Skyum and Valiant (J. ACM 1985). The
+Prop quantifies over a `UniformProjection`, which is data: finitely many
+arithmetic terms (`ArithTerm`: the number of vertices `m`, the entry's
+coordinates, numerals, `+`, truncated `-`, `*`, `/`, `%`, and
+`if a < b then c else d`) giving
 
-- the output (codewords, a generator matrix, a tensor) has a fixed shape for
-  each `m`, with every side bounded by `c · (m + 1)^k` (`PolyBounded`);
-- every output entry is a fixed function of **at most one** adjacency bit
-  (`AdjProjection`: `pos x` names the bit entry `x` reads, or none, and
-  `val x` gives its value on that bit);
-- two graphs are isomorphic iff their outputs are equivalent (for codes:
-  the codes spanned by the rows, `spanRows`).
+- the side lengths of the output (codewords, a generator matrix, a tensor) as
+  terms in `m`, hence polynomial in `m` (`ArithTerm.polyBounded_eval`,
+  `UniformProjection.polyBounded_sideAt`);
+- for each output entry `x`, whether it reads an adjacency bit (`reads`),
+  which one (`src`, `dst`), and its value when that bit is `false` and when
+  it is `true` (`val₀`, `val₁`), all as terms in `m` and `x`;
+
+and the iff: two graphs are isomorphic iff their outputs are equivalent (for
+codes: the codes spanned by the rows, `spanRows`). Every output entry is
+therefore a fixed function of **at most one** adjacency bit, and the bit and
+the function are computed from `m` and the entry's position by the terms
+(`UniformProjection.eval_toAdjProjection`: at each `m` it is an
+`AdjProjection`).
 
 Why the projection constraint is there. An iff alone, with only a fixed
 output dimension, holds for an encoder chosen on isomorphism classes, such
@@ -49,26 +60,48 @@ the encoder. A projection cannot do this: one whose output depends only on
 the isomorphism class of a simple graph on three or more vertices is
 constant (`AdjProjection.eval_adjBool_eq_of_isoInvariant`), so it fails every
 reduction iff into a reflexive relation
-(`AdjProjection.not_iff_of_isoInvariant`, and
-`AdjProjection.not_iff_digraphIso_of_isoInvariant` for digraphs).
+(`AdjProjection.not_iff_of_isoInvariant`,
+`AdjProjection.not_iff_digraphIso_of_isoInvariant` for digraphs, and
+`UniformProjection.not_iff_of_isoInvariant`).
 
-What is and is not formalised. Projections are the finest of the usual
-reduction notions: a uniform family of them is computable in logarithmic
-space, in `AC⁰`, and in polynomial time. The statements are non-uniform: the
-Prop does not require `pos` and `val` to be computable functions of `m`
-(the Grochow–Qiao projection `gqProjection` is executable; the other two
-number their rows and coordinates with `Fintype.equivFin` and pick
-representatives of unordered pairs with `Quot.out`, which are explicit up to
-that numbering). No Turing-machine cost model is formalised: Mathlib's
-`Turing.TM2ComputableInPolyTime` has no composition or arithmetic library
-that would make a polynomial-time proof of these encoders practical.
+Why the uniformity. A non-uniform family of projections (one chosen for each
+`m`) may hide its numbering in choice: an earlier version of these statements
+numbered rows and coordinates with `Fintype.equivFin` and picked edge
+representatives with `Quot.out`. In the uniform version the layout is
+explicit arithmetic. The three encoders use base-`m` numbering:
+
+| Encoder | Layout |
+|---------|--------|
+| Petrank–Roth (`prUniform`) | `m + 4m(m−1) + 1` codewords of the same length; codeword `r` is `true` at column `r`; edge codeword `m + e` reads the bit of slot `e`, whose source is `e / (m−1)` and target the `(e % (m−1))`-th other vertex, and is also `true` at their vertex columns when the bit is set |
+| Graph code (`gcUniform`) | rows `0, …, m−1` for the vertices and `m + m·u + v` for the ordered pairs; the pair row reads bit `(u, v)` when `u < v` and is zero otherwise; columns `3r, 3r+1, 3r+2` are private to row `r` and `3(m + m²) + w` is the shared column of vertex `w` |
+| Grochow–Qiao (`gqUniform`) | slots `0, …, m−1` for the vertices and `m + m·u + v` for the arrows; a coefficient reads the bit of its first arrow slot |
+
+The graph-code layout has private columns for every ordered pair, including
+`u ≥ v`, so its code is the code of `Assay/Hardness/GraphCode.lean` padded
+with coordinates that are zero in every codeword (`spanRows_gcUniform`).
+Padding preserves and reflects permutation and monomial equivalence
+(`arePermEquivalentLinear_padCode_iff`, `areMonomialEquivalentLinear_padCode_iff`
+in `Assay/Hardness/CodePadding.lean`): a monomial map of the padded codes
+keeps the support of the first code inside the original coordinates, and
+`Equiv.extendSubtype` completes it to a permutation of those.
+
+What is and is not formalised. The terms are data and their values are
+computable functions of `m` and the position; the sizes are polynomial; the
+outputs are proved equal to the encoders. Not formalised is the textbook
+step that evaluating a fixed arithmetic term on numbers of `O(log m)` bits is
+in logarithmic space, so these are logspace (hence polynomial-time)
+reductions. No Turing-machine cost
+model is formalised: Mathlib's `Turing.TM2ComputableInPolyTime` has no
+composition or arithmetic library that would make that step practical.
 
 | Statement | Status |
 |-----------|--------|
-| `AdjProjection.eval_ofLocal`: a family whose entries each depend on one named bit is a projection | Proved |
+| `ArithTerm.polyBounded_eval`, `UniformProjection.polyBounded_sideAt`: the sides of a uniform projection are polynomial in `m` | Proved |
+| `UniformProjection.eval_toAdjProjection`: at every `m` a uniform projection is a projection | Proved |
 | `AdjProjection.eval_adjBool_eq_of_isoInvariant`: an isomorphism-invariant projection is constant (`m ≥ 3`) | Proved |
-| `AdjProjection.not_iff_of_isoInvariant`, `not_iff_digraphIso_of_isoInvariant`: no isomorphism-invariant projection is a reduction | Proved |
+| `AdjProjection.not_iff_of_isoInvariant`, `not_iff_digraphIso_of_isoInvariant`, `UniformProjection.not_iff_of_isoInvariant`: no isomorphism-invariant projection is a reduction | Proved |
 | `iff_comp_isoClassRep`: the bare iff survives precomposition with a chosen class representative | Proved |
+| `arePermEquivalentLinear_padCode_iff`, `areMonomialEquivalentLinear_padCode_iff`: padding with zero coordinates preserves and reflects code equivalence | Proved |
 
 ## 2. Petrank–Roth style encoder (`Assay/Hardness/PetrankRoth*`)
 
@@ -84,7 +117,7 @@ pair, and a sentinel.
 | `prEncode_forward`: digraph isomorphism ⇒ codeword-set equivalence | Proved |
 | Reverse direction for directed graphs with loops | **False** for this encoder (see below) |
 | `prEncode_reverse`, `prEncodeGraph_iff`: reverse direction and iff for simple graphs | Proved |
-| `prProjection_matrix`, `image_prProjection_matrix`: each codeword bit is a constant or reads the bit of its edge slot, so the encoder is a projection | Proved |
+| `prUniform_boolRows`: the uniform projection `prUniform` computes the codewords, row `r` being the codeword that owns column `r`; each bit is a constant or reads the bit of its edge slot | Proved |
 | `petrankRoth_reducesToCodewordSetEquiv`: inhabits `GIReducesToCodewordSetEquiv` (simple graphs, `≃g`; sizes `≤ 5 (m + 1)²`) | Proved |
 | GI ≤ PCE for linear codes | Not by this encoder (the F₂-span of `prEncode m adj` is all of `F₂^n`); see § 3 |
 
@@ -125,7 +158,7 @@ vertex rows added.
 | `arePermEquivalentLinear_of_iso`: graph isomorphism ⇒ permutation-equivalent codes | Proved |
 | `nonempty_iso_of_arePermEquivalentLinear`: the converse | Proved |
 | `code_iff`: GI ≤ PCE over every field | Proved |
-| `spanRows_genRow`, `spanRows_gcProjection`: the generator matrix (zero rows for absent edges) is a projection whose rows span the code | Proved |
+| `spanRows_gcUniform`: the rows of the uniform projection `gcUniform` (a zero row for each ordered pair that is not an edge `u < v`) span the code padded with zero coordinates | Proved |
 | `graphCode_reducesToLinearCE`: inhabits `GIReducesToLinearCE F` (`m + #Sym2 (Fin m)` rows, length `3 (m + #Sym2 (Fin m)) + m`, both `≤ 7 (m + 1)²`) | Proved |
 | `nonempty_iso_of_areMonomialEquivalentLinear`, `code_iff_monomial`, `graphCode_reducesToMonomialCE`: GI ≤ LCE (monomial equivalence) over every field | Proved |
 
@@ -166,7 +199,7 @@ elsewhere. Loops and orientation are encoded faithfully.
 | `structureTensor_encoderBasis`: the encoder is the structure tensor of `B(adj) = ℚ[Q_adj]/J² × ℚ^p` | Proved |
 | `grochowQiaoEncode_reverse`: `GL³` isomorphism ⇒ digraph isomorphism | Proved |
 | `grochowQiaoEncode_iff_areTensorIsomorphic`: digraph isomorphism ≤ TI over `ℚ` | Proved |
-| `grochowQiaoEncode_local`, `gqProjection_tensor`: every coefficient reads at most one adjacency bit (coefficients with two distinct arrow slots are `0`) | Proved |
+| `gqUniform_entry`, `gqUniform_tensor`: the uniform projection `gqUniform` computes the encoding; every coefficient reads at most one adjacency bit (coefficients with two distinct arrow slots are `0`) | Proved |
 | `grochowQiao_reducesToTI`: inhabits `DigraphIsoReducesToTI` over `ℚ` (side `m + m² ≤ 2 (m + 1)²`) | Proved |
 | `grochowQiaoEncode_simpleGraph_iff`: the same for `SimpleGraph` and `≃g` | Proved |
 
@@ -191,9 +224,8 @@ deleted once this proof landed; it remains in the git history.
 
 ## 5. What these results do not say
 
-They are worst-case many-one reductions by polynomial-size projections
-(§ 1a). They say nothing about the average-case hardness that a
-cryptographic scheme needs. The projection statements are non-uniform, and
-no Turing-machine cost model is formalised; uniform polynomial-time (indeed
-logspace) computability of the three encoders is argued from their explicit
-definitions, not proved.
+They are worst-case many-one reductions by uniform projections (§ 1a). They
+say nothing about the average-case hardness that a cryptographic scheme
+needs. No Turing-machine cost model is formalised: that evaluating the
+layout's arithmetic terms is in logspace (hence polynomial time) is the
+textbook fact cited in § 1a, not a Lean theorem.
