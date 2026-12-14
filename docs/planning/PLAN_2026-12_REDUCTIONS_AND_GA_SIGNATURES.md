@@ -215,10 +215,12 @@ Wedderburn–Mal'cev conjugacy and the "Path A / Path B" obligation layering.
 - Any claim that the reductions give *average-case* hardness for cryptography.
   The reductions are worst-case Karp reductions; signature security rests on an
   average-case group-action assumption stated as an explicit hypothesis.
-- Complexity-theoretic formalisation of "polynomial time". Encoders will carry
-  proved size bounds (`dimGQ m = m + m²`, polynomial codeword counts) and the
-  paper argues computability informally; formalising a cost model is out of
-  scope (risk R5).
+- Complexity-theoretic formalisation of "polynomial time". A Turing-machine
+  cost model stays out of scope (risk R5). Since 2026-12-14 the reduction
+  Props instead require polynomial-size *projections* (every output entry a
+  fixed function of at most one adjacency bit; `Assay/Hardness/Projection.lean`),
+  which excludes encoders chosen on isomorphism classes; uniform
+  computability of the projections is argued informally.
 - Reviving any part of HGOE, the KEM, AEAD, public-key or GAP code.
 
 ---
@@ -347,6 +349,12 @@ def DigraphIsoReducesToTI (F) [Field F] : Prop := …   -- current `GIReducesToT
 The old name `GIReducesToCE` is removed, because under its current body it is
 not satisfiable by the encoder it was written for, and because "CE" in the
 literature means linear codes. (Naming rule: names describe content.)
+
+**Update (2026-12-14).** These bodies only asked for *some* encoder with the
+iff, which an encoder chosen on isomorphism classes satisfies. The Props now
+ask for a polynomial-size projection (`AdjProjection`, `PolyBounded`): the
+encoder's output has a fixed polynomial shape and every entry reads at most
+one adjacency bit. See `docs/REDUCTIONS.md` § 1a.
 
 ### 6.1 Phase 1A — Petrank-style codeword-set reduction, both directions
 
@@ -805,7 +813,7 @@ are retired. New labels for `docs/API_SURFACE.md`:
 | R2 | No clean linear-code encoder with a formalisable reverse direction | Medium | Spike 1D.0 before committing; fallback is the narrowed paper (§ 6.4) |
 | R3 | Isotopy route hits basis/indexing friction (`Tensor3` vs `Basis`) | Medium | Spike in 1B; keep statements field-generic and index-generic |
 | R4 | VCVio API churn (very active repository) | High | Pin a commit; upstream generic pieces so they are maintained there (parallel repetition and special HVZK moved, 2026-12-12) |
-| R5 | Reviewers object that "Karp reduction" without a cost model is overclaiming | Medium | Call them "many-one reductions with polynomial-size encoders"; prove size bounds |
+| R5 | Reviewers object that "Karp reduction" without a cost model is overclaiming | Medium | State them as polynomial-size projection reductions (done 2026-12-14, with the sanity lemma `AdjProjection.not_iff_of_isoInvariant`); say that they are non-uniform and that no Turing-machine cost is formalised |
 | R6 | Pruning deletes something later needed | Low | Git history; dead-declaration report is reviewed before deletion |
 | R7 | Average-case vs worst-case confusion in Phase 2 messaging | Medium | Status vocabulary § 9.4; README states the assumption explicitly |
 | R8 | Agent sessions cannot run full builds | Certain | CI as gate; targeted `lake build <module>` from source in sessions |

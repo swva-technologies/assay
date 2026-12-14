@@ -13,6 +13,7 @@ public import Mathlib.Combinatorics.SimpleGraph.Maps
 public import Mathlib.Data.Fintype.Card
 public import Mathlib.Data.Set.Card
 public import Mathlib.LinearAlgebra.Span.Basic
+public import Assay.Hardness.Projection
 
 @[expose] public section
 
@@ -30,8 +31,10 @@ variant), as opposed to the codeword-set equivalence of
 
 * `Assay.permCode π` — the linear map `x ↦ x ∘ π⁻¹` permuting coordinates.
 * `Assay.ArePermEquivalentLinear C₁ C₂` — `∃ π, C₁.map (permCode π) = C₂`.
-* `Assay.GIReducesToLinearCE F` — a many-one reduction from simple-graph
-  isomorphism to permutation equivalence of linear codes over `F`.
+* `Assay.spanRows M` — the code spanned by the rows of a generator matrix.
+* `Assay.GIReducesToLinearCE F`, `Assay.GIReducesToMonomialCE F` —
+  polynomial-size projection reductions from simple-graph isomorphism to
+  permutation and monomial equivalence of linear codes over `F`.
 
 ## Main results
 
@@ -237,27 +240,50 @@ theorem areMonomialEquivalentLinear_reindex_iff (e : ι ≃ κ) (C₁ C₂ : Sub
     exact ⟨e.permCongr π, d ∘ e.symm, by
       rw [← Submodule.map_comp, ← Submodule.map_comp, monoCode_comp_reindexCode]⟩
 
-/-- **Many-one reduction from simple-graph isomorphism to monomial
-equivalence of linear codes over `F`** (the code equivalence problem behind
-LESS). The encoder's running time is not formalised. -/
-def GIReducesToMonomialCE (F : Type*) [Field F] : Prop :=
-  ∃ (dim : ℕ → ℕ) (encode : (m : ℕ) → SimpleGraph (Fin m) → Submodule F (Fin (dim m) → F)),
-    ∀ (m : ℕ) (G₁ G₂ : SimpleGraph (Fin m)),
-      Nonempty (G₁ ≃g G₂) ↔ AreMonomialEquivalentLinear (encode m G₁) (encode m G₂)
+/-- The linear code spanned by the rows of a matrix: its generator-matrix
+reading. -/
+def spanRows {ρ : Type*} (M : ρ → ι → F) : Submodule F (ι → F) :=
+  Submodule.span F (Set.range M)
 
-/-- **Many-one reduction from simple-graph isomorphism to permutation
+/-- **Projection reduction from simple-graph isomorphism to monomial
+equivalence of linear codes over `F`** (the code equivalence problem behind
+LESS).
+
+There exist polynomially bounded functions `rows` and `dim` and for every
+`m` a projection `proj m` from adjacency matrices on `Fin m` to
+`rows m × dim m` generator matrices over `F`, each entry a fixed function of
+at most one adjacency bit (`Assay.AdjProjection`), such that two simple
+graphs are isomorphic iff the codes spanned by the rows of their matrices
+are monomially equivalent. The projection constraint excludes encoders
+chosen on isomorphism classes (`Assay.AdjProjection.not_iff_of_isoInvariant`). -/
+def GIReducesToMonomialCE (F : Type*) [Field F] : Prop :=
+  ∃ (rows dim : ℕ → ℕ) (proj : (m : ℕ) → AdjProjection m (Fin (rows m) × Fin (dim m)) F),
+    PolyBounded rows ∧ PolyBounded dim ∧
+    ∀ (m : ℕ) (G₁ G₂ : SimpleGraph (Fin m)),
+      Nonempty (G₁ ≃g G₂) ↔
+        AreMonomialEquivalentLinear (spanRows ((proj m).matrix (adjBool G₁)))
+          (spanRows ((proj m).matrix (adjBool G₂)))
+
+/-- **Projection reduction from simple-graph isomorphism to permutation
 equivalence of linear codes over `F`.**
 
-There exist a length function `dim` and an encoder from simple graphs on
-`Fin m` to linear codes of length `dim m` over `F` such that two simple
-graphs are isomorphic iff their codes are permutation equivalent.
+There exist polynomially bounded functions `rows` and `dim` and for every
+`m` a projection `proj m` from adjacency matrices on `Fin m` to
+`rows m × dim m` generator matrices over `F`, each entry a fixed function of
+at most one adjacency bit (`Assay.AdjProjection`), such that two simple
+graphs are isomorphic iff the codes spanned by the rows of their matrices
+are permutation equivalent.
 
-The iff excludes constant encoders once non-isomorphic graphs exist. As
-with the other reduction statements, the encoder's running time is not
-formalised. -/
+Without the projection constraint the iff alone would be met by an encoder
+chosen on isomorphism classes (`Assay.iff_comp_isoClassRep`); no projection
+factors through isomorphism classes
+(`Assay.AdjProjection.not_iff_of_isoInvariant`). -/
 def GIReducesToLinearCE (F : Type*) [Field F] : Prop :=
-  ∃ (dim : ℕ → ℕ) (encode : (m : ℕ) → SimpleGraph (Fin m) → Submodule F (Fin (dim m) → F)),
+  ∃ (rows dim : ℕ → ℕ) (proj : (m : ℕ) → AdjProjection m (Fin (rows m) × Fin (dim m)) F),
+    PolyBounded rows ∧ PolyBounded dim ∧
     ∀ (m : ℕ) (G₁ G₂ : SimpleGraph (Fin m)),
-      Nonempty (G₁ ≃g G₂) ↔ ArePermEquivalentLinear (encode m G₁) (encode m G₂)
+      Nonempty (G₁ ≃g G₂) ↔
+        ArePermEquivalentLinear (spanRows ((proj m).matrix (adjBool G₁)))
+          (spanRows ((proj m).matrix (adjBool G₂)))
 
 end Assay

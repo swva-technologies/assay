@@ -28,7 +28,10 @@ The library `Assay` has these parts:
    reductions from graph isomorphism (GI) to tensor isomorphism (TI, via
    Grochow–Qiao) and to permutation and monomial equivalence of linear codes
    (CE, via Petrank–Roth style incidence codes), in both directions and
-   without hypotheses. They build without VCVio.
+   without hypotheses. Each is stated as a polynomial-size projection
+   reduction: every output entry is a fixed function of at most one
+   adjacency bit, which rules out encoders chosen on isomorphism classes
+   (no Turing-machine cost model is formalised). They build without VCVio.
 2. **Group-action signatures** (`Assay.Signatures`). LESS-style
    identification and signature schemes on group actions, on top of
    [VCVio](https://github.com/Verified-zkEVM/VCV-io): Σ-protocol, multi-key
@@ -68,14 +71,15 @@ Zero `sorry`, zero custom axioms. Every declaration depends only on
 
 | Result | Lean | Status |
 |--------|------|--------|
-| GI ≤ codeword-set equivalence for simple graphs, both directions | `PetrankRoth.petrankRoth_reducesToCodewordSetEquiv` | Proved |
+| GI ≤ codeword-set equivalence for simple graphs, both directions, by a polynomial-size projection | `PetrankRoth.petrankRoth_reducesToCodewordSetEquiv` | Proved |
 | The same encoder on directed graphs with loops | `PetrankRoth.prEncode_not_faithful_on_loops` | Proved that no reverse direction holds (loops are forgotten) |
-| GI ≤ permutation equivalence of linear codes, over every field | `GraphCode.graphCode_reducesToLinearCE` | Proved |
-| GI ≤ monomial equivalence of linear codes (the LESS problem), over every field | `GraphCode.graphCode_reducesToMonomialCE` | Proved |
+| GI ≤ permutation equivalence of linear codes, over every field, by a polynomial-size projection | `GraphCode.graphCode_reducesToLinearCE` | Proved |
+| GI ≤ monomial equivalence of linear codes (the LESS problem), over every field, by a polynomial-size projection | `GraphCode.graphCode_reducesToMonomialCE` | Proved |
 | GI ≤ TI, forward direction at the `GL³` level | `GrochowQiao.grochowQiaoEncode_forward` | Proved |
 | `GL³`-isomorphic structure tensors ⇒ isomorphic unital algebras (via Albert's isotopy theorem) | `nonempty_algEquiv_of_areTensorIsomorphic` | Proved |
 | GI ≤ TI, reverse direction | `GrochowQiao.grochowQiaoEncode_reverse` | Proved |
-| GI ≤ TI over `ℚ` (digraphs with self-loops), both directions | `GrochowQiao.grochowQiao_reducesToTI` | Proved |
+| GI ≤ TI over `ℚ` (digraphs with self-loops), both directions, by a polynomial-size projection | `GrochowQiao.grochowQiao_reducesToTI` | Proved |
+| The reduction statements cannot be met by an encoder chosen on isomorphism classes: no projection whose output depends only on the class is a reduction | `AdjProjection.not_iff_of_isoInvariant` | Proved |
 | GI ≤ TI over `ℚ` for Mathlib simple graphs | `GrochowQiao.grochowQiaoEncode_simpleGraph_iff` | Proved |
 | Group-action Σ-protocol (one-bit challenge): completeness, special soundness, perfect HVZK, commitment predictability `k / \|G\|` | `Assay.gaSigma_perfectlyComplete`, `gaSigma_speciallySound`, `gaSigma_perfectHVZK`, `gaSigma_simCommitPredictability` | Proved |
 | Parallel repetition of any VCVio Σ-protocol keeps all four properties; predictability `β` becomes `β ^ t` | VCVio `SigmaProtocol.parallel` (moved upstream from here; on the fork), restated as `Assay.parallel_*` | Proved |

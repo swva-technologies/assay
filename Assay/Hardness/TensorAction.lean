@@ -11,6 +11,7 @@ module
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.Data.Matrix.Basic
 public import Assay.Hardness.GraphIso
+public import Assay.Hardness.Projection
 
 @[expose] public section
 
@@ -26,9 +27,10 @@ The action of `GL(n,F)³` on 3-tensors by trilinear contraction, its
 * `Assay.tensorContract` — trilinear contraction by three matrices
 * `Assay.tensorAction` — `MulAction` of `GL(n,F)³` on `Tensor3 n F`
 * `Assay.AreTensorIsomorphic` — tensor isomorphism relation
-* `Assay.DigraphIsoReducesToTI` — statement of a many-one reduction from
-  directed-graph isomorphism (loops allowed) to TI, with a non-zero-encoder
-  side condition. The Grochow–Qiao encoder inhabits it over `ℚ`
+* `Assay.AdjProjection.tensor` — the tensor output of a projection.
+* `Assay.DigraphIsoReducesToTI` — statement of a polynomial-size projection
+  reduction from directed-graph isomorphism (loops allowed) to TI, with a
+  non-zero-encoder side condition. The Grochow–Qiao encoder inhabits it over `ℚ`
   (`GrochowQiao.grochowQiao_reducesToTI` in `Assay/Hardness/GrochowQiao.lean`).
 
 ## Main results
@@ -288,29 +290,40 @@ theorem areTensorIsomorphic_symm {T₁ T₂ : Tensor3 n F}
   subst hg
   simp [smul_smul]
 
-/-- **Many-one reduction from directed-graph isomorphism to tensor
+/-- The 3-tensor whose coefficients are the output of a projection indexed by
+triples of coordinates. -/
+def AdjProjection.tensor {m n : ℕ} (p : AdjProjection m (Fin n × Fin n × Fin n) F)
+    (adj : Fin m → Fin m → Bool) : Tensor3 n F :=
+  fun i j k => p.eval adj (i, j, k)
+
+/-- **Projection reduction from directed-graph isomorphism to tensor
     isomorphism over `F`.**
 
-    There exist a dimension function and an encoder such that the encoding
-    of every graph on `m ≥ 1` vertices is a non-zero tensor, and two
-    adjacency relations on `Fin m` are isomorphic (as directed graphs,
-    self-loops included) iff their encodings are `GL³`-isomorphic.
+    There exist a polynomially bounded dimension function `dim` and for every
+    `m` a projection `proj m` from adjacency matrices on `Fin m` to 3-tensors
+    of side `dim m`, each coefficient a fixed function of at most one
+    adjacency bit (`Assay.AdjProjection`), such that the encoding of every
+    graph on `m ≥ 1` vertices is a non-zero tensor, and two adjacency
+    relations on `Fin m` are isomorphic (as directed graphs, self-loops
+    included) iff their encodings are `GL³`-isomorphic.
 
-    The non-zero field excludes the degenerate encoder `fun _ _ _ => 0`.
+    Without the projection constraint the iff alone would be met by an
+    encoder chosen on isomorphism classes; no projection factors through
+    isomorphism classes
+    (`Assay.AdjProjection.not_iff_digraphIso_of_isoInvariant`).
 
     Over `ℚ` it is proved by `GrochowQiao.grochowQiao_reducesToTI`. -/
 def DigraphIsoReducesToTI : Prop :=
   ∃ (dim : ℕ → ℕ)
-    (encode : (m : ℕ) → (Fin m → Fin m → Bool) → Tensor3 (dim m) F),
+    (proj : (m : ℕ) → AdjProjection m (Fin (dim m) × Fin (dim m) × Fin (dim m)) F),
+    PolyBounded dim ∧
     -- Non-degeneracy: for non-empty graphs (m ≥ 1), the encoder
-    -- must not produce the zero tensor. Rules out
-    -- `encode _ _ := fun _ _ _ => 0`.
-    (∀ m, 1 ≤ m → ∀ adj, encode m adj ≠ (fun _ _ _ => 0)) ∧
-    -- The Karp reduction itself.
+    -- must not produce the zero tensor.
+    (∀ m, 1 ≤ m → ∀ adj, (proj m).tensor adj ≠ (fun _ _ _ => 0)) ∧
+    -- The reduction itself.
     (∀ (m : ℕ) (adj₁ adj₂ : Fin m → Fin m → Bool),
       DigraphIso adj₁ adj₂ ↔
-      @AreTensorIsomorphic (dim m) F _
-        (encode m adj₁) (encode m adj₂))
+      @AreTensorIsomorphic (dim m) F _ ((proj m).tensor adj₁) ((proj m).tensor adj₂))
 
 end TensorIsomorphism
 

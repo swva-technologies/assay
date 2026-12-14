@@ -22,6 +22,8 @@ graphs (symmetric, loopless adjacency) are permutation-equivalent codeword
 sets, then the graphs are isomorphic. Together with `prEncode_forward` this
 gives a hypothesis-free reduction from simple-graph isomorphism to
 codeword-set permutation equivalence, `petrankRoth_reducesToCodewordSetEquiv`.
+Each codeword bit is a constant or the adjacency bit of its edge slot, so the
+encoder is a projection (`prProjection`, `image_prProjection_matrix`).
 
 ## Proof outline
 
@@ -385,11 +387,128 @@ theorem prEncodeGraph_iff {m : ℕ} (G₁ G₂ : SimpleGraph (Fin m)) :
   (digraphIso_adjBool_iff G₁ G₂).symm.trans
     (prEncode_iff (isSimpleAdj_adjBool G₁) (isSimpleAdj_adjBool G₂))
 
+-- ============================================================================
+-- The encoder as a projection
+-- ============================================================================
+
+/-- The codewords of the Petrank–Roth encoding, indexed by kind: vertex,
+edge slot, marker, sentinel. -/
+abbrev PRWord (m : ℕ) :=
+  Fin m ⊕ Fin (numEdges m) ⊕ (Fin (numEdges m) × Fin 3) ⊕ Unit
+
+/-- There are `codeSizePR m` codeword indices. -/
+theorem card_prWord (m : ℕ) : Fintype.card (PRWord m) = codeSizePR m := by
+  simp only [Fintype.card_sum, Fintype.card_fin, Fintype.card_prod, Fintype.card_unit,
+    codeSizePR]
+  omega
+
+/-- The codeword with a given index. -/
+noncomputable def prWord (m : ℕ) (adj : Fin m → Fin m → Bool) :
+    PRWord m → Fin (dimPR m) → Bool
+  | .inl v => vertexCodeword m v
+  | .inr (.inl e) => edgeCodeword m adj e
+  | .inr (.inr (.inl (e, k))) => markerCodeword m e k
+  | .inr (.inr (.inr ())) => sentinelCodeword m
+
+/-- The indexed codewords are the encoding. -/
+theorem image_prWord (m : ℕ) (adj : Fin m → Fin m → Bool) :
+    Finset.univ.image (prWord m adj) = prEncode m adj := by
+  ext c
+  rw [mem_prEncode, Finset.mem_image]
+  constructor
+  · rintro ⟨w, -, rfl⟩
+    rcases w with v | e | ⟨e, k⟩ | ⟨⟩
+    · exact Or.inl ⟨v, rfl⟩
+    · exact Or.inr (Or.inl ⟨e, rfl⟩)
+    · exact Or.inr (Or.inr (Or.inl ⟨e, k, rfl⟩))
+    · exact Or.inr (Or.inr (Or.inr rfl))
+  · rintro (⟨v, rfl⟩ | ⟨e, rfl⟩ | ⟨e, k, rfl⟩ | rfl)
+    · exact ⟨.inl v, Finset.mem_univ _, rfl⟩
+    · exact ⟨.inr (.inl e), Finset.mem_univ _, rfl⟩
+    · exact ⟨.inr (.inr (.inl (e, k))), Finset.mem_univ _, rfl⟩
+    · exact ⟨.inr (.inr (.inr ())), Finset.mem_univ _, rfl⟩
+
+/-- Distinct indices give distinct codewords: the encoding has as many
+words as there are indices (`prEncode_card`). -/
+theorem prWord_injective (m : ℕ) (adj : Fin m → Fin m → Bool) :
+    Function.Injective (prWord m adj) := by
+  have hcard : (Finset.univ.image (prWord m adj)).card = (Finset.univ : Finset (PRWord m)).card := by
+    rw [image_prWord, prEncode_card, Finset.card_univ, card_prWord]
+  intro a b hab
+  exact Finset.card_image_iff.1 hcard (Finset.mem_coe.2 (Finset.mem_univ a))
+    (Finset.mem_coe.2 (Finset.mem_univ b)) hab
+
+/-- The codeword indices, numbered `0, …, codeSizePR m - 1`. -/
+noncomputable def prWordEquiv (m : ℕ) : Fin (codeSizePR m) ≃ PRWord m :=
+  (Fintype.equivFinOfCardEq (card_prWord m)).symm
+
+/-- The adjacency bit a codeword bit reads: the endpoints of its slot for an
+edge codeword, none for the other codewords. -/
+noncomputable def prBit (m : ℕ) (x : Fin (codeSizePR m) × Fin (dimPR m)) :
+    Option (Fin m × Fin m) :=
+  match prWordEquiv m x.1 with
+  | .inr (.inl e) => some (edgeEndpoints m e)
+  | _ => none
+
+/-- **The Petrank–Roth encoder as a projection.** Bit `i` of codeword `r` is
+a constant, except on edge codewords, where it reads the adjacency bit of
+the slot's endpoints. -/
+noncomputable def prProjection (m : ℕ) :
+    AdjProjection m (Fin (codeSizePR m) × Fin (dimPR m)) Bool :=
+  AdjProjection.ofLocal (prBit m) fun x adj => prWord m adj (prWordEquiv m x.1) x.2
+
+/-- The projection computes the indexed codewords. -/
+theorem prProjection_matrix (m : ℕ) (adj : Fin m → Fin m → Bool) :
+    (prProjection m).matrix adj = fun r => prWord m adj (prWordEquiv m r) := by
+  -- Each codeword bit depends only on the bit `prBit` names: only edge
+  -- codewords read `adj`, through `edgePresent`.
+  have hloc : ∀ (x : Fin (codeSizePR m) × Fin (dimPR m)) (adj adj' : Fin m → Fin m → Bool),
+      (∀ q, prBit m x = some q → adj q.1 q.2 = adj' q.1 q.2) →
+      prWord m adj (prWordEquiv m x.1) x.2 = prWord m adj' (prWordEquiv m x.1) x.2 := by
+    intro x adj adj' h
+    unfold prBit at h
+    generalize prWordEquiv m x.1 = w at h ⊢
+    rcases w with v | e | ⟨e, k⟩ | ⟨⟩
+    · rfl
+    · have he := h _ rfl
+      simp only [prWord, edgeCodeword, edgePresent, he]
+    · rfl
+    · rfl
+  funext r i
+  exact congrFun (AdjProjection.eval_ofLocal hloc adj) (r, i)
+
+/-- The projection's codewords are the Petrank–Roth encoding. -/
+theorem image_prProjection_matrix (m : ℕ) (adj : Fin m → Fin m → Bool) :
+    Finset.univ.image ((prProjection m).matrix adj) = prEncode m adj := by
+  rw [prProjection_matrix, ← image_prWord]
+  ext c
+  simp only [Finset.mem_image, Finset.mem_univ, true_and]
+  exact (prWordEquiv m).exists_congr_left.trans (by simp)
+
+/-- The codeword length and the number of codewords are at most
+`5 (m + 1)²`. -/
+theorem dimPR_le (m : ℕ) : dimPR m ≤ 5 * (m + 1) ^ 2 := by
+  have h : numEdges m ≤ (m + 1) ^ 2 := by
+    unfold numEdges
+    calc m * (m - 1) ≤ (m + 1) * (m + 1) :=
+          Nat.mul_le_mul (Nat.le_succ m) (by omega)
+      _ = (m + 1) ^ 2 := (sq _).symm
+  have h2 : m + 1 ≤ (m + 1) ^ 2 := Nat.le_self_pow (by norm_num) _
+  unfold dimPR
+  generalize (m + 1) ^ 2 = t at h h2 ⊢
+  omega
+
 /-- **Petrank–Roth reduction.** Simple-graph isomorphism reduces to
-codeword-set permutation equivalence. Hypothesis-free. -/
-theorem petrankRoth_reducesToCodewordSetEquiv : GIReducesToCodewordSetEquiv :=
-  ⟨dimPR, codeSizePR, prEncodeGraph, codeSizePR_pos,
-    fun m G => prEncode_card m (adjBool G), fun _ G₁ G₂ => prEncodeGraph_iff G₁ G₂⟩
+codeword-set permutation equivalence by a projection of size
+`codeSizePR m × dimPR m`, with `codeSizePR m = dimPR m = m + 4 m (m - 1) + 1`.
+Hypothesis-free. -/
+theorem petrankRoth_reducesToCodewordSetEquiv : GIReducesToCodewordSetEquiv := by
+  refine ⟨dimPR, codeSizePR, prProjection, ⟨5, 2, dimPR_le⟩, ⟨5, 2, dimPR_le⟩,
+    codeSizePR_pos, fun m G => ?_, fun m G₁ G₂ => ?_⟩
+  · rw [prProjection_matrix]
+    exact (prWord_injective m _).comp (prWordEquiv m).injective
+  · rw [image_prProjection_matrix, image_prProjection_matrix]
+    exact prEncodeGraph_iff G₁ G₂
 
 -- ============================================================================
 -- Directed graphs with self-loops: the encoder is not faithful.

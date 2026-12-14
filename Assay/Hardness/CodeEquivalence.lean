@@ -16,6 +16,7 @@ public import Mathlib.Data.Fintype.Sets
 public import Mathlib.Algebra.Group.Subgroup.Defs
 public import Mathlib.Data.Fintype.Perm
 public import Mathlib.Combinatorics.SimpleGraph.Maps
+public import Assay.Hardness.Projection
 
 @[expose] public section
 
@@ -37,9 +38,9 @@ linear codes (subspaces); see
 * `Assay.ArePermEquivalent` — permutation equivalence of codeword sets
 * `Assay.PAut` / `Assay.PAutSubgroup` — permutation automorphism group
 * `Assay.arePermEquivalent_setoid` — the equivalence relation at fixed size
-* `Assay.GIReducesToCodewordSetEquiv` — statement of a many-one
-  reduction from simple-graph isomorphism to codeword-set equivalence,
-  proved in `Assay/Hardness/PetrankRoth/Reverse.lean`.
+* `Assay.GIReducesToCodewordSetEquiv` — statement of a polynomial-size
+  projection reduction from simple-graph isomorphism to codeword-set
+  equivalence, proved in `Assay/Hardness/PetrankRoth/Reverse.lean`.
 
 ## Main results
 
@@ -267,28 +268,36 @@ end CodeEquivalenceDefinitions
 
 section ReductionStatement
 
-/-- **Many-one reduction from simple-graph isomorphism to codeword-set
+/-- **Projection reduction from simple-graph isomorphism to codeword-set
     permutation equivalence.**
 
-    There exist a length function `dim`, a size function `codeSize` and an
-    encoder from simple graphs on `Fin m` to codes of length `dim m`, such
-    that every encoded code has the same positive size `codeSize m`, and two
-    simple graphs are isomorphic iff their encodings are
-    permutation-equivalent codeword sets.
+    There exist a length function `dim`, a size function `codeSize`, both
+    polynomially bounded, and for every `m` a projection `proj m` from
+    adjacency matrices on `Fin m` to `codeSize m` codewords of length
+    `dim m`: every bit of every codeword is a fixed function of at most one
+    adjacency bit (`Assay.AdjProjection`). The codewords are distinct, there
+    is at least one, and two simple graphs are isomorphic iff their sets of
+    codewords are permutation-equivalent.
 
-    The size fields exclude degenerate encoders such as `encode _ _ := ∅`.
+    The projection constraint is what gives the statement content. Without
+    it, an encoder chosen on isomorphism classes satisfies the iff
+    (`Assay.iff_comp_isoClassRep`); no projection factors through
+    isomorphism classes (`Assay.AdjProjection.not_iff_of_isoInvariant`).
 
-    Inhabited by `PetrankRoth.petrankRoth_reducesToCodewordSetEquiv` in
+    Proved by `PetrankRoth.petrankRoth_reducesToCodewordSetEquiv` in
     `Assay/Hardness/PetrankRoth/Reverse.lean`. The target is equivalence
     of codeword sets, not of linear codes; the linear-code version is
     `GIReducesToLinearCE` in `Assay/Hardness/LinearCode.lean`. -/
 def GIReducesToCodewordSetEquiv : Prop :=
-  ∃ (dim : ℕ → ℕ) (codeSize : ℕ → ℕ)
-    (encode : (m : ℕ) → SimpleGraph (Fin m) → Finset (Fin (dim m) → Bool)),
+  ∃ (dim codeSize : ℕ → ℕ)
+    (proj : (m : ℕ) → AdjProjection m (Fin (codeSize m) × Fin (dim m)) Bool),
+    PolyBounded dim ∧ PolyBounded codeSize ∧
     (∀ m, 0 < codeSize m) ∧
-    (∀ m G, (encode m G).card = codeSize m) ∧
+    (∀ m (G : SimpleGraph (Fin m)), Function.Injective ((proj m).matrix (adjBool G))) ∧
     (∀ (m : ℕ) (G₁ G₂ : SimpleGraph (Fin m)),
-      Nonempty (G₁ ≃g G₂) ↔ ArePermEquivalent (encode m G₁) (encode m G₂))
+      Nonempty (G₁ ≃g G₂) ↔
+        ArePermEquivalent (Finset.univ.image ((proj m).matrix (adjBool G₁)))
+          (Finset.univ.image ((proj m).matrix (adjBool G₂))))
 
 end ReductionStatement
 
