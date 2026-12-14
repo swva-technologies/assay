@@ -613,6 +613,11 @@ example (F : Assay.BinaryField) (hF : F.WellFormed) (a b : ℕ) :
     F.elem (F.mul a b) = F.elem a * F.elem b :=
   F.elem_mul hF a b
 
+-- With an irreducible modulus, `inv` is the inverse of a nonzero element.
+example (F : Assay.BinaryField) (hF : F.WellFormed) (hirr : Irreducible F.modulus) (a : ℕ)
+    (ha : F.elem a ≠ 0) : F.elem a * F.elem (F.inv a) = 1 :=
+  F.elem_mul_inv hF hirr a ha
+
 -- The numbers below `2 ^ bits` are exactly the field's elements.
 example (F : Assay.BinaryField) (hF : F.WellFormed) :
     Function.Bijective fun a : Fin (2 ^ F.bits) => F.elem a :=
