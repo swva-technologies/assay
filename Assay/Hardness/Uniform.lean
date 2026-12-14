@@ -117,14 +117,23 @@ section EvalLemmas
 
 variable (m : ℕ) (x : Fin k → ℕ) (a b c d : ArithTerm k)
 
+/-- The size term evaluates to the input size `m`. -/
 @[simp] theorem eval_size : (size : ArithTerm k).eval m x = m := rfl
+/-- A position variable evaluates to its coordinate of the position. -/
 @[simp] theorem eval_var (i : Fin k) : (var i).eval m x = x i := rfl
+/-- A constant evaluates to itself. -/
 @[simp] theorem eval_const (n : ℕ) : (const n : ArithTerm k).eval m x = n := rfl
+/-- Addition of terms evaluates to addition of values. -/
 @[simp] theorem eval_add : (a + b).eval m x = a.eval m x + b.eval m x := rfl
+/-- Subtraction of terms evaluates to truncated subtraction of values. -/
 @[simp] theorem eval_sub : (a - b).eval m x = a.eval m x - b.eval m x := rfl
+/-- Multiplication of terms evaluates to multiplication of values. -/
 @[simp] theorem eval_mul : (a * b).eval m x = a.eval m x * b.eval m x := rfl
+/-- Division of terms evaluates to natural-number division of values (`n / 0 = 0`). -/
 @[simp] theorem eval_div : (a / b).eval m x = a.eval m x / b.eval m x := rfl
+/-- Remainder of terms evaluates to natural-number remainder of values (`n % 0 = n`). -/
 @[simp] theorem eval_mod : (a % b).eval m x = a.eval m x % b.eval m x := rfl
+/-- The comparison `ite a b c d` evaluates to `c` when `a < b` and to `d` otherwise. -/
 @[simp] theorem eval_ite :
     (ite a b c d).eval m x = if a.eval m x < b.eval m x then c.eval m x else d.eval m x := rfl
 
@@ -137,9 +146,11 @@ def ltT (a b : ArithTerm k) : ArithTerm k := ite a b (const 1) (const 0)
 def eqT (a b : ArithTerm k) : ArithTerm k :=
   ite a b (const 0) (ite b a (const 0) (const 1))
 
+/-- `ltT a b` evaluates to `1` when `a < b` and to `0` otherwise. -/
 @[simp] theorem eval_ltT (m : ℕ) (x : Fin k → ℕ) (a b : ArithTerm k) :
     (ltT a b).eval m x = if a.eval m x < b.eval m x then 1 else 0 := rfl
 
+/-- `eqT a b` evaluates to `1` when `a = b` and to `0` otherwise. -/
 @[simp] theorem eval_eqT (m : ℕ) (x : Fin k → ℕ) (a b : ArithTerm k) :
     (eqT a b).eval m x = if a.eval m x = b.eval m x then 1 else 0 := by
   simp only [eqT, eval_ite, eval_const]
