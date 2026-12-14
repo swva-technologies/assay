@@ -193,7 +193,7 @@ Assay/
   Vole/HeapOrder.lean               Seed-tree nodes in heap order: ancestors, siblings, paths above hidden leaves
   Vole/Convert.lean                 VOLE from seed-tree leaves: q = v - [bit of δ] • u, independent of the hidden leaf
   Vole/Correlation.lean             The rows as field elements: the VOLE correlation Q = V - u • Δ
-  Vole/Consistency.lean             Linear maps (the consistency check's hash) preserve the correlation
+  Vole/Consistency.lean             Linear maps (the consistency check's hash) preserve the correlation; the hash is sound
   Vole/QuickSilver.lean             QuickSilver degree check: completeness, soundness (at most d passing Δ)
   BinaryField.lean                  Import file of the binary-field layer (Mathlib only)
   BinaryField/Basic.lean            Executable F_2[x]/(modulus) on natural numbers, byte encodings (no Mathlib)

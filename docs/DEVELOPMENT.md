@@ -391,9 +391,12 @@ steps, stated once.
   `Q i = V i - u i • Δ`.
 - **Linear hashing** (`Vole/Consistency.lean`). `hashTags_key`: a matrix over `A` applied to
   correlated bits, tags and keys keeps the correlation. This is the completeness of the
-  consistency check and of opening a linear function of the committed values. Its
-  soundness (an inconsistent prover is caught except with small probability over the hash)
-  is not yet proved.
+  consistency check and of opening a linear function of the committed values. The hash
+  itself is sound: a uniformly random matrix with `m` rows maps a nonzero vector to any
+  given value with probability at most `|K|^-m` (`card_hashBits_eq_le`, from
+  `card_linearForm_eq_le`, which counts the solutions of one linear equation). The
+  soundness of the whole check (an inconsistent prover is caught except with small
+  probability over the hash and the key) is not yet proved.
 - **QuickSilver** (`Vole/QuickSilver.lean`). For a constraint `f` of total degree at most
   `d` over a field and committed values with `Q i = V i + w i * Δ`, the verifier's value
   `∑ k ≤ d, f_k (Q) Δ ^ (d - k)` is the value at `Δ` of a polynomial of degree at most `d`
