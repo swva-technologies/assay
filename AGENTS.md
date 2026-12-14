@@ -27,7 +27,8 @@ The library has these parts:
 1. **Isomorphism reductions** (`Assay.Reductions`: `Assay.GroupAction.*`,
    `Assay.Hardness.*`): hypothesis-free proofs, in both directions, of graph
    isomorphism (GI) ≤ tensor isomorphism (Grochow–Qiao) and GI ≤ permutation
-   code equivalence (Petrank–Roth style), aimed at an ITP/CPP paper. They
+   code equivalence (Petrank–Roth style), each stated as a polynomial-size
+   projection reduction, aimed at an ITP/CPP paper. They
    build without VCVio.
 2. **Group-action signatures** (`Assay.Signatures`: `Assay.Sigma.*`,
    `Assay.Signature`, `Assay.MultiTarget`, `Assay.SeedTree`): LESS-style
@@ -141,6 +142,7 @@ Assay/
     Invariant.lean                  G-invariant functions, separating invariants
   Hardness/
     GraphIso.lean                   DigraphIso, adjBool, bridge to SimpleGraph isomorphism
+    Projection.lean                 Projection reductions (one adjacency bit per output entry), sanity lemmas
     CodeEquivalence.lean            Codeword-set permutation equivalence, PAut, GIReducesToCodewordSetEquiv
     LinearCode.lean                 Linear codes, permutation and monomial equivalence, reduction statements
     GraphCode.lean                  Linear-code encoder of simple graphs, both directions, any field

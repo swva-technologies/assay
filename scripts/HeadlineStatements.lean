@@ -40,14 +40,27 @@ example (m : ℕ) (adj : Fin m → Fin m → Bool) :
   PetrankRoth.prEncode_card m adj
 
 -- Petrank–Roth: simple-graph isomorphism reduces to codeword-set
--- permutation equivalence (both directions).
-example : ∃ (dim : ℕ → ℕ) (codeSize : ℕ → ℕ)
-    (encode : (m : ℕ) → SimpleGraph (Fin m) → Finset (Fin (dim m) → Bool)),
+-- permutation equivalence (both directions), by a polynomial-size
+-- projection: bit `i` of codeword `r` is `val m (r, i) b`, where `b` is the
+-- adjacency bit at `pos m (r, i)` (`false` when it reads none).
+example : ∃ (dim codeSize : ℕ → ℕ)
+    (pos : (m : ℕ) → Fin (codeSize m) × Fin (dim m) → Option (Fin m × Fin m))
+    (val : (m : ℕ) → Fin (codeSize m) × Fin (dim m) → Bool → Bool),
+    (∃ c k : ℕ, ∀ m, dim m ≤ c * (m + 1) ^ k) ∧
+    (∃ c k : ℕ, ∀ m, codeSize m ≤ c * (m + 1) ^ k) ∧
     (∀ m, 0 < codeSize m) ∧
-    (∀ m G, (encode m G).card = codeSize m) ∧
+    (∀ m (G : SimpleGraph (Fin m)), Function.Injective fun r i =>
+      val m (r, i) ((pos m (r, i)).elim false fun q => adjBool G q.1 q.2)) ∧
     (∀ (m : ℕ) (G₁ G₂ : SimpleGraph (Fin m)),
-      Nonempty (G₁ ≃g G₂) ↔ ArePermEquivalent (encode m G₁) (encode m G₂)) :=
-  PetrankRoth.petrankRoth_reducesToCodewordSetEquiv
+      Nonempty (G₁ ≃g G₂) ↔
+        ArePermEquivalent
+          (Finset.univ.image fun r i =>
+            val m (r, i) ((pos m (r, i)).elim false fun q => adjBool G₁ q.1 q.2))
+          (Finset.univ.image fun r i =>
+            val m (r, i) ((pos m (r, i)).elim false fun q => adjBool G₂ q.1 q.2))) := by
+  obtain ⟨dim, codeSize, p, h₁, h₂, h₃, h₄, h₅⟩ :=
+    PetrankRoth.petrankRoth_reducesToCodewordSetEquiv
+  exact ⟨dim, codeSize, fun m => (p m).pos, fun m => (p m).val, h₁, h₂, h₃, h₄, h₅⟩
 
 -- Petrank–Roth on simple graphs: isomorphism iff equivalent encodings.
 example (m : ℕ) (G₁ G₂ : SimpleGraph (Fin m)) :
@@ -107,14 +120,29 @@ example (m : ℕ) (adj₁ adj₂ : Fin m → Fin m → Bool)
     ∃ σ : Equiv.Perm (Fin m), ∀ i j, adj₁ i j = adj₂ (σ i) (σ j) :=
   GrochowQiao.grochowQiaoEncode_reverse m adj₁ adj₂ h
 
--- GI ≤ TI over ℚ, with no hypotheses.
-example : ∃ (dim : ℕ → ℕ) (encode : (m : ℕ) → (Fin m → Fin m → Bool) → Tensor3 (dim m) ℚ),
-    (∀ m, 1 ≤ m → ∀ adj, encode m adj ≠ (fun _ _ _ => 0)) ∧
+-- GI ≤ TI over ℚ, with no hypotheses, by a polynomial-size projection:
+-- coefficient `x` is `val m x b`, where `b` is the adjacency bit at `pos m x`.
+example : ∃ (dim : ℕ → ℕ)
+    (pos : (m : ℕ) → Fin (dim m) × Fin (dim m) × Fin (dim m) → Option (Fin m × Fin m))
+    (val : (m : ℕ) → Fin (dim m) × Fin (dim m) × Fin (dim m) → Bool → ℚ),
+    (∃ c k : ℕ, ∀ m, dim m ≤ c * (m + 1) ^ k) ∧
+    (∀ m, 1 ≤ m → ∀ adj : Fin m → Fin m → Bool,
+      (fun i j k => val m (i, j, k) ((pos m (i, j, k)).elim false fun q => adj q.1 q.2) :
+        Tensor3 (dim m) ℚ) ≠ (fun _ _ _ => 0)) ∧
     (∀ (m : ℕ) (adj₁ adj₂ : Fin m → Fin m → Bool),
       (∃ σ : Equiv.Perm (Fin m), ∀ i j, adj₁ i j = adj₂ (σ i) (σ j)) ↔
       ∃ g : GL (Fin (dim m)) ℚ × GL (Fin (dim m)) ℚ × GL (Fin (dim m)) ℚ,
-        g • encode m adj₁ = encode m adj₂) :=
-  GrochowQiao.grochowQiao_reducesToTI
+        g • (show Tensor3 (dim m) ℚ from fun i j k =>
+            val m (i, j, k) ((pos m (i, j, k)).elim false fun q => adj₁ q.1 q.2)) =
+          (show Tensor3 (dim m) ℚ from fun i j k =>
+            val m (i, j, k) ((pos m (i, j, k)).elim false fun q => adj₂ q.1 q.2))) := by
+  obtain ⟨dim, p, h₁, h₂, h₃⟩ := GrochowQiao.grochowQiao_reducesToTI
+  exact ⟨dim, fun m => (p m).pos, fun m => (p m).val, h₁, h₂, h₃⟩
+
+-- The Grochow–Qiao projection computes the Grochow–Qiao encoder.
+example (m : ℕ) (adj : Fin m → Fin m → Bool) :
+    (GrochowQiao.gqProjection m).tensor adj = GrochowQiao.grochowQiaoEncode m adj :=
+  GrochowQiao.gqProjection_tensor m adj
 
 -- GI ≤ TI for Mathlib simple graphs.
 example (m : ℕ) (G₁ G₂ : SimpleGraph (Fin m)) :
@@ -140,22 +168,60 @@ example (F : Type*) [Field F] (m : ℕ) (G₁ G₂ : SimpleGraph (Fin m)) :
         (GraphCode.code F G₁).map (LinearMap.funLeft F F π.symm) = GraphCode.code F G₂ :=
   GraphCode.code_iff G₁ G₂
 
-example (F : Type*) [Field F] : ∃ (dim : ℕ → ℕ)
-    (encode : (m : ℕ) → SimpleGraph (Fin m) → Submodule F (Fin (dim m) → F)),
+-- The same, by a polynomial-size projection to generator matrices: entry
+-- `(r, c)` is `val m (r, c) b`, where `b` is the adjacency bit at `pos m (r, c)`.
+example (F : Type*) [Field F] : ∃ (rows dim : ℕ → ℕ)
+    (pos : (m : ℕ) → Fin (rows m) × Fin (dim m) → Option (Fin m × Fin m))
+    (val : (m : ℕ) → Fin (rows m) × Fin (dim m) → Bool → F),
+    (∃ c k : ℕ, ∀ m, rows m ≤ c * (m + 1) ^ k) ∧
+    (∃ c k : ℕ, ∀ m, dim m ≤ c * (m + 1) ^ k) ∧
     ∀ (m : ℕ) (G₁ G₂ : SimpleGraph (Fin m)),
       Nonempty (G₁ ≃g G₂) ↔
         ∃ π : Equiv.Perm (Fin (dim m)),
-          (encode m G₁).map (LinearMap.funLeft F F π.symm) = encode m G₂ :=
-  GraphCode.graphCode_reducesToLinearCE F
+          (Submodule.span F (Set.range fun r c =>
+              val m (r, c) ((pos m (r, c)).elim false fun q => adjBool G₁ q.1 q.2))).map
+            (LinearMap.funLeft F F π.symm) =
+          Submodule.span F (Set.range fun r c =>
+            val m (r, c) ((pos m (r, c)).elim false fun q => adjBool G₂ q.1 q.2)) := by
+  obtain ⟨rows, dim, p, h₁, h₂, h₃⟩ := GraphCode.graphCode_reducesToLinearCE F
+  exact ⟨rows, dim, fun m => (p m).pos, fun m => (p m).val, h₁, h₂, h₃⟩
 
--- GI ≤ monomial code equivalence (the LESS problem), over every field.
-example (F : Type*) [Field F] : ∃ (dim : ℕ → ℕ)
-    (encode : (m : ℕ) → SimpleGraph (Fin m) → Submodule F (Fin (dim m) → F)),
+-- GI ≤ monomial code equivalence (the LESS problem), over every field, by the
+-- same projection.
+example (F : Type*) [Field F] : ∃ (rows dim : ℕ → ℕ)
+    (pos : (m : ℕ) → Fin (rows m) × Fin (dim m) → Option (Fin m × Fin m))
+    (val : (m : ℕ) → Fin (rows m) × Fin (dim m) → Bool → F),
+    (∃ c k : ℕ, ∀ m, rows m ≤ c * (m + 1) ^ k) ∧
+    (∃ c k : ℕ, ∀ m, dim m ≤ c * (m + 1) ^ k) ∧
     ∀ (m : ℕ) (G₁ G₂ : SimpleGraph (Fin m)),
       Nonempty (G₁ ≃g G₂) ↔
         ∃ (π : Equiv.Perm (Fin (dim m))) (d : Fin (dim m) → Fˣ),
-          (encode m G₁).map (monoCode π d) = encode m G₂ :=
-  GraphCode.graphCode_reducesToMonomialCE F
+          (Submodule.span F (Set.range fun r c =>
+              val m (r, c) ((pos m (r, c)).elim false fun q => adjBool G₁ q.1 q.2))).map
+            (monoCode π d) =
+          Submodule.span F (Set.range fun r c =>
+            val m (r, c) ((pos m (r, c)).elim false fun q => adjBool G₂ q.1 q.2)) := by
+  obtain ⟨rows, dim, p, h₁, h₂, h₃⟩ := GraphCode.graphCode_reducesToMonomialCE F
+  exact ⟨rows, dim, fun m => (p m).pos, fun m => (p m).val, h₁, h₂, h₃⟩
+
+-- Sanity lemma: a projection whose output depends only on the isomorphism
+-- class satisfies no reduction iff into a reflexive relation (three or more
+-- vertices), so an encoder chosen on isomorphism classes is excluded.
+example {m : ℕ} {ι α : Type*} (p : AdjProjection m ι α) (hm : 3 ≤ m)
+    (hp : ∀ G₁ G₂ : SimpleGraph (Fin m), Nonempty (G₁ ≃g G₂) →
+      p.eval (adjBool G₁) = p.eval (adjBool G₂))
+    (R : (ι → α) → (ι → α) → Prop) (hR : ∀ y, R y y) :
+    ¬ ∀ G₁ G₂ : SimpleGraph (Fin m),
+      Nonempty (G₁ ≃g G₂) ↔ R (p.eval (adjBool G₁)) (p.eval (adjBool G₂)) :=
+  p.not_iff_of_isoInvariant hm hp R hR
+
+-- ... whereas the bare iff is kept by precomposing with a chosen class
+-- representative.
+example {m : ℕ} {β : Type*} (e : SimpleGraph (Fin m) → β) (R : β → β → Prop)
+    (h : ∀ G₁ G₂ : SimpleGraph (Fin m), Nonempty (G₁ ≃g G₂) ↔ R (e G₁) (e G₂))
+    (G₁ G₂ : SimpleGraph (Fin m)) :
+    Nonempty (G₁ ≃g G₂) ↔ R (e (isoClassRep G₁)) (e (isoClassRep G₂)) :=
+  iff_comp_isoClassRep e R h G₁ G₂
 
 -- The monomial map in that statement, spelled out.
 example {F : Type*} [Field F] {n : ℕ} (π : Equiv.Perm (Fin n)) (d : Fin n → Fˣ)

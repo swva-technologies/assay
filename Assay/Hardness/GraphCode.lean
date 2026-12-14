@@ -56,8 +56,12 @@ same argument to the inverse permutation gives the converse.
 ## Main results
 
 * `GraphCode.code_iff`: `Nonempty (G₁ ≃g G₂) ↔ ArePermEquivalentLinear (code G₁) (code G₂)`.
-* `GraphCode.graphCode_reducesToLinearCE : GIReducesToLinearCE F`, for every
-  field `F`.
+* `GraphCode.gcProjection`, `GraphCode.spanRows_gcProjection`: the generator
+  matrix, with a zero row for each absent edge, is a projection of the
+  adjacency matrix whose rows span the code.
+* `GraphCode.graphCode_reducesToLinearCE : GIReducesToLinearCE F` and
+  `GraphCode.graphCode_reducesToMonomialCE : GIReducesToMonomialCE F`, for
+  every field `F`.
 
 ## References
 
@@ -474,11 +478,6 @@ noncomputable def codeFin (F : Type*) [Field F] (G : SimpleGraph (Fin m)) :
     Submodule F (Fin (dimGC m) → F) :=
   (code F G).map (reindexCode (Fintype.equivFin (Coord m)))
 
-/-- **GI ≤ linear code equivalence over every field.** -/
-theorem graphCode_reducesToLinearCE (F : Type*) [Field F] : GIReducesToLinearCE F :=
-  ⟨dimGC, fun _ G => codeFin F G, fun _ G₁ G₂ =>
-    (code_iff G₁ G₂).trans (arePermEquivalentLinear_reindex_iff _ _ _).symm⟩
-
 /-- **GI ≤ monomial code equivalence.** Two simple graphs are isomorphic iff
 their codes are monomially equivalent, over any field. Monomial equivalence
 is the code equivalence problem of LESS. -/
@@ -487,10 +486,146 @@ theorem code_iff_monomial (G₁ G₂ : SimpleGraph (Fin m)) :
   ⟨fun ⟨σ⟩ => (arePermEquivalentLinear_of_iso σ).areMonomialEquivalentLinear,
     nonempty_iso_of_areMonomialEquivalentLinear⟩
 
-/-- **GI ≤ monomial code equivalence over every field.** -/
+-- ============================================================================
+-- The encoder as a projection
+-- ============================================================================
+
+/-- The number of generators, `m + #Sym2 (Fin m)`. -/
+def rowsGC (m : ℕ) : ℕ := Fintype.card (RowIndex m)
+
+/-- The ordered pair of vertices the edge row of `s` reads: a representative
+of the unordered pair. -/
+noncomputable def edgeEnds (s : Sym2 (Fin m)) : Fin m × Fin m := Quot.out s
+
+/-- The representative represents the pair. -/
+theorem mk_edgeEnds (s : Sym2 (Fin m)) : s((edgeEnds s).1, (edgeEnds s).2) = s :=
+  Quot.out_eq s
+
+/-- The generator matrix of an adjacency matrix: every vertex row, and the
+edge row of `s` when the adjacency bit of its ends is set (a zero row
+otherwise). -/
+noncomputable def genRow (F : Type*) [Field F] (adj : Fin m → Fin m → Bool) :
+    RowIndex m → Coord m → F
+  | .inl v => row (.inl v)
+  | .inr s => if adj (edgeEnds s).1 (edgeEnds s).2 then row (.inr s) else 0
+
+/-- An edge row is used by `G` exactly when the adjacency bit of its ends is
+set. -/
+theorem active_inr_iff (G : SimpleGraph (Fin m)) (s : Sym2 (Fin m)) :
+    Active G (.inr s) ↔ adjBool G (edgeEnds s).1 (edgeEnds s).2 = true := by
+  rw [adjBool_eq_true]
+  have h := SimpleGraph.mem_edgeSet G (v := (edgeEnds s).1) (w := (edgeEnds s).2)
+  rw [mk_edgeEnds] at h
+  exact h
+
+/-- The rows of the generator matrix of `adjBool G` span the code of `G`:
+the zero rows add nothing. -/
+theorem spanRows_genRow (G : SimpleGraph (Fin m)) :
+    spanRows (genRow F (adjBool G)) = code F G := by
+  apply le_antisymm
+  · refine Submodule.span_le.2 ?_
+    rintro _ ⟨i, rfl⟩
+    rcases i with v | s
+    · exact Submodule.subset_span ⟨.inl v, trivial, rfl⟩
+    · simp only [genRow]
+      split_ifs with h
+      · exact Submodule.subset_span ⟨.inr s, (active_inr_iff G s).2 h, rfl⟩
+      · exact zero_mem _
+  · refine Submodule.span_le.2 ?_
+    rintro _ ⟨i, hi, rfl⟩
+    rcases i with v | s
+    · exact Submodule.subset_span ⟨.inl v, rfl⟩
+    · exact Submodule.subset_span ⟨.inr s, by simp [genRow, (active_inr_iff G s).1 hi]⟩
+
+/-- The generators, numbered `0, …, rowsGC m - 1`. -/
+noncomputable def rowEquiv (m : ℕ) : Fin (rowsGC m) ≃ RowIndex m :=
+  (Fintype.equivFin _).symm
+
+/-- The coordinates, numbered `0, …, dimGC m - 1`. -/
+noncomputable def coordEquiv (m : ℕ) : Fin (dimGC m) ≃ Coord m :=
+  (Fintype.equivFin _).symm
+
+/-- The adjacency bit a generator-matrix entry reads: the ends of the pair
+for an edge row, none for a vertex row. -/
+noncomputable def genBit (x : Fin (rowsGC m) × Fin (dimGC m)) : Option (Fin m × Fin m) :=
+  match rowEquiv m x.1 with
+  | .inl _ => none
+  | .inr s => some (edgeEnds s)
+
+/-- **The graph-code encoder as a projection.** Entry `(r, c)` of the
+generator matrix is a constant on vertex rows and reads the adjacency bit of
+the pair on edge rows. -/
+noncomputable def gcProjection (F : Type*) [Field F] (m : ℕ) :
+    AdjProjection m (Fin (rowsGC m) × Fin (dimGC m)) F :=
+  AdjProjection.ofLocal genBit fun x adj => genRow F adj (rowEquiv m x.1) (coordEquiv m x.2)
+
+/-- The projection computes the generator matrix, renumbered. -/
+theorem gcProjection_matrix (adj : Fin m → Fin m → Bool) :
+    (gcProjection F m).matrix adj = fun r c => genRow F adj (rowEquiv m r) (coordEquiv m c) := by
+  -- Only edge rows read `adj`, and they read the bit `genBit` names.
+  have hloc : ∀ (x : Fin (rowsGC m) × Fin (dimGC m)) (adj adj' : Fin m → Fin m → Bool),
+      (∀ q, genBit x = some q → adj q.1 q.2 = adj' q.1 q.2) →
+      genRow F adj (rowEquiv m x.1) (coordEquiv m x.2) =
+        genRow F adj' (rowEquiv m x.1) (coordEquiv m x.2) := by
+    intro x adj adj' h
+    unfold genBit at h
+    generalize rowEquiv m x.1 = i at h ⊢
+    rcases i with v | s
+    · rfl
+    · simp only [genRow, h _ rfl]
+  funext r c
+  exact congrFun (AdjProjection.eval_ofLocal hloc adj) (r, c)
+
+/-- The rows of the projection's matrix span the code of `G`, with its
+coordinates renumbered. -/
+theorem spanRows_gcProjection (G : SimpleGraph (Fin m)) :
+    spanRows ((gcProjection F m).matrix (adjBool G)) = codeFin F G := by
+  rw [gcProjection_matrix, codeFin, ← spanRows_genRow, spanRows, spanRows, Submodule.map_span,
+    ← Set.range_comp]
+  exact congrArg (Submodule.span F) ((rowEquiv m).surjective.range_comp
+    (fun i c => genRow F (adjBool G) i (coordEquiv m c)))
+
+/-- There are at most `m + m²` generators. -/
+theorem rowsGC_le (m : ℕ) : rowsGC m ≤ m + m * m := by
+  have h : Fintype.card (Sym2 (Fin m)) ≤ m * m := by
+    have := Fintype.card_le_of_surjective (fun p : Fin m × Fin m => s(p.1, p.2))
+      (fun s => by obtain ⟨p, rfl⟩ := Quot.mk_surjective s; exact ⟨p, rfl⟩)
+    simpa using this
+  simp only [rowsGC, RowIndex, Fintype.card_sum, Fintype.card_fin]
+  omega
+
+/-- The code length is `3 · rowsGC m + m`. -/
+theorem dimGC_eq (m : ℕ) : dimGC m = 3 * rowsGC m + m := by
+  simp only [dimGC, rowsGC, Coord, Fintype.card_sum, Fintype.card_prod, Fintype.card_fin]
+  omega
+
+/-- Both sizes are at most `7 (m + 1)²`. -/
+theorem rowsGC_le_sq (m : ℕ) : rowsGC m ≤ 7 * (m + 1) ^ 2 ∧ dimGC m ≤ 7 * (m + 1) ^ 2 := by
+  have hr := rowsGC_le m
+  have hsq : m * m ≤ (m + 1) ^ 2 := by
+    rw [sq]; exact Nat.mul_le_mul (Nat.le_succ m) (Nat.le_succ m)
+  have hm : m + 1 ≤ (m + 1) ^ 2 := Nat.le_self_pow (by decide) _
+  rw [dimGC_eq]
+  generalize (m + 1) ^ 2 = t at hsq hm
+  generalize m * m = q at hr hsq
+  omega
+
+/-- **GI ≤ linear permutation code equivalence over every field**, by a
+projection to `rowsGC m × dimGC m` generator matrices, with
+`rowsGC m = m + #Sym2 (Fin m)` and `dimGC m = 3 · rowsGC m + m`. -/
+theorem graphCode_reducesToLinearCE (F : Type*) [Field F] : GIReducesToLinearCE F :=
+  ⟨rowsGC, dimGC, gcProjection F, ⟨7, 2, fun m => (rowsGC_le_sq m).1⟩,
+    ⟨7, 2, fun m => (rowsGC_le_sq m).2⟩, fun _ G₁ G₂ => by
+      rw [spanRows_gcProjection, spanRows_gcProjection]
+      exact (code_iff G₁ G₂).trans (arePermEquivalentLinear_reindex_iff _ _ _).symm⟩
+
+/-- **GI ≤ monomial code equivalence over every field**, by the same
+projection. Monomial equivalence is the code equivalence problem of LESS. -/
 theorem graphCode_reducesToMonomialCE (F : Type*) [Field F] : GIReducesToMonomialCE F :=
-  ⟨dimGC, fun _ G => codeFin F G, fun _ G₁ G₂ =>
-    (code_iff_monomial G₁ G₂).trans (areMonomialEquivalentLinear_reindex_iff _ _ _).symm⟩
+  ⟨rowsGC, dimGC, gcProjection F, ⟨7, 2, fun m => (rowsGC_le_sq m).1⟩,
+    ⟨7, 2, fun m => (rowsGC_le_sq m).2⟩, fun _ G₁ G₂ => by
+      rw [spanRows_gcProjection, spanRows_gcProjection]
+      exact (code_iff_monomial G₁ G₂).trans (areMonomialEquivalentLinear_reindex_iff _ _ _).symm⟩
 
 end GraphCode
 end Assay

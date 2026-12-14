@@ -68,6 +68,20 @@ uses only that the map moves supports along a permutation, so it also covers
 monomial maps: `AreMonomialEquivalentLinear` (the LESS problem) is reduced
 from GI by the same encoder. See `docs/REDUCTIONS.md` § 3.
 
+**Reduction statements as projections** (`Assay/Hardness/Projection.lean`).
+The headline Props ask for a polynomial-size projection (Skyum–Valiant):
+codewords, generator-matrix entries or tensor coefficients, each a fixed
+function of at most one adjacency bit (`AdjProjection`), in a shape bounded
+by a polynomial in `m` (`PolyBounded`). All three encoders have this form:
+Petrank–Roth edge codewords read the bit of their slot, graph-code edge rows
+are gated by the bit of their pair (absent edges give zero rows, which span
+nothing), and a Grochow–Qiao coefficient with two distinct arrow slots is `0`,
+so each coefficient reads the bit of its first arrow slot. Requiring a
+projection is what excludes encoders chosen on isomorphism classes
+(`AdjProjection.not_iff_of_isoInvariant`); a bare iff does not
+(`iff_comp_isoClassRep`). The statements are non-uniform and carry no
+Turing-machine cost; see `docs/REDUCTIONS.md` § 1a.
+
 ## 3. Group-action signatures
 
 The signature library is the part of `Assay` under `Assay.Signatures`, kept
