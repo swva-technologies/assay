@@ -816,6 +816,13 @@ example (F : Type) [Field F] (k n : ℕ) (M : Matrix (Fin k) (Fin n) F)
     Function.Injective fun g : Assay.MonomialMap F n => Assay.monoRows g M :=
   Assay.monoRows_injective hM
 
+-- With uniform keys, key recovery for a keyed function is VCVio's one-wayness experiment.
+example (K X Y : Type) [DecidableEq Y] [SampleableType K] (E : K → X → Y) (x : X)
+    (adv : X × Y → ProbComp K) :
+    Pr{let b ← (hardRelationExperiment (Assay.cipherOwfGenerable E ($ᵗ K) (pure x))
+      adv)}[b = true] = OneWay.owfAdvantage (fun k => E k x) fun y => adv (x, y) :=
+  Assay.prEvent_cipherOwfGenerable_pure E x adv
+
 -- Reduction by instance translation.
 example {X₁ W₁ X₂ W₂ : Type} {r₁ : X₁ → W₁ → Bool} {r₂ : X₂ → W₂ → Bool}
     (hr₁ : GenerableRelation X₁ W₁ r₁) (hr₂ : GenerableRelation X₂ W₂ r₂) (gx : X₂ → X₁)
