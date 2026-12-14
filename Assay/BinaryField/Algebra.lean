@@ -31,7 +31,8 @@ multiplication by `x^k`, `Assay.clmul` is the product of polynomials, and
   carry-less product is the product of polynomials, reduction is `%ₘ modulus`, and the field
   product is their composite.
 * `Assay.BinaryField.elem_xor`, `Assay.BinaryField.elem_mul`: read in
-  `AdjoinRoot modulus`, XOR is addition and `Assay.BinaryField.mul` is multiplication.
+  `AdjoinRoot modulus`, XOR is addition and `Assay.BinaryField.mul` is multiplication;
+  `Assay.BinaryField.elem_foldl_xor` turns an XOR fold into a sum.
 * `Assay.BinaryField.elem_pow`, `Assay.BinaryField.elem_mul_inv`: `pow` is exponentiation, and
   with an irreducible modulus `inv` is the inverse of every nonzero element.
 * `Assay.BinaryField.elem_bijective`: the numbers below `2^bits` are exactly the elements of
@@ -342,6 +343,18 @@ def clmulBits : ℕ → ℕ → ℕ → ℕ
 theorem toPoly_one : toPoly 1 = 1 := by
   ext i; rw [coeff_toPoly, coeff_one]; rcases i with _ | i <;> simp [bitF2, Nat.testBit_succ]
 
+/-- Below `2^k`, `toPoly a` is the sum of its first `k` monomials. -/
+theorem toPoly_eq_sum_range {a k : ℕ} (ha : a < 2 ^ k) :
+    toPoly a = ∑ i ∈ Finset.range k, C (bitF2 (a.testBit i)) * X ^ i := by
+  -- Compare coefficients: bit `i` of `a` is zero for `i ≥ k`.
+  ext i
+  simp only [coeff_toPoly, finsetSum_coeff, coeff_C_mul, coeff_X_pow, mul_ite, mul_one,
+    mul_zero, Finset.sum_ite_eq, Finset.mem_range]
+  split_ifs with hi
+  · rfl
+  · rw [Nat.testBit_lt_two_pow (lt_of_lt_of_le ha (Nat.pow_le_pow_right (by omega) (not_lt.1 hi)))]
+    rfl
+
 /-- With enough fuel, `clmulBits` is the product of polynomials. -/
 theorem toPoly_clmulBits (fuel a b : ℕ) (hb : b < 2 ^ fuel) :
     toPoly (clmulBits fuel a b) = toPoly a * toPoly b := by
@@ -397,6 +410,37 @@ theorem elem_xor (a b : ℕ) : F.elem (a ^^^ b) = F.elem a + F.elem b := by
 /-- `BinaryField.mul` is multiplication in the quotient. -/
 theorem elem_mul (hF : F.WellFormed) (a b : ℕ) : F.elem (F.mul a b) = F.elem a * F.elem b := by
   rw [elem, toPoly_mul F hF, F.mk_modByMonic _, map_mul]; rfl
+
+/-- `0` is zero in the quotient. -/
+theorem elem_zero : F.elem 0 = 0 := by
+  simp [elem, toPoly_zero]
+
+/-- `1` is one in the quotient. -/
+theorem elem_one : F.elem 1 = 1 := by
+  simp [elem, toPoly_one]
+
+/-- A bit `(a >>> i) % 2`, read in the quotient, is the bit as an element of `F₂`. -/
+theorem elem_shiftRight_mod_two (a i : ℕ) :
+    F.elem (a >>> i % 2) = algebraMap (ZMod 2) _ (bitF2 (a.testBit i)) := by
+  -- The bit is `1` exactly when `testBit` holds, and `0` otherwise.
+  cases h : a.testBit i
+  · have h1 : a >>> i % 2 = 0 := by
+      have := (shiftRight_mod_two_eq_one_iff a i).not.2 (by simp [h])
+      omega
+    simp [h1, elem_zero, bitF2]
+  · rw [(shiftRight_mod_two_eq_one_iff a i).2 h]
+    simp [elem_one, bitF2]
+
+/-- An XOR fold over `0, …, n - 1`, read in the quotient, is a sum. -/
+theorem elem_foldl_xor (g : ℕ → ℕ) (a n : ℕ) :
+    F.elem ((List.range n).foldl (fun acc i => acc ^^^ g i) a) =
+      F.elem a + ∑ i ∈ Finset.range n, F.elem (g i) := by
+  -- Induction on `n`: the last step XORs in `g n`.
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [List.range_succ, List.foldl_append, List.foldl_cons, List.foldl_nil, elem_xor, ih,
+      Finset.sum_range_succ, add_assoc]
 
 /-- `reduceBits` is `reduceWithin`. -/
 theorem reduceBits_eq (hF : F.WellFormed) (fuel v : ℕ) :
