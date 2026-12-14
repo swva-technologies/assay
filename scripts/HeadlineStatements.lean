@@ -771,6 +771,28 @@ example (F : Type) [Field F] [Fintype F] [DecidableEq F] (c w m : ℕ)
         (Assay.sdReduction F c w m adv))}[r = true] :=
   Assay.sdReduction_bound F c w m μ hμ adv
 
+-- SD with uniform `H` reduces to regular SD with systematic `H = [I | R]`, losing also the
+-- probability that a uniform `c × c` matrix is invertible.
+example (F : Type) [Field F] [Fintype F] [DecidableEq F] [SampleableType F] (c w m : ℕ)
+    [Nonempty {x : Fin (w * m) → F // Assay.IsRegular x}] {ρ : Type} [FinEnum ρ]
+    (σ : Fin (w * m) ≃ Fin c ⊕ ρ)
+    (adv : Matrix (Fin c) (Fin (w * m)) F × (Fin c → F) → ProbComp (Fin (w * m) → F)) :
+    ((m ^ w : ℕ) : ℝ≥0∞) / ((w * m).choose w : ℕ) *
+        ((Fintype.card {L : Matrix (Fin c) (Fin c) F // IsUnit L.det} : ℝ≥0∞) /
+          Fintype.card (Matrix (Fin c) (Fin c) F) *
+        Pr{let b ← (hardRelationExperiment
+          (Assay.rsdGenerable F c w m (Assay.systematicMatrices σ)) adv)}[b = true]) ≤
+      Pr{let b ← (hardRelationExperiment
+        (Assay.sdGenerable F c w m ($ᵗ (Matrix (Fin c) (Fin (w * m)) F)))
+        (Assay.sdReduction F c w m (Assay.systematicReduction σ adv)))}[b = true] :=
+  Assay.sdReduction_systematic_bound F c w m σ adv
+
+-- The number of invertible `c × c` matrices over `F_q`.
+example (F : Type) [Field F] [Fintype F] [DecidableEq F] (c : ℕ) :
+    Fintype.card {L : Matrix (Fin c) (Fin c) F // IsUnit L.det} =
+      ∏ i : Fin c, (Fintype.card F ^ c - Fintype.card F ^ (i : ℕ)) :=
+  Assay.card_isUnit_det F c
+
 -- An MCE instance has a solution exactly when its codes are monomially equivalent.
 example (F : Type) [Field F] (k n : ℕ) (stmt : Assay.MceInstance F k n) :
     (∃ g, Assay.mceRel F k n stmt g = true) ↔

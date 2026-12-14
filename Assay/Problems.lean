@@ -11,6 +11,7 @@ module
 public import Assay.Problem.Basic
 public import Assay.Problem.CodeEquivalence
 public import Assay.Problem.SyndromeDecoding
+public import Assay.Problem.Systematic
 public import Assay.Problem.GroupAction
 
 /-!
