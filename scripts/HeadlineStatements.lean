@@ -799,6 +799,23 @@ example (F : Type) [Field F] (k n : ℕ) (stmt : Assay.MceInstance F k n) :
       AreMonomialEquivalentLinear (spanRows stmt.1) (spanRows stmt.2) :=
   Assay.exists_mceRel_iff F k n stmt
 
+-- Publishing a complete invariant of the `H`-orbits is no easier than publishing the
+-- canonical form.
+example (G X Y : Type) [Group G] [SampleableType G] [MulAction G X] [DecidableEq X]
+    {H : Type} [Group H] [MulAction H X] (cf : Assay.CanonicalForm H X) [DecidableEq Y]
+    (f : X → Y) (hf : Assay.IsCompleteInvariant X cf f) (base : ProbComp X)
+    (adv : X × Y → ProbComp G) :
+    Pr{let b ← hardRelationExperiment (Assay.invariantGenerable G X f base) adv}[b = true] ≤
+      Pr{let b ← (hardRelationExperiment (Assay.canonGenerable G X cf base)
+        (Assay.translateSolver (fun stmt => (stmt.1, f stmt.2)) (fun _ w => w) adv))}[b = true] :=
+  Assay.invariantGenerable_le_canonGenerable G X f hf base adv
+
+-- A monomial map is determined by its image of a matrix with separated columns.
+example (F : Type) [Field F] (k n : ℕ) (M : Matrix (Fin k) (Fin n) F)
+    (hM : Assay.ColumnsSeparated M) :
+    Function.Injective fun g : Assay.MonomialMap F n => Assay.monoRows g M :=
+  Assay.monoRows_injective hM
+
 -- Reduction by instance translation.
 example {X₁ W₁ X₂ W₂ : Type} {r₁ : X₁ → W₁ → Bool} {r₂ : X₂ → W₂ → Bool}
     (hr₁ : GenerableRelation X₁ W₁ r₁) (hr₂ : GenerableRelation X₂ W₂ r₂) (gx : X₂ → X₁)

@@ -508,6 +508,15 @@ reductions between them. The deterministic definitions they use live in
   `H`), and `mkCanonSignatureSparse_euf_cma_twoKey_bound` puts the
   LESS-shaped signature on the one-key problem of `canonGenerable`, which
   for LESS is monomial code equivalence on the scheme's key distribution.
+- **What a public key reveals** (`Problem/Leakage.lean`): a key generator
+  that publishes `f (g • x₀)` for a complete invariant `f` of the
+  `H`-orbits (`IsCompleteInvariant`) has a key-recovery problem no easier
+  than `canonGenerable`'s (`invariantGenerable_le_canonGenerable`), so a
+  scheme may publish any complete invariant in place of the canonical form.
+  Publishing a point of the orbit can reveal the secret: for monomial maps on
+  generator matrices, `monoRows g M` determines `g` when the columns of `M`
+  are nonzero and pairwise non-proportional (`monoRows_injective`), which is
+  why LESS-shaped key generators publish a canonical form under `GL_k`.
 
 ## 8. Conventions
 
