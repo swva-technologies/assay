@@ -470,6 +470,15 @@ theorem mulBits_spec (hF : F.WellFormed) {a b : ℕ} (ha : a < 2 ^ F.bits) (hb :
     rw [elem, elem, hq, map_add, map_mul, AdjoinRoot.mk_self, mul_zero, add_zero]
   rw [← this, elem, toPoly_clmulBits _ _ _ hb, map_mul]; rfl
 
+/-- `reduce` lands below `2^bits`. -/
+theorem reduce_lt (hF : F.WellFormed) (v : ℕ) : F.reduce v < 2 ^ F.bits :=
+  (F.reduceWithin_spec hF (v.log2 + 1) v
+    (lt_of_lt_of_le Nat.lt_log2_self (Nat.pow_le_pow_right (by omega) (by omega)))).1
+
+/-- The field product lands below `2^bits`. -/
+theorem mul_lt (hF : F.WellFormed) (a b : ℕ) : F.mul a b < 2 ^ F.bits := F.reduce_lt hF _
+
+
 /-- `squareIter k` raises to the power `2^k`. -/
 theorem squareIter_spec (hF : F.WellFormed) (k : ℕ) {r : ℕ} (hr : r < 2 ^ F.bits) :
     F.squareIter k r < 2 ^ F.bits ∧ F.elem (F.squareIter k r) = F.elem r ^ 2 ^ k := by
@@ -574,6 +583,14 @@ theorem elem_inj (hF : F.WellFormed) {a b : ℕ} (ha : a < 2 ^ F.bits) (hb : b <
   rw [← toPoly_zero] at h0
   have hx := congrArg (· ^^^ b) (toPoly_injective h0)
   simpa [Nat.xor_assoc] using hx
+
+/-- On elements below `2^bits`, the executable product equals the kernel-friendly `mulBits`,
+so a kernel computation with `mulBits` decides statements about `mul`. -/
+theorem mul_eq_mulBits (hF : F.WellFormed) {a b : ℕ} (ha : a < 2 ^ F.bits)
+    (hb : b < 2 ^ F.bits) : F.mul a b = F.mulBits a b := by
+  -- Both are below `2^bits` and stand for the same element of the quotient.
+  obtain ⟨hlt, he⟩ := F.mulBits_spec hF ha hb
+  exact F.elem_inj hF (F.mul_lt hF a b) hlt (by rw [F.elem_mul hF, he])
 
 /-- Numbers below `2^bits` correspond one to one with the elements of the quotient ring. -/
 theorem elem_bijective (hF : F.WellFormed) :
