@@ -62,6 +62,7 @@ same diff.
 | `tensorAction`, `AreTensorIsomorphic`, `areTensorIsomorphic_{refl,symm}` | `Hardness/TensorAction.lean` | Proved |
 | `regularSupport`, `IsRegularSupport`, `card_regularSupports` (`m^w` regular supports), `card_perm_regular_mul_choose`, `card_perm_regular_div` (a uniform permutation makes a weight-`w` support regular with probability `m^w / C(w m, w)`) | `Hardness/SyndromeDecoding.lean` | Proved |
 | `nonzeroSupport`, `IsRegular`, `hammingNorm_of_isRegular`, `hammingNorm_permCode`, `isRegular_permCode_iff`, `permColumns`, `mulVec_permColumns`, `card_regular_mul_choose` (regular vectors are a fraction `m^w / C(w m, w)` of the weight-`w` vectors) | `Hardness/SyndromeDecoding.lean` | Proved |
+| `dualCode`, `hull`, `IsDotIsometry`, `dualCode_map_of_isDotIsometry`, `hull_map_of_isDotIsometry`, `hullProjection` (projection onto `C` along `C^⊥` for a trivial hull), `hullProjection_map` (`P_{f C} = f P_C f⁻¹`), `map_eq_iff_hullProjection`, `arePermEquivalentLinear_iff_of_hull_eq_bot` (permutation equivalence of trivial-hull codes is permutation conjugacy of their hull projection matrices), `isDotIsometry_permEquiv`, `isDotIsometry_monoEquiv` (signed permutations), `hull_spanRows_eq_bot_iff` (trivial hull iff `G Gᵀ` invertible), `card_signScalars_le` | `Hardness/Hull.lean` | Proved (worst case, on the trivial-hull subclass) |
 | `CanonicalForm`, `CanonicalForm.ofLexMin` | `GroupAction/Canonical.lean`, `GroupAction/CanonicalLexMin.lean` | Proved |
 
 ## Signatures (`Assay.Signatures`, on VCVio)

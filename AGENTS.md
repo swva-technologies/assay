@@ -155,6 +155,7 @@ Assay/
     CodeEquivalence.lean            Codeword-set permutation equivalence, PAut, GIReducesToCodewordSetEquiv
     LinearCode.lean                 Linear codes, permutation and monomial equivalence, reduction statements
     SyndromeDecoding.lean           Regular supports and vectors, column permutations, the SD/RSD counting
+    Hull.lean                       Dual codes, hulls; trivial-hull permutation equivalence is projection-matrix conjugacy
     CodePadding.lean                Padding codes with zero coordinates preserves and reflects equivalence
     GraphCode.lean                  Linear-code encoder of simple graphs, both directions, any field
     TensorAction.lean               Tensor3, GL³ MulAction, AreTensorIsomorphic, DigraphIsoReducesToTI statement
