@@ -13,7 +13,7 @@ public import Mathlib.Combinatorics.SimpleGraph.Maps
 public import Mathlib.Data.Fintype.Card
 public import Mathlib.Data.Set.Card
 public import Mathlib.LinearAlgebra.Span.Basic
-public import Assay.Hardness.Projection
+public import Assay.Hardness.Uniform
 
 @[expose] public section
 
@@ -33,7 +33,7 @@ variant), as opposed to the codeword-set equivalence of
 * `Assay.ArePermEquivalentLinear C₁ C₂` — `∃ π, C₁.map (permCode π) = C₂`.
 * `Assay.spanRows M` — the code spanned by the rows of a generator matrix.
 * `Assay.GIReducesToLinearCE F`, `Assay.GIReducesToMonomialCE F` —
-  polynomial-size projection reductions from simple-graph isomorphism to
+  uniform projection reductions from simple-graph isomorphism to
   permutation and monomial equivalence of linear codes over `F`.
 
 ## Main results
@@ -245,45 +245,46 @@ reading. -/
 def spanRows {ρ : Type*} (M : ρ → ι → F) : Submodule F (ι → F) :=
   Submodule.span F (Set.range M)
 
-/-- **Projection reduction from simple-graph isomorphism to monomial
+/-- **Uniform projection reduction from simple-graph isomorphism to monomial
 equivalence of linear codes over `F`** (the code equivalence problem behind
 LESS).
 
-There exist polynomially bounded functions `rows` and `dim` and for every
-`m` a projection `proj m` from adjacency matrices on `Fin m` to
-`rows m × dim m` generator matrices over `F`, each entry a fixed function of
-at most one adjacency bit (`Assay.AdjProjection`), such that two simple
-graphs are isomorphic iff the codes spanned by the rows of their matrices
-are monomially equivalent. The projection constraint excludes encoders
-chosen on isomorphism classes (`Assay.AdjProjection.not_iff_of_isoInvariant`). -/
+There is a uniform projection `U` (`Assay.UniformProjection`): arithmetic
+terms that give, for every number of vertices `m`, a generator matrix of
+`U.sideAt m 0` rows and `U.sideAt m 1` columns, each entry a fixed function of
+at most one adjacency bit whose position is a term in `m` and the entry's
+position, such that two simple graphs are isomorphic iff the codes spanned by
+the rows of their matrices are monomially equivalent. The sizes are
+polynomial in `m` (`UniformProjection.polyBounded_sideAt`). The projection
+constraint excludes encoders chosen on isomorphism classes
+(`Assay.UniformProjection.not_iff_of_isoInvariant`). -/
 def GIReducesToMonomialCE (F : Type*) [Field F] : Prop :=
-  ∃ (rows dim : ℕ → ℕ) (proj : (m : ℕ) → AdjProjection m (Fin (rows m) × Fin (dim m)) F),
-    PolyBounded rows ∧ PolyBounded dim ∧
+  ∃ U : UniformProjection 2,
     ∀ (m : ℕ) (G₁ G₂ : SimpleGraph (Fin m)),
       Nonempty (G₁ ≃g G₂) ↔
-        AreMonomialEquivalentLinear (spanRows ((proj m).matrix (adjBool G₁)))
-          (spanRows ((proj m).matrix (adjBool G₂)))
+        AreMonomialEquivalentLinear (spanRows (U.rows F m (adjBool G₁)))
+          (spanRows (U.rows F m (adjBool G₂)))
 
-/-- **Projection reduction from simple-graph isomorphism to permutation
-equivalence of linear codes over `F`.**
+/-- **Uniform projection reduction from simple-graph isomorphism to
+permutation equivalence of linear codes over `F`.**
 
-There exist polynomially bounded functions `rows` and `dim` and for every
-`m` a projection `proj m` from adjacency matrices on `Fin m` to
-`rows m × dim m` generator matrices over `F`, each entry a fixed function of
-at most one adjacency bit (`Assay.AdjProjection`), such that two simple
-graphs are isomorphic iff the codes spanned by the rows of their matrices
-are permutation equivalent.
+There is a uniform projection `U` (`Assay.UniformProjection`): arithmetic
+terms that give, for every number of vertices `m`, a generator matrix of
+`U.sideAt m 0` rows and `U.sideAt m 1` columns, each entry a fixed function of
+at most one adjacency bit whose position is a term in `m` and the entry's
+position, such that two simple graphs are isomorphic iff the codes spanned by
+the rows of their matrices are permutation equivalent. The sizes are
+polynomial in `m` (`UniformProjection.polyBounded_sideAt`).
 
 Without the projection constraint the iff alone would be met by an encoder
 chosen on isomorphism classes (`Assay.iff_comp_isoClassRep`); no projection
 factors through isomorphism classes
-(`Assay.AdjProjection.not_iff_of_isoInvariant`). -/
+(`Assay.UniformProjection.not_iff_of_isoInvariant`). -/
 def GIReducesToLinearCE (F : Type*) [Field F] : Prop :=
-  ∃ (rows dim : ℕ → ℕ) (proj : (m : ℕ) → AdjProjection m (Fin (rows m) × Fin (dim m)) F),
-    PolyBounded rows ∧ PolyBounded dim ∧
+  ∃ U : UniformProjection 2,
     ∀ (m : ℕ) (G₁ G₂ : SimpleGraph (Fin m)),
       Nonempty (G₁ ≃g G₂) ↔
-        ArePermEquivalentLinear (spanRows ((proj m).matrix (adjBool G₁)))
-          (spanRows ((proj m).matrix (adjBool G₂)))
+        ArePermEquivalentLinear (spanRows (U.rows F m (adjBool G₁)))
+          (spanRows (U.rows F m (adjBool G₂)))
 
 end Assay

@@ -217,10 +217,11 @@ Wedderburn–Mal'cev conjugacy and the "Path A / Path B" obligation layering.
   average-case group-action assumption stated as an explicit hypothesis.
 - Complexity-theoretic formalisation of "polynomial time". A Turing-machine
   cost model stays out of scope (risk R5). Since 2026-12-14 the reduction
-  Props instead require polynomial-size *projections* (every output entry a
-  fixed function of at most one adjacency bit; `Assay/Hardness/Projection.lean`),
-  which excludes encoders chosen on isomorphism classes; uniform
-  computability of the projections is argued informally.
+  Props instead require *uniform projections* (every output entry a fixed
+  function of at most one adjacency bit, with the layout given by arithmetic
+  terms in `m` and the entry's position; `Assay/Hardness/Uniform.lean`),
+  which excludes encoders chosen on isomorphism classes; that the terms are
+  logspace-computable is the one step argued informally.
 - Reviving any part of HGOE, the KEM, AEAD, public-key or GAP code.
 
 ---
@@ -352,9 +353,10 @@ literature means linear codes. (Naming rule: names describe content.)
 
 **Update (2026-12-14).** These bodies only asked for *some* encoder with the
 iff, which an encoder chosen on isomorphism classes satisfies. The Props now
-ask for a polynomial-size projection (`AdjProjection`, `PolyBounded`): the
-encoder's output has a fixed polynomial shape and every entry reads at most
-one adjacency bit. See `docs/REDUCTIONS.md` § 1a.
+ask for a uniform projection (`UniformProjection`): the encoder's output has
+a polynomial shape, every entry reads at most one adjacency bit, and the
+shape, the bit and the values are arithmetic terms in `m` and the entry's
+position. See `docs/REDUCTIONS.md` § 1a.
 
 ### 6.1 Phase 1A — Petrank-style codeword-set reduction, both directions
 
@@ -813,7 +815,7 @@ are retired. New labels for `docs/API_SURFACE.md`:
 | R2 | No clean linear-code encoder with a formalisable reverse direction | Medium | Spike 1D.0 before committing; fallback is the narrowed paper (§ 6.4) |
 | R3 | Isotopy route hits basis/indexing friction (`Tensor3` vs `Basis`) | Medium | Spike in 1B; keep statements field-generic and index-generic |
 | R4 | VCVio API churn (very active repository) | High | Pin a commit; upstream generic pieces so they are maintained there (parallel repetition and special HVZK moved, 2026-12-12) |
-| R5 | Reviewers object that "Karp reduction" without a cost model is overclaiming | Medium | State them as polynomial-size projection reductions (done 2026-12-14, with the sanity lemma `AdjProjection.not_iff_of_isoInvariant`); say that they are non-uniform and that no Turing-machine cost is formalised |
+| R5 | Reviewers object that "Karp reduction" without a cost model is overclaiming | Medium | State them as uniform projection reductions (projections 2026-12-14 with the sanity lemma `AdjProjection.not_iff_of_isoInvariant`; uniform layouts by arithmetic terms the same day); say that logspace evaluation of the terms is not formalised and that no Turing-machine cost is |
 | R6 | Pruning deletes something later needed | Low | Git history; dead-declaration report is reviewed before deletion |
 | R7 | Average-case vs worst-case confusion in Phase 2 messaging | Medium | Status vocabulary § 9.4; README states the assumption explicitly |
 | R8 | Agent sessions cannot run full builds | Certain | CI as gate; targeted `lake build <module>` from source in sessions |
