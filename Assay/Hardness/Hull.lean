@@ -70,6 +70,7 @@ variable {F : Type*} [Field F] {ι : Type*} [Fintype ι]
 abbrev dotForm : LinearMap.BilinForm F (ι → F) := dotProductBilin F F
 
 omit [Fintype ι] in
+/-- The dot-product form evaluates to the dot product. -/
 theorem dotForm_apply [Fintype ι] (x y : ι → F) : (dotForm : LinearMap.BilinForm F (ι → F)) x y = x ⬝ᵥ y :=
   rfl
 
@@ -82,6 +83,7 @@ theorem isRefl_dotForm : (dotForm : LinearMap.BilinForm F (ι → F)).IsRefl := 
 def dualCode (C : Submodule F (ι → F)) : Submodule F (ι → F) :=
   (dotForm : LinearMap.BilinForm F (ι → F)).orthogonal C
 
+/-- A vector is in the dual code exactly when it is orthogonal to every codeword. -/
 theorem mem_dualCode {C : Submodule F (ι → F)} {x : ι → F} :
     x ∈ dualCode C ↔ ∀ c ∈ C, c ⬝ᵥ x = 0 :=
   Iff.rfl
@@ -197,10 +199,12 @@ noncomputable def permEquiv (π : Equiv.Perm ι) : (ι → F) ≃ₗ[F] (ι → 
   LinearEquiv.ofInjectiveEndo (permCode π) fun x y hxy => by
     simpa using congrArg (permCode π⁻¹) hxy
 
+/-- As a linear map, `permEquiv π` is the coordinate permutation `permCode π`. -/
 @[simp] theorem coe_permEquiv (π : Equiv.Perm ι) :
     ((permEquiv π : (ι → F) ≃ₗ[F] (ι → F)) : (ι → F) →ₗ[F] (ι → F)) = permCode π :=
   rfl
 
+/-- `permEquiv π` applies the coordinate permutation `permCode π`. -/
 @[simp] theorem permEquiv_apply (π : Equiv.Perm ι) (x : ι → F) :
     permEquiv π x = permCode π x :=
   rfl
@@ -223,10 +227,12 @@ noncomputable def monoEquiv (π : Equiv.Perm ι) (d : ι → Fˣ) : (ι → F) �
     have h := congrArg (monoCode π⁻¹ (fun i => (d (π i))⁻¹)) hxy
     simpa only [← LinearMap.comp_apply, monoCode_inv_comp, LinearMap.id_apply] using h
 
+/-- As a linear map, `monoEquiv π d` is the monomial map `monoCode π d`. -/
 @[simp] theorem coe_monoEquiv (π : Equiv.Perm ι) (d : ι → Fˣ) :
     ((monoEquiv π d : (ι → F) ≃ₗ[F] (ι → F)) : (ι → F) →ₗ[F] (ι → F)) = monoCode π d :=
   rfl
 
+/-- `monoEquiv π d` applies the monomial map `monoCode π d`. -/
 @[simp] theorem monoEquiv_apply (π : Equiv.Perm ι) (d : ι → Fˣ) (x : ι → F) :
     monoEquiv π d x = monoCode π d x :=
   rfl

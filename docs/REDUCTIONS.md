@@ -237,9 +237,12 @@ whose hull `C ∩ C^⊥` is trivial, code equivalence also sits below a graph
 problem: `arePermEquivalentLinear_iff_of_hull_eq_bot` says two such codes are
 permutation equivalent exactly when their projection matrices (onto the code
 along its dual) are conjugate by a permutation, that is, when two complete
-edge-weighted digraphs on the coordinates are isomorphic. The same holds for
-monomial maps whose scalars square to `1` (`map_eq_iff_hullProjection` with
-`isDotIsometry_monoEquiv`). The condition is checkable:
+edge-weighted digraphs on the coordinates are isomorphic. For monomial maps
+whose scalars square to `1` (`map_eq_iff_hullProjection` with
+`isDotIsometry_monoEquiv`), equivalence is conjugacy of the projection
+matrices by a signed permutation matrix, which is not a plain weighted-digraph
+isomorphism (over `F₅`, the codes spanned by `(1, 1)` and `(1, -1)` are related
+by `diag(1, -1)`, but no permutation conjugates their projections). The condition is checkable:
 `hull_spanRows_eq_bot_iff` (`G Gᵀ` invertible). This identifies weak
 instances; it is not a polynomial-time algorithm in Lean, and it says
 nothing about monomial equivalence with general scalars.

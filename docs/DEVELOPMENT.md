@@ -475,7 +475,9 @@ reductions between them. The deterministic definitions they use live in
   `arePermEquivalentLinear_iff_of_hull_eq_bot`: permutation equivalence of
   trivial-hull codes is permutation conjugacy of the projection matrices, an
   isomorphism problem for complete edge-weighted digraphs that invariant
-  refinement (as in support splitting) handles in practice. The key check is
+  refinement (as in support splitting) handles in practice. For signed
+  permutations it is conjugacy by a signed permutation matrix instead,
+  which is not a plain weighted-digraph isomorphism. The key check is
   `hull_spanRows_eq_bot_iff` (`G Gᵀ` invertible). Random codes have a
   trivial hull with probability about `1 - 1/q`, which is why permutation
   equivalence is a weak basis for a scheme. Monomial maps with other scalars
