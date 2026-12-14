@@ -32,6 +32,8 @@ multiplication by `x^k`, `Assay.clmul` is the product of polynomials, and
   product is their composite.
 * `Assay.BinaryField.elem_xor`, `Assay.BinaryField.elem_mul`: read in
   `AdjoinRoot modulus`, XOR is addition and `Assay.BinaryField.mul` is multiplication.
+* `Assay.BinaryField.elem_pow`, `Assay.BinaryField.elem_mul_inv`: `pow` is exponentiation, and
+  with an irreducible modulus `inv` is the inverse of every nonzero element.
 * `Assay.BinaryField.elem_bijective`: the numbers below `2^bits` are exactly the elements of
   `AdjoinRoot modulus`, which has `2^bits` elements (`Assay.BinaryField.natCard_quotient`).
 * `Assay.BinaryField.irreducible_modulus_of`: Rabin's irreducibility test with numbers, as
@@ -544,6 +546,57 @@ theorem nonempty_algEquiv_galoisField (hF : F.WellFormed) (hirr : Irreducible F.
     Nonempty (AdjoinRoot F.modulus ≃ₐ[ZMod 2] GaloisField 2 F.bits) :=
   letI := Fact.mk hirr
   ⟨GaloisField.algEquivGaloisField (p := 2) (n := F.bits) (F.natCard_quotient hF)⟩
+
+/-- **`BinaryField.pow` is exponentiation in the quotient.** -/
+theorem elem_pow (hF : F.WellFormed) (a e : ℕ) : F.elem (F.pow a e) = F.elem a ^ e := by
+  -- After `k` rounds of the loop, `r = a ^ (e mod 2^k)` and `c = a ^ (2^k)`.
+  unfold pow
+  simp only [Id.run, Std.Legacy.Range.forIn_eq_forIn_range', ite_pure_yield,
+    List.forIn_pure_yield_eq_foldl, pure_bind, Std.Legacy.Range.size, Nat.sub_zero,
+    Nat.add_sub_cancel, Nat.div_one]
+  let step : ℕ × ℕ → ℕ → ℕ × ℕ := fun b i =>
+    if e >>> i % 2 = 1 then (F.mul b.1 b.2, F.mul b.2 b.2) else (b.1, F.mul b.2 b.2)
+  have key : ∀ n, F.elem ((List.range' 0 n).foldl step (1, a)).1 = F.elem a ^ (e % 2 ^ n) ∧
+      F.elem ((List.range' 0 n).foldl step (1, a)).2 = F.elem a ^ 2 ^ n := by
+    intro n
+    induction n with
+    | zero => simp [elem, toPoly_one, Nat.mod_one]
+    | succ n ih =>
+      rw [List.range'_concat, List.foldl_append, List.foldl_cons, List.foldl_nil]
+      simp only [Nat.zero_add, Nat.one_mul]
+      obtain ⟨h1, h2⟩ := ih
+      have hmod : e % 2 ^ (n + 1) = e % 2 ^ n + (if e.testBit n then 2 ^ n else 0) := by
+        rw [Nat.mod_pow_succ, Nat.testBit_eq_decide_div_mod_eq]
+        rcases Nat.mod_two_eq_zero_or_one (e / 2 ^ n) with h | h <;> simp [h]
+      by_cases hb : e >>> n % 2 = 1
+      · simp only [step, hb, ↓reduceIte]
+        rw [shiftRight_mod_two_eq_one_iff] at hb
+        rw [elem_mul F hF, elem_mul F hF, h1, h2, hmod, ite_eq_left_of_eq_true _ _ (eq_true hb)]
+        constructor <;> ring
+      · simp only [step, hb, ↓reduceIte]
+        rw [shiftRight_mod_two_eq_one_iff] at hb
+        rw [elem_mul F hF, h1, h2, hmod, ite_eq_right_of_eq_false _ _ (eq_false hb), add_zero]
+        constructor <;> ring
+  change F.elem ((List.range' 0 (e.log2 + 1)).foldl step (1, a)).1 = _
+  rw [(key _).1, Nat.mod_eq_of_lt Nat.lt_log2_self]
+
+/-- **`BinaryField.inv` is the inverse in the field**, for an irreducible modulus and a
+nonzero element. -/
+theorem elem_mul_inv (hF : F.WellFormed) (hirr : Irreducible F.modulus) (a : ℕ)
+    (ha : F.elem a ≠ 0) : F.elem a * F.elem (F.inv a) = 1 := by
+  -- `inv a = a ^ (2^bits - 2)`, and every nonzero element of a field with `q` elements
+  -- satisfies `x ^ (q - 1) = 1`.
+  let := Fact.mk hirr
+  have := (AdjoinRoot.powerBasis' (F.modulus_monic hF)).finite
+  have : Finite (AdjoinRoot F.modulus) := Module.finite_of_finite (ZMod 2)
+  let := Fintype.ofFinite (AdjoinRoot F.modulus)
+  have hcard : Fintype.card (AdjoinRoot F.modulus) = 2 ^ F.bits := by
+    rw [← Nat.card_eq_fintype_card, F.natCard_quotient hF]
+  have h2 : 2 ≤ 2 ^ F.bits := by
+    calc 2 = 2 ^ 1 := rfl
+      _ ≤ 2 ^ F.bits := Nat.pow_le_pow_right (by omega) hF.1
+  rw [inv, elem_pow F hF, ← pow_succ', show 2 ^ F.bits - 2 + 1 = 2 ^ F.bits - 1 by omega,
+    ← hcard, FiniteField.pow_card_sub_one_eq_one _ ha]
 
 end BinaryField
 

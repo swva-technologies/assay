@@ -118,7 +118,7 @@ Module paths are relative to `Assay/BinaryField/`. Elements are natural numbers 
 |-------------|--------|--------|
 | `Assay.clmul`, `Assay.BinaryField.reduce`, `mul`, `pow`, `inv`, `ofBytes`, `toBytes` (executable arithmetic and little-endian encoding) | `Basic.lean` | Definitions |
 | `Assay.toPoly_clmul` (the carry-less product is the product in `F₂[x]`), `Assay.BinaryField.toPoly_reduce`, `toPoly_mul` (reduction is `%ₘ modulus`) | `Algebra.lean` | Proved |
-| `Assay.BinaryField.elem_xor`, `elem_mul` (XOR and `mul` are addition and multiplication in `AdjoinRoot modulus`), `elem_bijective` (the numbers below `2^bits` are its elements), `nonempty_algEquiv_galoisField` (with an irreducible modulus it is `GaloisField 2 bits`), `irreducible_modulus_of` (Rabin's test from kernel-checked certificates) | `Algebra.lean` | Proved |
+| `Assay.BinaryField.elem_xor`, `elem_mul` (XOR and `mul` are addition and multiplication in `AdjoinRoot modulus`), `elem_pow`, `elem_mul_inv` (`pow` is exponentiation; with an irreducible modulus `inv` inverts every nonzero element), `elem_bijective` (the numbers below `2^bits` are its elements), `nonempty_algEquiv_galoisField` (with an irreducible modulus it is `GaloisField 2 bits`), `irreducible_modulus_of` (Rabin's test from kernel-checked certificates) | `Algebra.lean` | Proved |
 | `Assay.BinaryField.field8`, `field128`, `field192`, `field256`, `irreducible_field8`, `irreducible_field128`, `irreducible_field192`, `irreducible_field256` (the moduli of AES and of the `F_{2^λ}` of FAEST and SDitH are irreducible) | `Moduli.lean` | Proved |
 
 ## Known-answer-test harness

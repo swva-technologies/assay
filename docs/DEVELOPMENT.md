@@ -377,7 +377,8 @@ with: AES's `F_{2^8}` and the `F_{2^λ}` of FAEST and SDitH. Elements are natura
 - **Its meaning** (`BinaryField/Algebra.lean`). `toPoly` reads a number as a polynomial over
   `F₂`; XOR is addition, the carry-less product is the polynomial product (`toPoly_clmul`),
   reduction is `%ₘ modulus`, and `mul` is multiplication in `AdjoinRoot modulus`
-  (`elem_mul`). The numbers below `2^bits` are exactly its elements (`elem_bijective`), and
+  (`elem_mul`), `pow` is exponentiation (`elem_pow`), and with an irreducible modulus `inv`
+  inverts every nonzero element (`elem_mul_inv`, by `x^(q-1) = 1`). The numbers below `2^bits` are exactly its elements (`elem_bijective`), and
   with an irreducible modulus it is `GaloisField 2 bits`. Irreducibility is Rabin's test,
   with `x^(2^bits) = x` checked by repeated squaring and one Bézout certificate per proper
   divisor of `bits`, all evaluated by the kernel (`irreducible_modulus_of`).
