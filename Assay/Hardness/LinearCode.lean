@@ -67,6 +67,16 @@ theorem permCode_mul (π₁ π₂ : Equiv.Perm ι) :
 theorem permCode_one : (permCode (1 : Equiv.Perm ι) : (ι → F) →ₗ[F] (ι → F)) = LinearMap.id := by
   ext x i; rfl
 
+/-- `permCode π⁻¹` undoes `permCode π`. -/
+@[simp] theorem permCode_inv_permCode (π : Equiv.Perm ι) (x : ι → F) :
+    permCode π⁻¹ (permCode π x) = x := by
+  ext i; simp [Equiv.Perm.inv_def]
+
+/-- `permCode π` undoes `permCode π⁻¹`. -/
+@[simp] theorem permCode_permCode_inv (π : Equiv.Perm ι) (x : ι → F) :
+    permCode π (permCode π⁻¹ x) = x := by
+  ext i; simp [Equiv.Perm.inv_def]
+
 /-- Two linear codes are permutation equivalent when some coordinate
 permutation maps the first onto the second. -/
 def ArePermEquivalentLinear (C₁ C₂ : Submodule F (ι → F)) : Prop :=

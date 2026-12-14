@@ -710,3 +710,74 @@ example : Irreducible Assay.BinaryField.field192.modulus := Assay.BinaryField.ir
 example : Irreducible Assay.BinaryField.field256.modulus := Assay.BinaryField.irreducible_field256
 
 end BinaryField
+
+section Problems
+
+open OracleSpec OracleComp Matrix
+open scoped ENNReal
+
+-- Over a finite field, regular vectors are a fraction `m^w / (w m choose w)` of the vectors of
+-- weight `w`.
+example (F : Type) [Field F] [DecidableEq F] [Fintype F] (w m : ℕ) :
+    (Finset.univ.filter fun x : Fin (w * m) → F => Assay.IsRegular x).card * (w * m).choose w =
+      m ^ w * (Finset.univ.filter fun x : Fin (w * m) → F => hammingNorm x = w).card :=
+  Assay.card_regular_mul_choose
+
+-- Reduction from syndrome decoding to regular syndrome decoding, for a matrix distribution
+-- invariant under column permutations.
+example (F : Type) [Field F] [Fintype F] [DecidableEq F] (c w m : ℕ)
+    [Nonempty {x : Fin (w * m) → F // Assay.IsRegular x}]
+    (μ : ProbComp (Matrix (Fin c) (Fin (w * m)) F))
+    (hμ : ∀ π : Equiv.Perm (Fin (w * m)), (fun H => Assay.permColumns H π) <$> μ =ᵈ μ)
+    (adv : Matrix (Fin c) (Fin (w * m)) F × (Fin c → F) → ProbComp (Fin (w * m) → F)) :
+    ((m ^ w : ℕ) : ℝ≥0∞) / ((w * m).choose w : ℕ) *
+        Pr{let r ← hardRelationExperiment (Assay.rsdGenerable F c w m μ) adv}[r = true] ≤
+      Pr{let r ← (hardRelationExperiment (Assay.sdGenerable F c w m μ)
+        (Assay.sdReduction F c w m adv))}[r = true] :=
+  Assay.sdReduction_bound F c w m μ hμ adv
+
+-- An MCE instance has a solution exactly when its codes are monomially equivalent.
+example (F : Type) [Field F] (k n : ℕ) (stmt : Assay.MceInstance F k n) :
+    (∃ g, Assay.mceRel F k n stmt g = true) ↔
+      AreMonomialEquivalentLinear (spanRows stmt.1) (spanRows stmt.2) :=
+  Assay.exists_mceRel_iff F k n stmt
+
+-- Reduction by instance translation.
+example {X₁ W₁ X₂ W₂ : Type} {r₁ : X₁ → W₁ → Bool} {r₂ : X₂ → W₂ → Bool}
+    (hr₁ : GenerableRelation X₁ W₁ r₁) (hr₂ : GenerableRelation X₂ W₂ r₂) (gx : X₂ → X₁)
+    (gw : X₂ → W₁ → W₂) (hdist : (fun p => gx p.1) <$> hr₂.gen =ᵈ Prod.fst <$> hr₁.gen)
+    (hrel : ∀ p ∈ support hr₂.gen, ∀ w,
+      r₁ (gx p.1) w = true → r₂ p.1 (gw p.1 w) = true)
+    (adv : X₁ → ProbComp W₁) :
+    Pr{let b ← hardRelationExperiment hr₁ adv}[b = true] ≤
+      Pr{let b ← hardRelationExperiment hr₂ (Assay.translateSolver gx gw adv)}[b = true] :=
+  Assay.hardRelationExperiment_le_translateSolver hr₁ hr₂ gx gw hdist hrel adv
+
+-- Worst case equals average case within an orbit.
+example (G : Type) [Group G] [SampleableType G] (X : Type) [MulAction G X]
+    (adv : X × X → ProbComp G) (x₀ : X) (g₁ : G) :
+    Pr{let g ← Assay.gaRerandomise G X adv (x₀, g₁ • x₀)}[g • x₀ = g₁ • x₀] =
+      Pr{let h ← $ᵗ G; let g ← adv (x₀, h • x₀)}[g • x₀ = h • x₀] :=
+  Assay.prEvent_gaRerandomise G X adv x₀ g₁
+
+-- The same modulo a second action with a canonical form.
+example (G : Type) [Group G] [SampleableType G] (X : Type) [MulAction G X]
+    {H : Type} [Group H] [MulAction H X] [SMulCommClass G H X] (cf : CanonicalForm H X)
+    (adv : X × X → ProbComp G) (x₀ x₁ : X) (g₁ : G)
+    (hx₁ : cf.canon x₁ = cf.canon (g₁ • x₀)) :
+    Pr{let g ← Assay.canonRerandomise G X cf adv (x₀, x₁)}[cf.canon (g • x₀) = cf.canon x₁] =
+      Pr{let h ← $ᵗ G; let g ← adv (x₀, cf.canon (h • x₀))}[
+        cf.canon (g • x₀) = cf.canon (h • x₀)] :=
+  Assay.prEvent_canonRerandomise G X cf adv x₀ x₁ g₁ hx₁
+
+-- Multi-target to two-key, modulo a second action.
+example (G : Type) [Group G] [SampleableType G] (X : Type) [MulAction G X] [DecidableEq X]
+    {H : Type} [Group H] [MulAction H X] [SMulCommClass G H X] (cf : CanonicalForm H X)
+    (s : ℕ) [NeZero s] [Fact (1 < s)] (base : ProbComp X)
+    (adv : (Fin s → X) → ProbComp (Fin s → G)) :
+    Pr{let r ← hardRelationExperiment (Assay.mkCanonGenerable G X cf s base) adv}[r = true] ≤
+      2 * Pr{let r ← (hardRelationExperiment (Assay.canonGenerable G X cf base)
+        (Assay.mkCanonSelfReduction G X cf s adv))}[r = true] :=
+  Assay.mkCanonSelfReduction_bound G X cf s base adv
+
+end Problems

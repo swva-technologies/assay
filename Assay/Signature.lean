@@ -389,18 +389,23 @@ variable {H : Type} [Group H] [MulAction H X] [SMulCommClass G H X]
 variable (cf : Assay.CanonicalForm H X)
 
 /-- Key generation for the canonical-form protocol: base point `x₀ ← base`,
-secret `g ← G`, public key `(x₀, g • x₀)`. Finding a key means finding `g'`
-with `g' • x₀` in the `H`-orbit of `g • x₀`. -/
+secret `g ← G`, public key `(x₀, cf.canon (g • x₀))`. Finding a key means finding `g'`
+with `g' • x₀` in the `H`-orbit of `g • x₀`.
+
+The public key is the canonical form of `g • x₀`, not `g • x₀` itself, as LESS publishes a
+generator matrix in systematic form: for some actions `g • x₀` reveals `g` (for monomial maps
+on generator matrices, comparing columns with those of `x₀` gives the map), and only its
+`H`-orbit is meant to be public. -/
 def canonGenerable (base : ProbComp X) : GenerableRelation (X × X) G (canonRel G X cf) where
   gen := do
     let x₀ ← base
     let g ← $ᵗ G
-    return ((x₀, g • x₀), g)
+    return ((x₀, cf.canon (g • x₀)), g)
   gen_sound := by
     intro stmt g h
     simp only [mem_support_bind_iff, mem_support_pure_iff, Prod.mk.injEq] at h
     obtain ⟨x₀, -, g', -, rfl, rfl⟩ := h
-    simp [canonRel]
+    simp [canonRel, canon_idem]
 
 /-- The canonical-form signature with `t` rounds: Fiat–Shamir applied to `t`
 parallel copies of `canonSigma`, whose commitments are canonical forms

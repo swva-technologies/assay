@@ -242,6 +242,12 @@ that set rather than the stabiliser. For codes it is the monomial
 automorphism group of the code. Codes with large automorphism groups are weak
 keys, and the bound says so.
 
+The one-key public key is $(x_0, \canon(g \cdot x_0))$, not
+$(x_0, g \cdot x_0)$. Only the $H$-orbit of $g \cdot x_0$ is meant to be
+public, and for codes the matrix $g \cdot M_0$ itself gives the secret
+away: its columns are the columns of $M_0$ permuted and scaled, and matching
+them recovers $g$.
+
 The $s$-key canonical protocol \lean{mkCanonSigma} combines this with
 \S\ref{sec:multikey}. Its public keys are canonical forms
 $\canon(g_i \cdot x_0)$, as LESS publishes generator matrices in systematic
@@ -249,6 +255,12 @@ form, and its multi-target relation asks for $i \ne j$ and $g$ with
 $g \cdot x_i \in H \cdot x_j$. The resulting bound
 \lean{mkCanonSignatureSparse\_euf\_cma\_bound} has the shape of LESS:
 $n + 1$ canonical keys, canonical commitments and sparse challenges.
+A random self-reduction modulo $H$ (\lean{mkCanonSelfReduction\_bound})
+embeds a one-key instance among the $n + 1$ keys with random flags, losing a
+factor $2$, so the LESS-shaped bound also holds on the one-key problem
+(\lean{mkCanonSignatureSparse\_euf\_cma\_twoKey\_bound}). For codes that
+problem is monomial code equivalence on the scheme's key distribution
+(\lean{mceGenerable}).
 
 \section{The LESS Instance}
 \label{sec:less}

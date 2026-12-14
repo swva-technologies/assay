@@ -8,6 +8,7 @@
 
 module
 public import Assay.Signature
+public import Assay.Problem.Basic
 
 /-!
 # From the two-key problem to the multi-target problem
@@ -40,22 +41,6 @@ open ChallengeVerifyProtocol (parallelSpecialSim restrictTranscript)
 open scoped ENNReal
 
 namespace Assay
-
-/-- A bound `prEvent (f a) ≤ c * prEvent (g a)` for every draw `a` survives a common
-first draw. -/
-theorem prEvent_bind_le_mul {α : Type} (mx : ProbComp α) (f g : α → ProbComp Prop) (c : ℝ≥0∞)
-    (h : ∀ a, prEvent (f a) ≤ c * prEvent (g a)) :
-    prEvent (mx >>= f) ≤ c * prEvent (mx >>= g) := by
-  let : MeasurableSpace α := ⊤
-  rw [prEvent_bind_of_discrete, prEvent_bind_of_discrete,
-    ← lintegral_const_mul _ Measurable.of_discrete]
-  exact lintegral_mono h
-
-/-- Pointwise monotonicity of an event under a common first draw. -/
-theorem prEvent_bind_le {α : Type} (mx : ProbComp α) (f g : α → ProbComp Prop)
-    (h : ∀ a, prEvent (f a) ≤ prEvent (g a)) :
-    prEvent (mx >>= f) ≤ prEvent (mx >>= g) := by
-  simpa only [one_mul] using prEvent_bind_le_mul mx f g 1 (by simpa only [one_mul] using h)
 
 variable (G : Type) [Group G] [SampleableType G]
 attribute [local instance] groupInhabited

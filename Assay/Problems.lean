@@ -1,0 +1,38 @@
+/-
+  Assay - machine-checked cryptographic reference specifications
+  Copyright (C) 2026  Adam Hall
+  This program comes with ABSOLUTELY NO WARRANTY.
+  This is free software, and you are welcome to redistribute it
+  under certain conditions. See: https://github.com/hatter6822/Orbcrypt/blob/main/LICENSE
+-/
+
+module
+
+public import Assay.Problem.Basic
+public import Assay.Problem.CodeEquivalence
+public import Assay.Problem.SyndromeDecoding
+public import Assay.Problem.GroupAction
+
+/-!
+# The problem library
+
+The hardness assumptions of the schemes modelled on Assay, stated as search problems on their
+key distributions (VCVio `GenerableRelation`s, solved in `hardRelationExperiment`), with the
+reductions proved between them. The deterministic definitions they use (linear codes, monomial
+maps, regular supports) are in `Assay.Hardness`, which builds without VCVio.
+
+* `Assay.Problem.Basic` — reduction by instance translation (`translateSolver`).
+* `Assay.Problem.CodeEquivalence` — monomial code equivalence on a key distribution
+  (`mceGenerable`), the problem of LESS-style signatures.
+* `Assay.Problem.SyndromeDecoding` — syndrome decoding and regular syndrome decoding
+  (`sdGenerable`, `rsdGenerable`) and the reduction from the first to the second
+  (`sdReduction_bound`).
+* `Assay.Problem.GroupAction` — random self-reducibility within an orbit (worst case equals
+  average case for a fixed base point), with and without canonical forms, and the multi-target
+  to two-key reduction modulo a second action.
+
+No problem here is assumed hard. A security statement names the solver whose success bounds an
+adversary's; reading it as security needs the assumption that the problem is hard *on that
+distribution*. The worst-case reductions of `Assay.Reductions` are not evidence for any such
+assumption.
+-/

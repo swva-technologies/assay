@@ -60,6 +60,8 @@ same diff.
 | `ArePermEquivalent`, `arePermEquivalent_{refl,symm,trans}` | `Hardness/CodeEquivalence.lean` | Proved |
 | `PAut`, `PAutSubgroup`, `paut_equivalence_set_eq_coset` | `Hardness/CodeEquivalence.lean` | Proved |
 | `tensorAction`, `AreTensorIsomorphic`, `areTensorIsomorphic_{refl,symm}` | `Hardness/TensorAction.lean` | Proved |
+| `regularSupport`, `IsRegularSupport`, `card_regularSupports` (`m^w` regular supports), `card_perm_regular_mul_choose`, `card_perm_regular_div` (a uniform permutation makes a weight-`w` support regular with probability `m^w / C(w m, w)`) | `Hardness/SyndromeDecoding.lean` | Proved |
+| `nonzeroSupport`, `IsRegular`, `hammingNorm_of_isRegular`, `hammingNorm_permCode`, `isRegular_permCode_iff`, `permColumns`, `mulVec_permColumns`, `card_regular_mul_choose` (regular vectors are a fraction `m^w / C(w m, w)` of the weight-`w` vectors) | `Hardness/SyndromeDecoding.lean` | Proved |
 | `CanonicalForm`, `CanonicalForm.ofLexMin` | `GroupAction/Canonical.lean`, `GroupAction/CanonicalLexMin.lean` | Proved |
 
 ## Signatures (`Assay.Signatures`, on VCVio)
@@ -93,7 +95,7 @@ hard for the key distribution.
 | `Assay.mkSignature_perfectlyComplete`, `mkSignature_euf_cma_bound` (`s` keys, challenge term `s⁻ᵗ`) | `Signature.lean` | Proved (a bound on the multi-target problem) |
 | `Assay.mkSignatureSparse_perfectlyComplete`, `mkSignatureSparse_euf_cma_bound` (LESS shape, challenge term `1 / (C(t, w) · n ^ w)`) | `Signature.lean` | Proved (a bound on the multi-target problem) |
 | `Assay.canonSigma_perfectlyComplete`, `canonSigma_speciallySound`, `canonSigma_perfectHVZK`, `canonSigma_simCommitPredictability`, `canonSigma_specialHVZK`, `canonSpecialSim_specialPredictability` (commitments are canonical forms under a second, commuting action `H`; `k` bounds `\|{g \| g • x ∈ H • x}\|`) | `Sigma/Canonical.lean` | Proved |
-| `Assay.canonSignature_perfectlyComplete`, `canonSignature_euf_cma_bound` (challenge term `2⁻ᵗ`), `canonSignatureFixedWeight_perfectlyComplete`, `canonSignatureFixedWeight_euf_cma_bound` (challenge term `1 / C(t, w)`) | `Signature.lean` | Proved (a bound on finding `g` with `g • x₀ ∈ H • x₁`) |
+| `Assay.canonSignature_perfectlyComplete`, `canonSignature_euf_cma_bound` (challenge term `2⁻ᵗ`), `canonSignatureFixedWeight_perfectlyComplete`, `canonSignatureFixedWeight_euf_cma_bound` (challenge term `1 / C(t, w)`); the public key is `(x₀, cf.canon (g • x₀))` | `Signature.lean` | Proved (a bound on finding `g` with `g • x₀ ∈ H • x₁`) |
 | `Assay.mkCanonSigma_perfectlyComplete`, `mkCanonSigma_specialHVZK` (on honest witnesses `mkCanonHonest`), `mkCanonSigma_speciallySound` (into `mkCanonCollision`: `i ≠ j` and `g` with `g • x_i ∈ H • x_j`), `mkCanonSpecialSim_specialPredictability`, `mkCanonHonest_of_supportRel` (keys are canonical forms) | `Sigma/CanonicalMultiKey.lean` | Proved |
 | `Assay.mkCanonSignature_perfectlyComplete`, `mkCanonSignature_euf_cma_bound` (challenge term `s⁻ᵗ`), `mkCanonSignatureSparse_perfectlyComplete`, `mkCanonSignatureSparse_euf_cma_bound` (the LESS shape: `n + 1` canonical keys, canonical commitments, challenge term `1 / (C(t, w) · n ^ w)`) | `Signature.lean` | Proved (a bound on the multi-target problem modulo `H`) |
 | `Assay.mkSelfReduction_bound` (multi-target success ≤ 2 · two-key success of the named reduction `mkSelfReduction`) | `MultiTarget.lean` | Proved |
@@ -101,6 +103,21 @@ hard for the key distribution.
 | `Assay.SeedTree.descend_append`, `seedAt_eq_descend_of_cover`, `exists_inCover_prefix`, `mem_of_inCover_prefix`, `prefixFree_depthLeaves` (GGM seed tree over any prefix-free leaf set, complete or truncated: rebuilding from the published maximal-full-subtree cover recovers the seed of every revealed leaf and of no other leaf) | `SeedTree.lean` | Proved |
 
 No declaration listed here is Statement only.
+
+## Problem library (`Assay.Problems`, on VCVio)
+
+Module paths are relative to `Assay/Problem/`. A problem is a VCVio
+`GenerableRelation`; a bound names the solver whose success it bounds. None
+of these problems is assumed hard here, and citing a bound as security needs
+the assumption that the problem is hard on the stated distribution.
+
+| Declaration | Module | Status |
+|-------------|--------|--------|
+| `Assay.translateSolver`, `hardRelationExperiment_le_translateSolver` (reduction by instance translation), `prEvent_bind_le`, `prEvent_bind_le_mul` | `Basic.lean` | Proved |
+| `Assay.MonomialMap`, `monoRows`, `spanRows_monoRows`, `mceRel`, `exists_mceRel_iff` (a solution exists iff the codes are monomially equivalent), `mceGenerable` (MCE on a key distribution, `M₁` in a code-preserving normal form) | `CodeEquivalence.lean` | Proved; `mceGenerable` is a definition |
+| `Assay.sdRel`, `rsdRel`, `sdRel_of_rsdRel`, `sdGenerable`, `rsdGenerable`, `sdReduction`, `prEvent_weightVec_ge`, `sdReduction_bound` (`m^w / C(w m, w) · Pr[adv solves RSD] ≤ Pr[sdReduction adv solves SD]` for a column-permutation-invariant matrix distribution) | `SyndromeDecoding.lean` | Proved |
+| `Assay.gaRerandomise`, `prEvent_gaRerandomise`, `canonRerandomise`, `prEvent_canonRerandomise` (for a fixed base point, success on every instance of the orbit equals success on a random one) | `GroupAction.lean` | Proved |
+| `Assay.mkCanonSelfReduction`, `mkCanonSelfReduction_bound` (multi-target modulo `H` ≤ 2 · two-key modulo `H`), `mkCanonSignatureSparse_euf_cma_twoKey_bound` (the LESS shape on the one-key problem of `canonGenerable`) | `GroupAction.lean` | Proved (a bound on the one-key problem modulo `H`) |
 
 ## VOLE in the head (`Assay.Vole`, Mathlib only)
 
