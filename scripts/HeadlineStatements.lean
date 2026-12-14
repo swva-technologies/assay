@@ -670,6 +670,12 @@ example {ℓ m : ℕ} {A F : Type} [CommRing A] [CommRing F] [Algebra A F]
     Assay.Vole.hashTags H Q r = Assay.Vole.hashTags H V r - Assay.Vole.hashBits H u r • Δ :=
   Assay.Vole.hashTags_key H hQ r
 
+example {ℓ m : ℕ} {K : Type} [CommRing K] [IsDomain K] [Fintype K] [DecidableEq K]
+    {e : Fin ℓ → K} (he : e ≠ 0) (b : Fin m → K) :
+    (Finset.univ.filter fun H : Fin m → Fin ℓ → K => Assay.Vole.hashBits H e = b).card ≤
+      Fintype.card K ^ ((ℓ - 1) * m) :=
+  Assay.Vole.card_hashBits_eq_le he b
+
 -- QuickSilver completeness.
 example {σ F : Type} [Field F] {f : MvPolynomial σ F} {d : ℕ} (h : f.totalDegree ≤ d)
     {V w : σ → F} (hf : MvPolynomial.eval w f = 0) (Δ : F) :
