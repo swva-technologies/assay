@@ -246,6 +246,24 @@ Signatures may have a fixed length or a maximum (`Assay.Kat.SignatureLength`). C
 one scheme needs (LESS's canonical-form agreement, a block-cipher vector) stay in that
 scheme's `scripts/KnownAnswerTests.lean`, before or after `Assay.Kat.Runner.run`.
 
+### 4.3a ACVP vector sets
+
+Standardized algorithms (FIPS 205 SLH-DSA, SP 800-208 LMS, and the like) are validated by NIST's
+Automated Cryptographic Validation Protocol rather than by `.rsp` files. The ACVP-Server
+repository publishes, for each algorithm and mode, a vector set in
+`gen-val/json-files/<name>/internalProjection.json`: a header (`algorithm`, `mode`,
+`revision`) and groups of tests, each group carrying attributes its tests share (a parameter
+set, an interface, a public key).
+
+`Assay.Kat.Acvp.run` replays them. A scheme describes each vector set it answers by an
+`Assay.Kat.Acvp.Check` (directory, expected header, test count, a test's parameter-set name,
+and a per-test procedure that raises an error on a mismatch); `Assay.Kat.Acvp.Test` reads a
+field from the test or, failing that, its group. The header and the test count are checked on
+every run, so vector sets fetched at another revision fail at once. `ACVP_TESTS` (tests per
+group), `ACVP_FIRST` (the first test of each group) and `ACVP_SETS` (parameter-set names) bound
+or split a run. The scheme repository fetches the vector sets at a pinned ACVP-Server commit and
+checks each file's SHA-256.
+
 ### 4.4 The gates
 
 `gates/` holds the checks every repository runs, and `.github/workflows/assay-gates.yml` runs
@@ -289,7 +307,8 @@ A scheme joins the framework when its repository has:
 3. **Parameter sets as data**, with sizes proved equal to the specification's tables.
 4. **Executable key generation, signing and verification** on byte arrays, using shared
    primitives from VCVio.
-5. **All official known-answer tests reproduced** through `Assay.Kat.Runner`.
+5. **All official known-answer tests reproduced** through `Assay.Kat.Runner`, or for an
+   algorithm validated by NIST ACVP, all its ACVP vectors through `Assay.Kat.Acvp`.
 6. **Recorded specification quirks**: each place where the document, the reference code and
    the model disagree, and which one the model follows.
 7. **Bridge theorems**: each executable function proved equal to a mathematical

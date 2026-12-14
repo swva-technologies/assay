@@ -20,6 +20,11 @@ Run with `lake exe assay_test` (CI does). Any failure raises an error.
   with `Assay.Kat.Rsp.render`, reads it back, and runs `Assay.Kat.Runner.checkScheme` on it. It then
   checks that the runner reports each kind of fault: wrong keys, a wrong signature, a verifier
   that accepts everything, a seed that is not the harness's, and a wrong declared size.
+* **The ACVP runner on a toy vector set.** The test writes a two-group vector set, checks the
+  per-group selection (`testsPerGroup`, `first`, `only`) and the reading of a group's field
+  through its tests, and checks that the runner reports a wrong expected value, a wrong test
+  count, another algorithm's header, a file that is not JSON, an unknown parameter set, and a
+  missing, mistyped or non-hexadecimal field.
 -/
 
 namespace KatSelfTest
@@ -143,6 +148,76 @@ def runner : IO Unit := do
     Runner.checkScheme cfg (Harness.draws 3) toy
   IO.println "runner: the toy scheme passes, and each fault is reported"
 
+/-- A two-group ACVP vector set of a toy algorithm whose "digest" is the byte sum of the
+message: group 1 carries its parameter set, group 2 its parameter set and a `key` field that
+its tests inherit. -/
+def toyVectorSet (algorithm : String := "TOY") (digest1 : String := "03") : String :=
+  "{\"vsId\": 0, \"algorithm\": \"" ++ algorithm ++ "\", \"mode\": \"digest\", " ++
+  "\"revision\": \"1.0\", \"testGroups\": [" ++
+  "{\"tgId\": 1, \"parameterSet\": \"A\", \"tests\": [" ++
+  "{\"tcId\": 1, \"message\": \"0102\", \"digest\": \"" ++ digest1 ++ "\"}, " ++
+  "{\"tcId\": 2, \"message\": \"\", \"digest\": \"00\"}]}, " ++
+  "{\"tgId\": 2, \"parameterSet\": \"B\", \"key\": \"05\", \"tests\": [" ++
+  "{\"tcId\": 3, \"message\": \"0A\", \"digest\": \"0F\"}]}]}"
+
+/-- The toy check: the byte sum of `message`, plus `key` when the group has one. -/
+def toyCheck (expectedTests : Nat := 3) : Acvp.Check where
+  file := "TOY-digest-1.0"
+  algorithm := "TOY"
+  mode := "digest"
+  revision := "1.0"
+  expectedTests := expectedTests
+  paramSet t := t.str "parameterSet"
+  run t := do
+    let key ← if t.has "key" then t.bytes "key" else pure (ByteArray.mk #[0])
+    let sum := (← t.bytes "message").foldl (· + ·) key[0]!
+    check (ByteArray.mk #[sum] == (← t.bytes "digest")) s!"{t.label}: digest mismatch"
+
+/-- Write the toy vector set under `dir`. -/
+def writeVectorSet (dir : System.FilePath) (text : String) : IO Unit := do
+  IO.FS.createDirAll (dir / "TOY-digest-1.0")
+  IO.FS.writeFile (dir / "TOY-digest-1.0" / "internalProjection.json") text
+
+/-- The ACVP runner on a toy vector set, and each fault it reports. -/
+def acvp : IO Unit := do
+  let dir : System.FilePath := ".lake" / "kat_selftest_acvp"
+  let cfg : Acvp.Config := { dir }
+  writeVectorSet dir (toyVectorSet)
+  let vs ← Acvp.VectorSet.load dir "TOY-digest-1.0"
+  check (vs.tests.size == 3 && vs.tests.map (·.tcId) == #[1, 2, 3])
+    "acvp: the toy vector set loads with its three tests in order"
+  let counts ← Acvp.checkVectorSet cfg (toyCheck) vs
+  check (counts == #[("A", 2), ("B", 1)]) s!"acvp: counts {counts}"
+  let counts ← Acvp.checkVectorSet { cfg with testsPerGroup := 1 } (toyCheck) vs
+  check (counts == #[("A", 1), ("B", 1)]) s!"acvp: one test per group gives {counts}"
+  let counts ← Acvp.checkVectorSet { cfg with first := 1 } (toyCheck) vs
+  check (counts == #[("A", 1)]) s!"acvp: from the second test of each group gives {counts}"
+  let counts ← Acvp.checkVectorSet { cfg with only := ["B"] } (toyCheck) vs
+  check (counts == #[("B", 1)]) s!"acvp: selecting B gives {counts}"
+  Acvp.run cfg [toyCheck]
+  expectFailure "an unknown parameter set" "ACVP_SETS names an unknown parameter set: C" <|
+    Acvp.run { cfg with only := ["C"] } [toyCheck]
+  expectFailure "a wrong test count" "3 tests, expected 4" <|
+    Acvp.run cfg [toyCheck 4]
+  writeVectorSet dir (toyVectorSet (digest1 := "04"))
+  expectFailure "a wrong expected value" "TOY-digest-1.0 tgId 1 tcId 1: digest mismatch" <|
+    Acvp.run cfg [toyCheck]
+  Acvp.run { cfg with first := 1 } [toyCheck]
+  writeVectorSet dir (toyVectorSet (algorithm := "OTHER"))
+  expectFailure "a header of another algorithm" "header is OTHER digest 1.0" <|
+    Acvp.run cfg [toyCheck]
+  writeVectorSet dir "{\"algorithm\": \"TOY\""
+  expectFailure "a file that is not JSON" "TOY-digest-1.0: not JSON" <|
+    Acvp.run cfg [toyCheck]
+  let t : Acvp.Test :=
+    { file := "F", tgId := 7, group := Lean.Json.mkObj [("n", (1 : Nat))]
+      test := Lean.Json.mkObj [("tcId", (9 : Nat)), ("s", "ZZ")] }
+  check ((← t.nat "n") == 1) "acvp: a group field is read through the test"
+  expectFailure "a missing field" "F tgId 7 tcId 9: field m is missing" (discard <| t.str "m")
+  expectFailure "a field of the wrong type" "F tgId 7 tcId 9: field n" (discard <| t.str "n")
+  expectFailure "a field that is not hexadecimal" "F tgId 7 tcId 9: field s" (discard <| t.bytes "s")
+  IO.println "acvp: the toy vector set passes, and each fault is reported"
+
 end KatSelfTest
 
 /-- Run every self-test; any failure raises an error. -/
@@ -150,3 +225,4 @@ def main : IO Unit := do
   KatSelfTest.harnessDraws
   KatSelfTest.hexParsing
   KatSelfTest.runner
+  KatSelfTest.acvp

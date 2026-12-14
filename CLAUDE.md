@@ -122,7 +122,8 @@ Before committing any `.lean` file, build that module:
 from `Assay.lean`. `Assay.Signatures` and the modules below it import VCVio;
 the modules under `Assay/GroupAction/` and `Assay/Hardness/` must never import
 VCVio or a signature module, and the modules under `Assay/Kat/` import only
-Lean's core, VCVio's pure algorithms (`VCVio.Algorithms.*`) and each other
+Lean's core, Lean's JSON parser (`Lean.Data.Json`), VCVio's pure algorithms
+(`VCVio.Algorithms.*`) and each other
 (`scripts/check_layering.sh`); the modules under `Assay/Vole/` and
 `Assay/BinaryField/` import only Mathlib and each other, and
 `Assay/BinaryField/Basic.lean` only Lean's core.
@@ -169,6 +170,7 @@ Assay/
   Kat/Harness.lean                  NIST harness seeds and messages; randomness sources, draw_ofExpansion
   Kat/Scheme.lean                   SignatureScheme: sizes, randomness, keygen, sign, verify, rejection cases
   Kat/Runner.lean                   The runner: layout, keys, signatures, verification, rejection; env config
+  Kat/Acvp.lean                     NIST ACVP vector sets (JSON): header and count checks, per-test checks, env config
   Vole.lean                         Import file of the VOLE-in-the-head layer (Mathlib only)
   Vole/HeapOrder.lean               Seed-tree nodes in heap order: ancestors, siblings, paths above hidden leaves
   Vole/Convert.lean                 VOLE from seed-tree leaves: q = v - [bit of δ] • u, independent of the hidden leaf
@@ -478,8 +480,8 @@ this repository's own checks:
 8. Naming rule on declarations added by the pull request
    (`gates/check_naming.sh`).
 9. Import layering (`scripts/check_layering.sh`): the reductions import only
-   Mathlib and each other; the harness only Lean's core, VCVio's pure
-   algorithms and itself; the VOLE and binary-field layers only Mathlib and
+   Mathlib and each other; the harness only Lean's core, Lean's JSON parser,
+   VCVio's pure algorithms and itself; the VOLE and binary-field layers only Mathlib and
    themselves, the executable binary-field arithmetic only Lean's core.
 10. Harness self-test (`lake exe kat_selftest`), built with no warnings.
 11. Template test (`scripts/test_template.sh`): a repository created from

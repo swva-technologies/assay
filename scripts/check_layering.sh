@@ -12,8 +12,8 @@
 # * the reductions (Assay/GroupAction/, Assay/Hardness/, Assay/Reductions.lean)
 #   import only Mathlib and each other, so they build without VCVio;
 # * the known-answer-test harness (Assay/Kat/, Assay/Kat.lean) imports only
-#   Lean's core, VCVio's pure algorithms and itself, so a scheme's test
-#   executable does not link Mathlib;
+#   Lean's core, Lean's JSON parser (for ACVP vector sets), VCVio's pure
+#   algorithms and itself, so a scheme's test executable does not link Mathlib;
 # * the VOLE-in-the-head layer (Assay/Vole/, Assay/Vole.lean) imports only
 #   Mathlib and itself, so it builds without VCVio;
 # * the binary-field layer (Assay/BinaryField/, Assay/BinaryField.lean) imports
@@ -40,7 +40,7 @@ check() {
 
 check "the reductions" 'Mathlib(\.|$)|Assay\.(GroupAction|Hardness)\.' \
   Assay/GroupAction Assay/Hardness Assay/Reductions.lean
-check "the known-answer-test harness" '(Init|Std)(\.|$)|VCVio\.Algorithms\.|Assay\.Kat\.' \
+check "the known-answer-test harness" '(Init|Std)(\.|$)|Lean\.Data\.Json(\.|$)|VCVio\.Algorithms\.|Assay\.Kat\.' \
   Assay/Kat Assay/Kat.lean
 check "the VOLE-in-the-head layer" 'Mathlib(\.|$)|Assay\.Vole\.' \
   Assay/Vole Assay/Vole.lean

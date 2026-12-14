@@ -37,7 +37,8 @@ The library `Assay` has these parts:
 3. **The framework**. The known-answer-test harness (`Assay.Kat`): parsing
    of the NIST `.rsp` files, the harness's AES-256 counter-mode generator, a
    `SignatureScheme` interface and a runner that replays key generation,
-   signing, verification and rejection cases (it imports no Mathlib). The
+   signing, verification and rejection cases, and a runner of NIST ACVP
+   vector sets (JSON) for standardized algorithms (it imports no Mathlib). The
    shared CI gates (`gates/` and the reusable workflow
    `.github/workflows/assay-gates.yml`), which this repository runs on
    itself. A template for scheme repositories (`template/`;
@@ -122,7 +123,7 @@ Assay/Hardness/            codeword-set equivalence, GL³ tensor action,
                            Petrank–Roth and Grochow–Qiao encoders and proofs
 Assay/Sigma/, Assay/Signature.lean, Assay/MultiTarget.lean, Assay/SeedTree.lean
                            group-action Σ-protocols and Fiat–Shamir signatures (VCVio)
-Assay/Kat/                 known-answer-test harness: .rsp files, NIST generator, runner
+Assay/Kat/                 known-answer-test harness: .rsp files, NIST generator, runner, ACVP vector sets
 gates/                     shared CI gates; .github/workflows/assay-gates.yml runs them
 template/                  scheme-repository template (scripts/new_scheme_repo.sh)
 paper/signatures/          draft paper on the signature library
