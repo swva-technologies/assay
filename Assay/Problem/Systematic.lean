@@ -105,6 +105,7 @@ theorem nonsing_inv_mul_assemble [DecidableEq F] (L : Matrix (Fin c) (Fin c) F)
     rfl
 
 omit [Fintype ρ] [Field F] in
+/-- The left block of `assemble σ L R` is `L`. -/
 @[simp] theorem leftBlock_assemble (L : Matrix (Fin c) (Fin c) F) (R : Matrix (Fin c) ρ F) :
     leftBlock σ (assemble σ L R) = L :=
   congrArg Prod.fst ((blocksEquiv σ).apply_symm_apply (L, R))
@@ -309,8 +310,9 @@ theorem hardRelationExperiment_sdGenerable (μ : ProbComp (Matrix (Fin c) (Fin (
 
 variable [SampleableType F] {ρ : Type} [FinEnum ρ] (σ : Fin (w * m) ≃ Fin c ⊕ ρ)
 
-/-- **RSD with uniform `H` is at least as hard as RSD with systematic `H`**, up to the
-probability that a uniform `c × c` matrix is invertible. -/
+/-- **RSD with systematic `H` is at least as hard as RSD with uniform `H`**, up to the
+probability `p` that a uniform `c × c` matrix is invertible: a solver for systematic matrices
+gives one for uniform matrices that succeeds `p` times as often. -/
 theorem rsdGenerable_systematic_bound (adv : SyndromeInstance F c w m → ProbComp (Fin (w * m) → F)) :
     (Fintype.card {L : Matrix (Fin c) (Fin c) F // IsUnit L.det} : ℝ≥0∞) /
         Fintype.card (Matrix (Fin c) (Fin c) F) *
@@ -321,8 +323,8 @@ theorem rsdGenerable_systematic_bound (adv : SyndromeInstance F c w m → ProbCo
   rw [hardRelationExperiment_rsdGenerable, hardRelationExperiment_rsdGenerable]
   exact prEvent_systematicReduction σ _ _ (fun _ hA H y x => rsdRel_mul_left F c w m hA H y x) adv
 
-/-- **SD with uniform `H` is at least as hard as SD with systematic `H`**, up to the same
-factor. -/
+/-- **SD with systematic `H` is at least as hard as SD with uniform `H`**, up to the same
+factor: a solver for systematic matrices gives one for uniform matrices. -/
 theorem sdGenerable_systematic_bound (adv : SyndromeInstance F c w m → ProbComp (Fin (w * m) → F)) :
     (Fintype.card {L : Matrix (Fin c) (Fin c) F // IsUnit L.det} : ℝ≥0∞) /
         Fintype.card (Matrix (Fin c) (Fin c) F) *

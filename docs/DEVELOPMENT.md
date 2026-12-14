@@ -473,8 +473,9 @@ reductions between them. The deterministic definitions they use live in
   left by an invertible matrix keeps its solutions, so `systematicReduction`
   brings a uniform `H` with invertible left block `L` to `(L⁻¹ H, L⁻¹ y)`,
   whose matrix is `[I | L⁻¹ R]` with `L⁻¹ R` again uniform
-  (`sum_systematize`). Hence `rsdGenerable_systematic_bound`: RSD on uniform
-  `H` is at least as hard as RSD on systematic `H`, up to the probability
+  (`sum_systematize`). Hence `rsdGenerable_systematic_bound`: RSD on
+  systematic `H` is at least as hard as RSD on uniform `H` (a solver for
+  systematic matrices solves uniform ones), up to the probability
   `p = ∏_{i < c} (1 - q^{i - c})` that `L` is invertible (`card_isUnit_det`;
   about `0.289` over `F₂`), and `sdReduction_systematic_bound`: SD on uniform
   `H` reduces to RSD on systematic `H`, losing `C(w m, w) / m^w · 1 / p`.
