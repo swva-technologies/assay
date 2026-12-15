@@ -227,8 +227,16 @@ For `[Group G] [SampleableType G] [MulAction G X] [DecidableEq X]`
   distance from the prover's transcripts, `β` the chance that a round's query
   is a given point), and turns the adversary into the no-message forger
   `fsNmaForger`, which keeps the programmed points in a private table; the
-  statement map must be injective in the message. Chained hashing (challenges
-  derived from the previous digest, as schemes publish them) is a later step.
+  statement map must be injective in the message.
+  `prEvent_chainNmaExperiment_le` covers chained hashing, as schemes publish
+  it: each challenge hashes the previous challenge and the round's message
+  (VCVio's `chainSpec`). VCVio's `prEvent_fsChainExtractionRun_le` runs the
+  chained forger against the whole-context oracle through the named translator
+  `chainAdversary`, which remembers the context each challenge extends, at a
+  cost of `(q + rounds) · β + (q + rounds)² · 2β` for a fresh challenge that
+  equals a key or challenge already used (`β` the largest probability of one
+  challenge value); the bound needs the extended context to determine its
+  challenge.
 
 Security of any concrete instance is **Proved under assumption**: the
 assumption that the group-action relation is hard on average for the chosen

@@ -8,6 +8,7 @@
 
 module
 public import VCVio.CryptoFoundations.FiatShamir.RoundByRound.Signature
+public import VCVio.CryptoFoundations.FiatShamir.RoundByRound.Chained
 public import Assay.Problem.Basic
 import VCVio.EvalDist.Monad.Disagreement.Measure
 
@@ -45,6 +46,7 @@ no-message forger `fsNmaForger`, to which `prEvent_nmaExperiment_le` applies.
 * `Assay.MultiRound.nmaAdversary` — the forger as a Fiat–Shamir adversary on statements.
 * `Assay.MultiRound.nmaExperiment` — draw a key pair, run the forger and the verifier.
 * `Assay.MultiRound.nmaKeyRecovery` — the key-recovery solver built from the forger.
+* `Assay.MultiRound.chainNmaExperiment` — the EUF-NMA experiment with chained hashing.
 
 ## Main results
 
@@ -52,9 +54,13 @@ no-message forger `fsNmaForger`, to which `prEvent_nmaExperiment_le` applies.
 * `Assay.MultiRound.isQueryBoundP_fsNmaForger` — the no-message forger makes at most the
   adversary's random-oracle queries.
 * `Assay.MultiRound.unforgeableAdvantage_le` — the EUF-CMA bound.
+* `Assay.MultiRound.prEvent_chainNmaExperiment_le` — the EUF-NMA bound with chained hashing.
 
-Chained hashing, where a challenge is derived from the previous digest, needs a collision step to
-reach the whole-context hashing used here; it is not treated in this file.
+With chained hashing, where each challenge hashes the previous challenge and the round's message
+(VCVio's `chainSpec`), `prEvent_chainNmaExperiment_le` reduces the chained experiment to the one
+above for the translated forger `chainAdversary ∘ forger`, at the cost of VCVio's collision term
+`(q + rounds) * β + (q + rounds)² * (2 * β)`, `β` bounding the probability of each challenge
+value.
 -/
 
 @[expose] public section
@@ -219,5 +225,85 @@ theorem unforgeableAdvantage_le [Inhabited games.Witness]
   rw [← prEvent_eq_evalDist_singleton]
   exact prEvent_nmaExperiment_le games hr statement hrel hgames _
     fun pk => isQueryBoundP_fsNmaForger games sim statement adv.main pk (hQ pk)
+
+/-! ## Chained hashing -/
+
+section chained
+
+/-- The EUF-NMA experiment with chained hashing: draw a key pair, run the forger on the public
+key and the verifier on its message and proof against the lazily sampled chained random oracle
+(VCVio's `chainSpec`: each challenge hashes the previous challenge and the round's message), and
+return the verdict. -/
+def chainNmaExperiment [DecidableEq games.ChainQuery] (hr : GenerableRelation PK games.Witness r)
+    (statement : PK → M → games.Statement)
+    (forger : PK → OracleComp (unifSpec + games.chainSpec) (M × games.FSProof)) :
+    ProbComp Bool := do
+  let (pk, _) ← hr.gen
+  let z ← games.fsChainExtractionRun ((fun out => (statement pk out.1, out.2)) <$> forger pk)
+  return z.1.2.1
+
+variable [DecidableEq games.ChainKey] [DecidableEq games.ChainQuery]
+
+/-- **EUF-NMA of a multi-round Fiat–Shamir signature with chained hashing.** Under the
+hypotheses of `prEvent_nmaExperiment_le`, when each challenge value has probability at most `β`
+and an extended context determines the challenge that extended it, a forger against the chained
+random oracle making at most `q` queries succeeds with probability at most the success of the
+named solver `nmaKeyRecovery r statement (chainAdversary ∘ forger)` on `hr`, plus
+`(q + rounds) * ⨆ round, error round` and the collision term
+`(q + rounds) * β + (q + rounds)² * (2 * β)` of VCVio's `prEvent_fsChainExtractionRun_le`. -/
+theorem prEvent_chainNmaExperiment_le [Inhabited games.Witness]
+    (hr : GenerableRelation PK games.Witness r) (statement : PK → M → games.Statement)
+    (hrel : ∀ pk m w, games.relation (statement pk m) w → r pk w = true)
+    {error : Fin rounds → ℝ≥0∞} (hgames : games.ExtensionalConditions error) {β : ℝ≥0∞}
+    (hchallenge : ∀ (round : Fin rounds) (challenge : games.Challenge round),
+      Pr{let u ← games.sampleChallenge round}[u = challenge] ≤ β)
+    (hextend : ∀ round context message challenge context' message' challenge',
+      games.extend round context message challenge =
+        games.extend round context' message' challenge' → challenge = challenge')
+    (forger : PK → OracleComp (unifSpec + games.chainSpec) (M × games.FSProof)) {q : ℕ}
+    (hq : ∀ pk, IsQueryBoundP (forger pk) (fun t => t.isRight = true) q) :
+    Pr{let b ← chainNmaExperiment games hr statement forger}[b = true] ≤
+      Pr{let b ← hardRelationExperiment hr
+          (nmaKeyRecovery games r statement fun pk => games.chainAdversary (forger pk))}[
+            b = true] +
+        ((q + rounds : ℕ) : ℝ≥0∞) * (⨆ round, error round) +
+        (((q + rounds : ℕ) : ℝ≥0∞) * β +
+          ((q + rounds : ℕ) : ℝ≥0∞) * ((q + rounds : ℕ) : ℝ≥0∞) * (2 * β)) := by
+  -- Per key, the chained run is the prefix run of the translated forger up to the collision
+  -- term; then `prEvent_nmaExperiment_le` applies to the translated forger.
+  have key := prEvent_bind_le_add_of_disagree (mx := hr.gen) (D := fun _ => False)
+    (my := fun p => do
+      let z ← games.fsChainExtractionRun
+        ((fun out => (statement p.1 out.1, out.2)) <$> forger p.1)
+      return z.1.2.1)
+    (oc := fun p => do
+      let z ← games.fsExtractionRun
+        (nmaAdversary games statement (games.chainAdversary ∘ forger) p.1)
+      return z.1.2.1)
+    (q := fun b => b = true) (ε₁ := 0)
+    (ε₂ := ((q + rounds : ℕ) : ℝ≥0∞) * β +
+      ((q + rounds : ℕ) : ℝ≥0∞) * ((q + rounds : ℕ) : ℝ≥0∞) * (2 * β)) (by simp)
+    (fun p _ _ => ?_)
+  · have hchain : Pr{let b ← chainNmaExperiment games hr statement forger}[b = true] ≤
+        Pr{let b ← nmaExperiment games hr statement (games.chainAdversary ∘ forger)}[b = true] +
+          (((q + rounds : ℕ) : ℝ≥0∞) * β +
+            ((q + rounds : ℕ) : ℝ≥0∞) * ((q + rounds : ℕ) : ℝ≥0∞) * (2 * β)) := by
+      simpa [chainNmaExperiment, nmaExperiment] using key
+    exact hchain.trans (add_le_add_left (prEvent_nmaExperiment_le games hr statement hrel hgames
+      _ fun pk => games.isQueryBoundP_chainAdversary _ (hq pk)) _)
+  · have hadv : IsQueryBoundP ((fun out => (statement p.1 out.1, out.2)) <$> forger p.1)
+        (fun t => t.isRight = true) q := by
+      simpa [map_eq_bind_pure_comp] using
+        isQueryBoundP_bind (m := 0) (hq p.1) fun _ _ => by simp
+    have hmap : games.chainAdversary ((fun out => (statement p.1 out.1, out.2)) <$> forger p.1) =
+        nmaAdversary games statement (games.chainAdversary ∘ forger) p.1 := by
+      simp [KnowledgeExtractionFamily.chainAdversary, nmaAdversary, simulateQ_map,
+        StateT.run_map, Functor.map_map]
+    simp only [bind_pure_comp, prEvent_map]
+    rw [← hmap]
+    exact games.prEvent_fsChainExtractionRun_le hchallenge hextend _ hadv
+      fun x => x.2.1 = true
+
+end chained
 
 end Assay.MultiRound
