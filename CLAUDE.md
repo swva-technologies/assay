@@ -162,6 +162,7 @@ Assay/
     GraphIso.lean                   DigraphIso, adjBool, bridge to SimpleGraph isomorphism
     Projection.lean                 Projection reductions (one adjacency bit per output entry), sanity lemmas
     Uniform.lean                    Uniform projections: layouts as arithmetic terms in m and the position
+    UniformCost.lean                Stack-machine cost model: fixed program per entry, O(1) registers of O(log m) bits
     CodeEquivalence.lean            Codeword-set permutation equivalence, PAut, GIReducesToCodewordSetEquiv
     LinearCode.lean                 Linear codes, permutation and monomial equivalence, reduction statements
     SyndromeDecoding.lean           Regular supports and vectors, column permutations, the SD/RSD counting

@@ -32,9 +32,11 @@ The library `Assay` has these parts:
    every output entry is a fixed function of at most one adjacency bit, and
    the output's size, the bit each entry reads and its values are explicit
    arithmetic terms in the number of vertices and the entry's position. This
-   rules out encoders chosen on isomorphism classes; that the terms are
-   computable in logarithmic space is the textbook step left informal (no
-   Turing-machine cost model is formalised). They build without VCVio.
+   rules out encoders chosen on isomorphism classes. A register-machine cost
+   model is proved: a fixed program computes each entry with a constant
+   number of registers of `O(log m)` bits. That such a machine runs in
+   logarithmic space on a Turing machine is the textbook step left informal.
+   They build without VCVio.
 2. **Group-action signatures** (`Assay.Signatures`). LESS-style
    identification and signature schemes on group actions, on top of
    [VCVio](https://github.com/Verified-zkEVM/VCV-io): Σ-protocol, multi-key
@@ -85,6 +87,7 @@ Zero `sorry`, zero custom axioms. Every declaration depends only on
 | Result | Lean | Status |
 |--------|------|--------|
 | GI ≤ codeword-set equivalence for simple graphs, both directions, by a uniform projection | `PetrankRoth.petrankRoth_reducesToCodewordSetEquiv` | Proved |
+| Every uniform projection is computed entry by entry by a fixed stack program over `ℕ` (`+ - * / %`, comparison, one adjacency read) that holds a constant number of values, each below `2 ^ (a (log₂ m + 1) + b)` | `UniformProjection.run_entryProgram`, `UniformProjection.exists_states_lt_pow` | Proved (the Turing-machine logspace step for the six operations is cited) |
 | The same encoder on directed graphs with loops | `PetrankRoth.prEncode_not_faithful_on_loops` | Proved that no reverse direction holds (loops are forgotten) |
 | GI ≤ permutation equivalence of linear codes, over every field, by a uniform projection | `GraphCode.graphCode_reducesToLinearCE` | Proved |
 | GI ≤ monomial equivalence of linear codes (the LESS problem), over every field, by a uniform projection | `GraphCode.graphCode_reducesToMonomialCE` | Proved |

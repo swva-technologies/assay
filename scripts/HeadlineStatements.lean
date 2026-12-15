@@ -55,6 +55,18 @@ example {k : ℕ} (U : UniformProjection k) (i : Fin k) :
     ∃ c d : ℕ, ∀ m, U.sideAt m i ≤ c * (m + 1) ^ d :=
   U.polyBounded_sideAt i
 
+-- The cost model: a fixed stack program computes every entry of a uniform projection, with
+-- every value it ever holds below `2 ^ (a · (log₂ m + 1) + b)`.
+example {k : ℕ} (U : UniformProjection k) (m : ℕ) (adj : Fin m → Fin m → Bool)
+    (x : Fin k → ℕ) : StackOp.run m adj x U.entryProgram [] = [U.entry m adj x] :=
+  U.run_entryProgram m adj x
+
+example {k : ℕ} (U : UniformProjection k) : ∃ a b : ℕ, ∀ (m : ℕ) (g : Fin m → Fin m → Bool)
+    (x : Fin k → ℕ), (∀ i, x i < U.sideAt m i) →
+      ∀ st ∈ StackOp.states m g x U.entryProgram [], ∀ v ∈ st,
+        v < 2 ^ (a * (Nat.log 2 m + 1) + b) :=
+  U.exists_states_lt_pow
+
 -- Petrank–Roth: simple-graph isomorphism reduces to codeword-set
 -- permutation equivalence (both directions), by a uniform projection: bit
 -- `c` of codeword `r` is `U.entry m adj ![r, c]`, set when positive.
