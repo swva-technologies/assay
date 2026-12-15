@@ -114,6 +114,8 @@ Zero `sorry`, zero custom axioms. Every declaration depends only on
 | VOLE in the head: the verifier's VOLE rows from all leaves but the hidden one satisfy the VOLE correlation `Q = V - u • Δ` and do not depend on the hidden leaf; linear maps preserve the correlation, also for repetitions with their own bits and blocks of `Δ`, and a random matrix (or a random systematic matrix `[I | M]`) maps a nonzero vector to a given value (to zero) with probability at most `|K|^-m`; QuickSilver is complete, and a false constraint of degree at most `d` passes for at most `d` values of `Δ`; per-round bounds on uniform challenges chain into one count | `Assay.Vole.voleQ_eq`, `voleQ_congr`, `key_eq`, `hashTags_key`, `hashTags_blockKey`, `card_hashBits_eq_le`, `card_identityHash_eq_zero_le`, `card_sum_smul_eq_le`, `check_complete`, `card_check_le`, `card_filter_prod_le_add` | Proved |
 | Binary fields: the executable carry-less product and reduction are polynomial arithmetic modulo the field's modulus, `pow` and `inv` are powers and inverses, its numbers are the elements of `GaloisField 2 bits` when the modulus is irreducible, and the moduli of AES (`F_{2^8}`) and of the `F_{2^128}`, `F_{2^192}`, `F_{2^256}` of FAEST and SDitH are irreducible | `Assay.BinaryField.elem_mul`, `elem_pow`, `elem_mul_inv`, `elem_bijective`, `nonempty_algEquiv_galoisField`, `irreducible_field8`, `irreducible_field128`, `irreducible_field192`, `irreducible_field256` | Proved |
 
+| Security levels: a bound written as a list of terms `count / space` (a challenge space, a soundness error, or an assumption's advantage times a reduction's loss) meets `λ` bits when, for some slack `s`, it has at most `2^s` terms each with `count · 2^λ⁺ˢ ≤ space`, a check the kernel decides per parameter set; then the bound is at most `2^-λ` | `Assay.SecurityLevel.Bound.value_le_of_meets`, `Term.value_le` | Proved; the check covers only the terms listed, so a scheme lists every term of the bound it cites |
+
 "Proved" means no hypotheses beyond the theorem's arguments. "Statement
 only" means a `Prop` with no inhabitant yet; it is never cited as a result.
 See [`docs/API_SURFACE.md`](docs/API_SURFACE.md).
@@ -147,6 +149,9 @@ Assay/Hardness/            codeword-set equivalence, GL³ tensor action,
 Assay/Sigma/, Assay/Signature.lean, Assay/MultiTarget.lean, Assay/SeedTree.lean
                            group-action Σ-protocols and Fiat–Shamir signatures (VCVio)
 Assay/MultiRound.lean      multi-round Fiat–Shamir signatures, EUF-NMA by straight-line extraction
+Assay/Vole/                VOLE-in-the-head layer: VOLE correlation, consistency hash, QuickSilver
+Assay/BinaryField/         binary fields F_2[x]/(modulus), executable and proved GaloisField 2 bits
+Assay/SecurityLevel.lean   NIST categories; the check that a bound's terms reach 2^-λ
 Assay/Kat/                 known-answer-test harness: .rsp files, NIST generator, runner, ACVP vector sets
 gates/                     shared CI gates; .github/workflows/assay-gates.yml runs them
 template/                  scheme-repository template (scripts/new_scheme_repo.sh)

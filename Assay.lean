@@ -14,13 +14,14 @@ public import Assay.Problems
 public import Assay.Kat
 public import Assay.Vole
 public import Assay.BinaryField
+public import Assay.SecurityLevel
 
 /-!
 # Assay
 
 Root import file. Assay is a framework for machine-checking cryptographic reference
 specifications: executable models of schemes checked against their known-answer tests, with
-theorems on the same definitions. The library has six parts so far:
+theorems on the same definitions. The library has seven parts so far:
 
 * `Assay.Reductions` — finite group actions, canonical forms, and the isomorphism reductions
   (graph isomorphism to code equivalence and to tensor isomorphism), without VCVio.
@@ -35,6 +36,8 @@ theorems on the same definitions. The library has six parts so far:
   correlation, linear hashing and the QuickSilver degree check, on Mathlib alone.
 * `Assay.BinaryField` — binary fields `F_2[x] / (modulus)`: executable arithmetic on natural
   numbers, proved to be `GaloisField 2 bits` for the moduli of AES, FAEST and SDitH.
+* `Assay.SecurityLevel` — the NIST categories and a bound written as a sum of terms
+  `count / space`, with a kernel-decidable check that the whole bound is at most `2^-λ`.
 
 Schemes are modelled in separate `assay-<scheme>` repositories that pin this one.
 -/

@@ -153,6 +153,14 @@ Module paths are relative to `Assay/BinaryField/`. Elements are natural numbers 
 | `Assay.BinaryField.elem_xor`, `elem_mul` (XOR and `mul` are addition and multiplication in `AdjoinRoot modulus`), `elem_pow`, `elem_mul_inv` (`pow` is exponentiation; with an irreducible modulus `inv` inverts every nonzero element), `elem_zero`, `elem_one`, `elem_shiftRight_mod_two`, `elem_foldl_xor`, `toPoly_eq_sum_range` (constants, bits, XOR folds as sums, numbers below `2^k` as sums of monomials), `mul_lt`, `mul_eq_mulBits` (products land below `2^bits` and equal the kernel-friendly `mulBits` there), `elem_bijective` (the numbers below `2^bits` are its elements), `nonempty_algEquiv_galoisField` (with an irreducible modulus it is `GaloisField 2 bits`), `irreducible_modulus_of` (Rabin's test from kernel-checked certificates) | `Algebra.lean` | Proved |
 | `Assay.BinaryField.field8`, `modulus_field8`, `field128`, `field192`, `field256`, `irreducible_field8`, `irreducible_field128`, `irreducible_field192`, `irreducible_field256` (the moduli of AES and of the `F_{2^λ}` of FAEST and SDitH are irreducible) | `Moduli.lean` | Proved |
 
+## Security levels (`Assay.SecurityLevel`, Mathlib only)
+
+| Declaration | Module | Status |
+|-------------|--------|--------|
+| `Assay.Category`, `Category.bits` (the five NIST categories and the classical bits of their reference attacks: 128, 128, 192, 192, 256) | `SecurityLevel.lean` | Definitions |
+| `Assay.SecurityLevel.Term`, `Term.value`, `Term.Within` (`count · 2^λ ≤ space`, decidable), `Term.value_le` (a term within `λ` bits is at most `2^-λ`), `Term.Within.mono`, `Term.bits`, `Term.within_bits` (a term with a nonzero count reaches `⌊log₂ (space / count)⌋` bits) | `SecurityLevel.lean` | Proved |
+| `Assay.SecurityLevel.Bound`, `Bound.value`, `Bound.Meets` (at most `2^s` terms, each within `λ + s` bits, decidable), `Bound.value_le_length_mul`, `Bound.value_le_of_meets` (a bound that meets `λ` is at most `2^-λ`), `Bound.le_of_le_terms` (quantities bounded term by term sum to at most the bound) | `SecurityLevel.lean` | Proved |
+
 ## Known-answer-test harness
 
 Module paths are relative to `Assay/Kat/`. The harness imports no Mathlib.
