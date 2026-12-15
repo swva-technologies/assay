@@ -25,6 +25,7 @@ A scheme joins Assay when this repository has (Assay `docs/DEVELOPMENT.md` § 4.
 | 8 | Correctness: honest signatures verify, for every parameter set | |
 | 9 | Security: the scheme's notion as a bound on a named reduction under named assumptions | |
 | 10 | The shared gates in CI (`assay-gates.yml`) | done |
+| 11 | Differential tests against the reference (`Assay.Kat.Differential`, the `differential-command` of the gates) | |
 
 ## Milestones
 

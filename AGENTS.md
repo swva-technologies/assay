@@ -38,8 +38,9 @@ The library has these parts:
    VOLE-in-the-head shape) bounded through VCVio's round-by-round
    Fiat–Shamir theorem.
 3. **The framework**: the known-answer-test harness (`Assay.Kat`: `.rsp`
-   parsing, the NIST generator, the `SignatureScheme` interface and the
-   runner; it imports no Mathlib) and the shared CI gates (`gates/`, the
+   parsing, the NIST generator, the `SignatureScheme` interface, the
+   runner, and the differential runner against a C reference through the
+   driver in `differential/`; it imports no Mathlib) and the shared CI gates (`gates/`, the
    reusable workflow `.github/workflows/assay-gates.yml`), which this
    repository's own CI runs too, and the scheme-repository template
    (`template/`, instantiated by `scripts/new_scheme_repo.sh`).
@@ -199,6 +200,7 @@ Assay/
   Kat/Scheme.lean                   SignatureScheme: sizes, randomness, keygen, sign, verify, rejection cases
   Kat/Runner.lean                   The runner: layout, keys, signatures, verification, rejection; env config
   Kat/Acvp.lean                     NIST ACVP vector sets (JSON): header and count checks, per-test checks, env config
+  Kat/Differential.lean             Differential tests: the model against its C reference on random and modified inputs
   Vole.lean                         Import file of the VOLE-in-the-head layer (Mathlib only)
   Vole/HeapOrder.lean               Seed-tree nodes in heap order: ancestors, siblings, paths above hidden leaves
   Vole/Convert.lean                 VOLE from seed-tree leaves: q = v - [bit of δ] • u, independent of the hidden leaf
@@ -210,6 +212,7 @@ Assay/
   BinaryField/Basic.lean            Executable F_2[x]/(modulus) on natural numbers, byte encodings (no Mathlib)
   BinaryField/Algebra.lean          It is polynomial arithmetic, GaloisField 2 bits; Rabin's test with certificates
   BinaryField/Moduli.lean           The fields of AES, FAEST and SDitH, moduli proved irreducible
+differential/                       Driver of the NIST signature API for the differential tests; toy scheme in C
 gates/                              Shared CI gates (also used by scheme repositories)
   check_no_sorry.sh                 Comment-aware no-sorry grep
   check_no_axiom_decls.sh           No axiom declarations

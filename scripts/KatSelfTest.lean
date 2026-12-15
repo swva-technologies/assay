@@ -25,6 +25,11 @@ Run with `lake exe assay_test` (CI does). Any failure raises an error.
   through its tests, and checks that the runner reports a wrong expected value, a wrong test
   count, another algorithm's header, a file that is not JSON, an unknown parameter set, and a
   missing, mistyped or non-hexadecimal field.
+* **The differential runner.** The toy model, with the stream of `differential/toy/toy.c`,
+  agrees with itself and with that C version through `differential/nist_sign_driver.c`,
+  compiled with AddressSanitizer and UBSan; the runner reports a wrong key, a wrong signature,
+  a model or a reference that accepts everything, a reference that crashes, and an unknown
+  parameter set.
 -/
 
 namespace KatSelfTest
@@ -218,6 +223,59 @@ def acvp : IO Unit := do
   expectFailure "a field that is not hexadecimal" "F tgId 7 tcId 9: field s" (discard <| t.bytes "s")
   IO.println "acvp: the toy vector set passes, and each fault is reported"
 
+/-- The toy scheme with the stream of `differential/toy/toy.c`: the seed handed out in
+order. -/
+def toyStream : SignatureScheme :=
+  let r := Harness.RandomBytes.ofExpansion id
+  { toy with
+    name := "TOY-STREAM"
+    randomness := r
+    keygen := fun rng =>
+      let (sk, rng) := r.draw rng 8
+      some ((reverse sk, sk), rng)
+    sign := fun sk msg rng =>
+      let (nonce, _) := r.draw rng 8
+      some (nonce ++ tag sk nonce msg) }
+
+/-- The differential runner: the toy model against itself and against its C version through
+the driver, and each kind of fault. -/
+def differential : IO Unit := do
+  let cfg : Differential.Config := { cases := 6, tamper := 8, maxMessageBytes := 300 }
+  let self := Differential.Reference.ofScheme toyStream
+  let counts ← Differential.checkScheme cfg toyStream self
+  check (counts.cases == 6 && counts.verdicts == 6 * (1 + 8 + 6))
+    s!"differential: counts {repr counts}"
+  expectFailure "a wrong public key" "case 0: public key mismatch" <|
+    discard <| Differential.checkScheme cfg
+      { toyStream with keygen := fun rng => (toyStream.keygen rng).map fun ((pk, sk), r) =>
+          ((SignatureScheme.flipBit pk 3, sk), r) } self
+  expectFailure "a wrong signature" "signed message mismatch" <|
+    discard <| Differential.checkScheme cfg
+      { toyStream with sign := fun sk msg rng => (toyStream.sign sk msg rng).map (·.push 0) }
+      self
+  expectFailure "a verifier that accepts everything" "the model accepts and the reference rejects" <|
+    discard <| Differential.checkScheme cfg { toyStream with verify := fun _ _ _ => true } self
+  expectFailure "a reference that accepts everything" "the reference accepts and the model rejects" <|
+    discard <| Differential.checkScheme cfg toyStream
+      { self with openSigned := fun _ sm => pure (some (sm.extract 0 (sm.size - 16))) }
+  -- The C version of the toy, through the driver, built with the sanitizers.
+  let dir : System.FilePath := ".lake" / "differential"
+  IO.FS.createDirAll dir
+  let driver := dir / "toy_driver"
+  let cc ← IO.Process.output { cmd := "cc", args := #["-O1", "-g", "-Wall", "-Wextra",
+    "-Werror", "-fsanitize=address,undefined", "-fno-sanitize-recover=all",
+    "-Idifferential/toy", "-o", driver.toString, "differential/nist_sign_driver.c",
+    "differential/toy/toy.c"] }
+  check (cc.exitCode == 0) s!"differential: the toy driver does not compile:\n{cc.stderr}"
+  Differential.run { cfg with cases := 20, maxMessageBytes := 5000 }
+    [(toyStream, Differential.Reference.ofProcess "TOY-STREAM" driver.toString)]
+  expectFailure "a reference that crashes" "the reference exited with status 3" <|
+    Differential.run cfg
+      [(toyStream, Differential.Reference.ofProcess "TOY-CRASH" "sh" #["-c", "read l; exit 3"])]
+  expectFailure "an unknown parameter set" "DIFF_FILES names an unknown parameter set: X" <|
+    Differential.run { cfg with only := ["X"] } []
+  IO.println "differential: the toy model agrees with its C version, and each fault is reported"
+
 end KatSelfTest
 
 /-- Run every self-test; any failure raises an error. -/
@@ -226,3 +284,4 @@ def main : IO Unit := do
   KatSelfTest.hexParsing
   KatSelfTest.runner
   KatSelfTest.acvp
+  KatSelfTest.differential
