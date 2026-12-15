@@ -219,9 +219,16 @@ For `[Group G] [SampleableType G] [MulAction G X] [DecidableEq X]`
   `nmaKeyRecovery` on the key distribution, plus `(q + rounds) · ⨆ ε` for a
   `q`-query forger and round-by-round knowledge error `ε`. The solver runs the
   forger and the verifier once and tests the extractor's candidate at each of
-  the verifier's contexts, so the bound has no forking loss. Signing queries
-  (zero knowledge with a programmed oracle) and chained hashing (challenges
-  derived from the previous digest, as schemes publish them) are later steps.
+  the verifier's contexts, so the bound has no forking loss.
+  `unforgeableAdvantage_le` adds signing queries: VCVio's
+  `unforgeableAdvantage_fsSignatureAlg_le` replaces the signer by a simulator
+  `sim` whose transcript is programmed into the oracle, at a cost of
+  `qS · ζ + (qS · qH + C(qS, 2) · rounds) · rounds · β` (`ζ` the simulator's
+  distance from the prover's transcripts, `β` the chance that a round's query
+  is a given point), and turns the adversary into the no-message forger
+  `fsNmaForger`, which keeps the programmed points in a private table; the
+  statement map must be injective in the message. Chained hashing (challenges
+  derived from the previous digest, as schemes publish them) is a later step.
 
 Security of any concrete instance is **Proved under assumption**: the
 assumption that the group-action relation is hard on average for the chosen
