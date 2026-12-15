@@ -411,9 +411,14 @@ steps, stated once.
   soundness: if `f (w) ≠ 0`, whatever `d` coefficients the prover sends, at most `d` values
   of `Δ` pass (`card_check_le`). QuickSilver's sign convention is `Q = V + w Δ`; the
   correlation of `key_eq` is the same with global key `-Δ`.
+- **Rounds** (`Vole/Rounds.lean`). A multi-round soundness bound for uniform challenges is a
+  count over challenge tuples, taken one round at a time: if every first challenge outside a
+  bad set `A` leaves at most `k` accepting second challenges, at most
+  `|A| |β| + |α| k` pairs accept (`card_filter_prod_le_add`), that is
+  `Pr[A] + k / |β|`; `card_filter_prod_le` and `card_filter_prod_le_right` are the cases
+  without a bad set. A scheme chains its per-round bounds with these.
 
-What remains for a full VOLE-in-the-head bound: the soundness of the consistency check, the
-combination of many constraints by a random challenge, zero knowledge from the masking
+What remains for a full VOLE-in-the-head bound: zero knowledge from the masking
 values, and the Fiat–Shamir transform of the multi-round proof. A scheme repository proves
 that its reference computes the objects above (its leaf labelling, basis and constraint
 polynomials).

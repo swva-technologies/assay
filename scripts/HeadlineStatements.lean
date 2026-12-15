@@ -714,6 +714,14 @@ example {σ F : Type} [Field F] [Fintype F] [DecidableEq F] {f : MvPolynomial σ
       ∑ j ∈ Finset.range d, c j * Δ ^ j).card ≤ d :=
   Assay.Vole.card_check_le h hf c
 
+-- One round with a bad first challenge: `Pr[bad] + k / |β|`.
+example {α β : Type} [Fintype α] [Fintype β] (P : α × β → Prop) [DecidablePred P]
+    (A : α → Prop) [DecidablePred A] {k : ℕ}
+    (h : ∀ a, ¬ A a → (Finset.univ.filter fun b => P (a, b)).card ≤ k) :
+    (Finset.univ.filter P).card ≤
+      (Finset.univ.filter A).card * Fintype.card β + Fintype.card α * k :=
+  Assay.Vole.card_filter_prod_le_add P A h
+
 end Vole
 
 section BinaryField
