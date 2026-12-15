@@ -28,8 +28,9 @@ probability `m^w / (w m choose w)`; then it is uniform among the regular vectors
   `m^w / (w m choose w) · Pr[adv solves RSD] ≤ Pr[sdReduction adv solves SD]`
 
 (`sdReduction_bound`). This is the reduction behind Theorem 5.1 of the SDitH specification:
-regular syndrome decoding is at least as hard as syndrome decoding, up to that factor.
-Neither problem is assumed hard here: a security statement cites the experiment on its right.
+regular syndrome decoding is at least as hard as syndrome decoding, up to that factor, with
+the same number of parity checks on both sides. The specification's version drops parity checks
+on the RSD side; `Assay.Problem.Truncation` proves it with an additive collision term. Neither problem is assumed hard here: a security statement cites the experiment on its right.
 
 ## Main definitions
 

@@ -997,6 +997,22 @@ example (F : Type) [Field F] [Fintype F] [DecidableEq F] [SampleableType F] (c w
         (Assay.sdReduction F c w m (Assay.systematicReduction σ adv)))}[b = true] :=
   Assay.sdReduction_systematic_bound F c w m σ adv
 
+-- The SDitH specification's Theorem 5.1 reduction, which drops `r` of `c + r` rows, with the
+-- additive collision term `(R - 1) / q^c` in place of the heuristic factor `e^{-1/θ}`.
+example (F : Type) [Field F] [Fintype F] [DecidableEq F] [SampleableType F] (c r w m : ℕ)
+    [Nonempty {x : Fin (w * m) → F // Assay.IsRegular x}]
+    (adv : Matrix (Fin c) (Fin (w * m)) F × (Fin c → F) → ProbComp (Fin (w * m) → F)) :
+    ((m ^ w : ℕ) : ℝ≥0∞) / ((w * m).choose w : ℕ) *
+        Pr{let b ← (hardRelationExperiment
+          (Assay.rsdGenerable F c w m ($ᵗ (Matrix (Fin c) (Fin (w * m)) F))) adv)}[b = true] ≤
+      Pr{let b ← (hardRelationExperiment
+          (Assay.sdGenerable F (c + r) w m ($ᵗ (Matrix (Fin (c + r)) (Fin (w * m)) F)))
+          (Assay.truncReduction F c r w m adv))}[b = true] +
+        ((m ^ w : ℕ) : ℝ≥0∞) / ((w * m).choose w : ℕ) *
+          (((Fintype.card {x : Fin (w * m) → F // Assay.IsRegular x} - 1 : ℕ) : ℝ≥0∞) *
+            ((Fintype.card F ^ c : ℕ) : ℝ≥0∞)⁻¹) :=
+  Assay.truncReduction_bound F c r w m adv
+
 -- The number of invertible `c × c` matrices over `F_q`.
 example (F : Type) [Field F] [Fintype F] [DecidableEq F] (c : ℕ) :
     Fintype.card {L : Matrix (Fin c) (Fin c) F // IsUnit L.det} =
