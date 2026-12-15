@@ -445,6 +445,13 @@ steps, stated once.
   soundness: if `f (w) ≠ 0`, whatever `d` coefficients the prover sends, at most `d` values
   of `Δ` pass (`card_check_le`). QuickSilver's sign convention is `Q = V + w Δ`; the
   correlation of `key_eq` is the same with global key `-Δ`.
+- **Halving** (`Vole/Halving.lean`). References that label leaf `x` by the bits of `x` compute
+  the rows by halving: at each level they add neighbouring strings, and row `v j` is the sum
+  of the odd neighbours at level `j`. After `j` levels entry `idx` is the sum of the block of
+  `2 ^ j` leaves from `2 ^ j · idx` (`blockSum_succ`), and the odd blocks hold the leaves with
+  bit `j` set (`sum_blockSum_odd`), so the halving computes `voleV` with labels `leafLabel`.
+  The verifier relabels the leaves by `x ↦ x ⊕ δ` and zeroes the hidden one, which computes
+  `voleQ` (`voleV_xorPerm`). Numbers with XOR are read as vectors over `ZMod 2` by `natBits`.
 - **Rounds** (`Vole/Rounds.lean`). A multi-round soundness bound for uniform challenges is a
   count over challenge tuples, taken one round at a time: if every first challenge outside a
   bad set `A` leaves at most `k` accepting second challenges, at most

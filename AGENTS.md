@@ -201,6 +201,7 @@ Assay/
   Kat/Acvp.lean                     NIST ACVP vector sets (JSON): header and count checks, per-test checks, env config
   Vole.lean                         Import file of the VOLE-in-the-head layer (Mathlib only)
   Vole/HeapOrder.lean               Seed-tree nodes in heap order: ancestors, siblings, paths above hidden leaves
+  Vole/Halving.lean                 Rows by halving for leaves labelled by their bits; the relabelling x ⊕ δ; bit vectors over ZMod 2
   Vole/Convert.lean                 VOLE from seed-tree leaves: q = v - [bit of δ] • u, independent of the hidden leaf
   Vole/Correlation.lean             The rows as field elements: the VOLE correlation Q = V - u • Δ
   Vole/Consistency.lean             Linear maps (the consistency check's hash) preserve the correlation; the hash is sound

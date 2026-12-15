@@ -10,6 +10,7 @@ module
 
 public import Assay.Vole.HeapOrder
 public import Assay.Vole.Convert
+public import Assay.Vole.Halving
 public import Assay.Vole.Correlation
 public import Assay.Vole.Consistency
 public import Assay.Vole.QuickSilver
@@ -26,6 +27,8 @@ It imports only Mathlib.
 * `Assay.Vole.Convert` — VOLE from the leaf strings of a seed tree: the verifier's rows are
   the prover's rows shifted by `u` where the hidden leaf's label has a bit set, and do not
   depend on the hidden leaf.
+* `Assay.Vole.Halving` — the rows computed by halving, for leaves labelled by their bits, and
+  the verifier's relabelling `x ↦ x ⊕ δ`; numbers as bit vectors over `ZMod 2`.
 * `Assay.Vole.Correlation` — the rows read as field elements: the VOLE correlation
   `Q = V - u • Δ` (in characteristic two, `Q = V + u Δ`).
 * `Assay.Vole.Consistency` — linear maps preserve the correlation, which is what the
