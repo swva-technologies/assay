@@ -25,8 +25,8 @@ are isomorphic under `GL³`. The first factor of `GL³` is the change of basis o
 other two are `A` and `B`. Isomorphic tensors always give equivalent codes
 (`areMatrixCodeEquivalent_of_areTensorIsomorphic`); the converse needs the bases.
 
-This is the exact correspondence; the reductions of Hamming-metric code equivalence to matrix
-code equivalence in the literature need further gadgets and are not formalised here.
+This is the exact correspondence. Hamming-metric code equivalence reduces to matrix code
+equivalence through codes of diagonal matrices (`Assay.Hardness.DiagonalCode`).
 
 ## Main definitions
 

@@ -8,7 +8,7 @@
 
 module
 public import VCVio.CryptoFoundations.FiatShamir.RoundByRound.Signature
-public import VCVio.CryptoFoundations.FiatShamir.RoundByRound.Chained
+public import VCVio.CryptoFoundations.FiatShamir.RoundByRound.ChainedSignature
 public import Assay.Problem.Basic
 import VCVio.EvalDist.Monad.Disagreement.Measure
 
@@ -55,12 +55,17 @@ no-message forger `fsNmaForger`, to which `prEvent_nmaExperiment_le` applies.
   adversary's random-oracle queries.
 * `Assay.MultiRound.unforgeableAdvantage_le` — the EUF-CMA bound.
 * `Assay.MultiRound.prEvent_chainNmaExperiment_le` — the EUF-NMA bound with chained hashing.
+* `Assay.MultiRound.unforgeableAdvantage_fsChainSignatureAlg_le` — the EUF-CMA bound with
+  chained hashing.
 
 With chained hashing, where each challenge hashes the previous challenge and the round's message
 (VCVio's `chainSpec`), `prEvent_chainNmaExperiment_le` reduces the chained experiment to the one
 above for the translated forger `chainAdversary ∘ forger`, at the cost of VCVio's collision term
 `(q + rounds) * β + (q + rounds)² * (2 * β)`, `β` bounding the probability of each challenge
-value.
+value. With signing queries, `unforgeableAdvantage_fsChainSignatureAlg_le` applies
+`unforgeableAdvantage_le` to VCVio's translated adversary `chainCmaAdversary`, which answers
+signing queries with the whole-context signer and makes `qH + qS * rounds` hash queries, and adds
+the collision term for `qH + qS * rounds + rounds` chained queries.
 -/
 
 @[expose] public section
@@ -303,6 +308,62 @@ theorem prEvent_chainNmaExperiment_le [Inhabited games.Witness]
     rw [← hmap]
     exact games.prEvent_fsChainExtractionRun_le hchallenge hextend _ hadv
       fun x => x.2.1 = true
+
+attribute [local instance] KnowledgeExtractionFamily.chainSpec.sampleable
+
+omit [DecidableEq games.FSQuery] in
+open KnowledgeExtractionFamily in
+/-- **EUF-CMA of a multi-round Fiat–Shamir signature with chained hashing.** The scheme
+`fsChainSignatureAlg` signs with the prover `P` on the generated witness and hashes each
+challenge from the previous challenge and the round's message. Under the hypotheses of
+`unforgeableAdvantage_le`, when each challenge value has probability at most `δ` and an extended
+context determines the challenge that extended it, an adversary making at most `qS` signing and
+`qH` chained random-oracle queries wins with probability at most the bound of
+`unforgeableAdvantage_le` for VCVio's translated adversary `chainCmaAdversary` (which makes
+`qH + qS * rounds` prefix queries), plus VCVio's collision term for
+`Q = qH + qS * rounds + rounds` chained queries, `Q * δ + Q² * (2 * δ)`. -/
+theorem unforgeableAdvantage_fsChainSignatureAlg_le [Inhabited games.Witness]
+    [∀ round, Inhabited (games.Message round)] [∀ round, Inhabited (games.Challenge round)]
+    [DecidableEq games.FSQuery]
+    (hr : GenerableRelation PK games.Witness r) (statement : PK → M → games.Statement)
+    (hrel : ∀ pk m w, games.relation (statement pk m) w → r pk w = true)
+    {error : Fin rounds → ℝ≥0∞} (hgames : games.ExtensionalConditions error)
+    (P : games.FSProver games.Witness) (sim : games.Statement → ProbComp games.FSTranscript)
+    {ζ β δ : ℝ≥0∞}
+    (hinj : ∀ pk sk, (pk, sk) ∈ support hr.gen → Function.Injective (statement pk))
+    (hsim : ∀ pk sk, (pk, sk) ∈ support hr.gen → ∀ msg,
+      letI : MeasurableSpace games.FSTranscript := ⊤;
+      measureETVDist (P.honestTranscript (statement pk msg) sk) (sim (statement pk msg)) ≤ ζ)
+    (hpoint : ∀ pk sk, (pk, sk) ∈ support hr.gen → ∀ msg (round : Fin rounds)
+      (query : games.FSQuery),
+      Pr{let tr ← P.honestTranscript (statement pk msg) sk}[
+        games.fsPoint (statement pk msg) tr.1.messages tr.2 round = query] ≤ β)
+    (hchallenge : ∀ (round : Fin rounds) (challenge : games.Challenge round),
+      Pr{let u ← games.sampleChallenge round}[u = challenge] ≤ δ)
+    (hextend : ∀ round context message challenge context' message' challenge',
+      games.extend round context message challenge =
+        games.extend round context' message' challenge' → challenge = challenge')
+    (adv : SignatureAlg.UnforgeableAdversary (fsChainSignatureAlg P hr.gen statement))
+    {qS qH : ℕ}
+    (hH : ∀ pk, (adv.main pk).IsQueryBoundP
+      (SignatureAlg.IsHashQuery (hs := games.chainSpec) (M := M) (S := games.FSProof)) qH)
+    (hS : ∀ pk, (adv.main pk).IsQueryBoundP
+      (SignatureAlg.IsSignQuery (hs := games.chainSpec) (M := M) (S := games.FSProof)) qS) :
+    SignatureAlg.unforgeableAdvantage (ProbCompRuntime.rom games.chainSpec) adv ≤
+      Pr{let b ← hardRelationExperiment hr
+          (nmaKeyRecovery games r statement
+            (fsNmaForger sim statement (chainCmaAdversary P hr.gen statement adv).main))}[
+              b = true] +
+        ((qH + qS * rounds + rounds : ℕ) : ℝ≥0∞) * (⨆ round, error round) +
+        (qS * ζ + (qS * ((qH + qS * rounds : ℕ) : ℝ≥0∞) + qS.choose 2 * rounds) *
+          (rounds * β)) +
+        (((qH + qS * rounds + rounds : ℕ) : ℝ≥0∞) * δ +
+          ((qH + qS * rounds + rounds : ℕ) : ℝ≥0∞) * ((qH + qS * rounds + rounds : ℕ) : ℝ≥0∞) *
+            (2 * δ)) :=
+  (unforgeableAdvantage_fsChainSignatureAlg_le_chainCmaAdversary hchallenge hextend P hr.gen
+    statement adv hH hS).trans (add_le_add_left (unforgeableAdvantage_le games hr statement hrel
+      hgames P sim hinj hsim hpoint _
+        fun pk => fsCmaQueryBound_chainCmaAdversary P hr.gen statement adv hH hS pk) _)
 
 end chained
 

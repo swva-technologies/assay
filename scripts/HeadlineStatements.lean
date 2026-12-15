@@ -558,6 +558,51 @@ example {rounds : ℕ} (games : KnowledgeExtractionFamily rounds) {PK M : Type}
   Assay.MultiRound.prEvent_chainNmaExperiment_le games hr statement hrel hgames hchallenge
     hextend forger hq
 
+attribute [local instance] KnowledgeExtractionFamily.chainSpec.sampleable in
+open KnowledgeExtractionFamily in
+example {rounds : ℕ} (games : KnowledgeExtractionFamily rounds) {PK M : Type}
+    {r : PK → games.Witness → Bool} [DecidableEq games.FSQuery]
+    [∀ context message, Decidable (games.rejects context message)]
+    [DecidableEq games.ChainKey] [DecidableEq games.ChainQuery] [Inhabited games.Witness]
+    [∀ round, Inhabited (games.Message round)] [∀ round, Inhabited (games.Challenge round)]
+    (hr : GenerableRelation PK games.Witness r) (statement : PK → M → games.Statement)
+    (hrel : ∀ pk m w, games.relation (statement pk m) w → r pk w = true)
+    {error : Fin rounds → ℝ≥0∞} (hgames : games.ExtensionalConditions error)
+    (P : games.FSProver games.Witness) (sim : games.Statement → ProbComp games.FSTranscript)
+    {ζ β δ : ℝ≥0∞}
+    (hinj : ∀ pk sk, (pk, sk) ∈ support hr.gen → Function.Injective (statement pk))
+    (hsim : ∀ pk sk, (pk, sk) ∈ support hr.gen → ∀ msg,
+      letI : MeasurableSpace games.FSTranscript := ⊤;
+      measureETVDist (P.honestTranscript (statement pk msg) sk) (sim (statement pk msg)) ≤ ζ)
+    (hpoint : ∀ pk sk, (pk, sk) ∈ support hr.gen → ∀ msg (round : Fin rounds)
+      (query : games.FSQuery),
+      Pr{let tr ← P.honestTranscript (statement pk msg) sk}[
+        games.fsPoint (statement pk msg) tr.1.messages tr.2 round = query] ≤ β)
+    (hchallenge : ∀ (round : Fin rounds) (challenge : games.Challenge round),
+      Pr{let u ← games.sampleChallenge round}[u = challenge] ≤ δ)
+    (hextend : ∀ round context message challenge context' message' challenge',
+      games.extend round context message challenge =
+        games.extend round context' message' challenge' → challenge = challenge')
+    (adv : SignatureAlg.UnforgeableAdversary (fsChainSignatureAlg P hr.gen statement))
+    {qS qH : ℕ}
+    (hH : ∀ pk, (adv.main pk).IsQueryBoundP
+      (SignatureAlg.IsHashQuery (hs := games.chainSpec) (M := M) (S := games.FSProof)) qH)
+    (hS : ∀ pk, (adv.main pk).IsQueryBoundP
+      (SignatureAlg.IsSignQuery (hs := games.chainSpec) (M := M) (S := games.FSProof)) qS) :
+    SignatureAlg.unforgeableAdvantage (ProbCompRuntime.rom games.chainSpec) adv ≤
+      Pr{let b ← hardRelationExperiment hr
+          (Assay.MultiRound.nmaKeyRecovery games r statement
+            (fsNmaForger sim statement (chainCmaAdversary P hr.gen statement adv).main))}[
+              b = true] +
+        ((qH + qS * rounds + rounds : ℕ) : ℝ≥0∞) * (⨆ round, error round) +
+        (qS * ζ + (qS * ((qH + qS * rounds : ℕ) : ℝ≥0∞) + qS.choose 2 * rounds) *
+          (rounds * β)) +
+        (((qH + qS * rounds + rounds : ℕ) : ℝ≥0∞) * δ +
+          ((qH + qS * rounds + rounds : ℕ) : ℝ≥0∞) * ((qH + qS * rounds + rounds : ℕ) : ℝ≥0∞) *
+            (2 * δ)) :=
+  Assay.MultiRound.unforgeableAdvantage_fsChainSignatureAlg_le games hr statement hrel hgames P
+    sim hinj hsim hpoint hchallenge hextend adv hH hS
+
 end MultiRound
 
 section Canonical
@@ -824,6 +869,26 @@ example : Irreducible Assay.BinaryField.field256.modulus := Assay.BinaryField.ir
 
 end BinaryField
 
+section SecurityLevel
+
+open scoped ENNReal
+
+-- A term within `λ` bits is at most `2^-λ`.
+example {level : ℕ} {t : Assay.SecurityLevel.Term} (h : Assay.SecurityLevel.Term.Within level t) :
+    t.value ≤ ((2 : ℝ≥0∞) ^ level)⁻¹ :=
+  Assay.SecurityLevel.Term.value_le h
+
+-- A bound that meets `λ` bits with any slack is at most `2^-λ`.
+example {level s : ℕ} {b : Assay.SecurityLevel.Bound}
+    (h : Assay.SecurityLevel.Bound.Meets level s b) :
+    b.value ≤ ((2 : ℝ≥0∞) ^ level)⁻¹ :=
+  Assay.SecurityLevel.Bound.value_le_of_meets h
+
+-- The check is decided by the kernel: two terms of `2^-130` meet 128 bits with slack 1.
+example : Assay.SecurityLevel.Bound.Meets 128 1 [⟨1, 2 ^ 130⟩, ⟨2, 2 ^ 131⟩] := by decide
+
+end SecurityLevel
+
 section Hull
 
 open Matrix
@@ -864,6 +929,32 @@ example {n : ℕ} {F : Type*} [Field F] {T T' : Assay.Tensor3 n F}
   Assay.areMatrixCodeEquivalent_iff_areTensorIsomorphic hT'
 
 end MatrixCode
+
+section DiagonalCode
+
+-- The MacWilliams extension theorem: over a finite field, a linear map on a code that
+-- preserves Hamming weight is a monomial map.
+example {F ι : Type*} [Field F] [Fintype F] [DecidableEq F] [Fintype ι] {C : Submodule F (ι → F)}
+    (φ : C →ₗ[F] (ι → F)) (hφ : ∀ c : C, hammingNorm (φ c) = hammingNorm (c : ι → F)) :
+    ∃ (π : Equiv.Perm ι) (d : ι → Fˣ), ∀ c : C, Assay.monoCode π d (c : ι → F) = φ c :=
+  Assay.exists_monoCode_eq_of_hammingNorm_eq φ hφ
+
+-- Monomial code equivalence is matrix code equivalence of the diagonal codes, over every
+-- finite field.
+example {F : Type*} [Field F] [Fintype F] {n : ℕ} (C C' : Submodule F (Fin n → F)) :
+    Assay.AreMatrixCodeEquivalent (Assay.diagCode C) (Assay.diagCode C') ↔
+      Assay.AreMonomialEquivalentLinear C C' :=
+  Assay.areMatrixCodeEquivalent_diagCode_iff C C'
+
+-- GI ≤ matrix code equivalence over every finite field.
+example (F : Type*) [Field F] [Fintype F] :
+    ∃ U : Assay.UniformProjection 2, ∀ (m : ℕ) (G₁ G₂ : SimpleGraph (Fin m)),
+      Nonempty (G₁ ≃g G₂) ↔
+        Assay.AreMatrixCodeEquivalent (Assay.diagCode (Assay.spanRows (U.rows F m (Assay.adjBool G₁))))
+          (Assay.diagCode (Assay.spanRows (U.rows F m (Assay.adjBool G₂)))) :=
+  Assay.graphIso_iff_areMatrixCodeEquivalent_diagCode F
+
+end DiagonalCode
 
 section Problems
 

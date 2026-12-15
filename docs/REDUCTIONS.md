@@ -256,8 +256,37 @@ onto the other for invertible `A`, `B`.
 whose slices are linearly independent, the codes are equivalent exactly when
 the tensors are `GL³`-isomorphic; one direction
 (`areMatrixCodeEquivalent_of_areTensorIsomorphic`) holds for all tensors.
-With § 4 this places graph isomorphism below matrix code equivalence for the
-Grochow–Qiao encoder's tensors only where their slices are independent, which
-is not proved here. The reductions from Hamming-metric (monomial) code
-equivalence to matrix code equivalence need extra gadgets and are not
-formalised.
+With § 4 this would place graph isomorphism below matrix code equivalence for
+the Grochow–Qiao encoder's tensors only where their slices are independent,
+which is not proved here; § 8 gives a direct route.
+
+## 8. Hamming metric to rank metric (`Assay/Hardness/MacWilliams.lean`, `Assay/Hardness/DiagonalCode.lean`)
+
+A linear code `C ⊆ F^n` gives the matrix code `diagCode C` of the matrices
+`diagonal c`, `c ∈ C`, whose rank is the Hamming weight of `c`.
+`areMatrixCodeEquivalent_diagCode_iff` proves, over every finite field, that
+`diagCode C` and `diagCode C'` are equivalent matrix codes exactly when `C`
+and `C'` are monomially equivalent, with no hypothesis on the codes.
+
+* Monomial to matrix (any field): `x ↦ D P x` becomes `M ↦ (D P) M Pᵀ`
+  (`sandwich_diagonal_monoCode`).
+* Matrix to monomial: a sandwich carrying `diagCode C` onto `diagCode C'`,
+  read on the diagonal, is a linear bijection `C → C'` that preserves rank,
+  hence Hamming weight. The MacWilliams extension theorem
+  (`exists_monoCode_eq_of_hammingNorm_eq`) makes it monomial. Its proof
+  counts: summing weights over a subspace `U` of `C` counts the coordinate
+  functionals that do not vanish on `U` (`card_filter_le_ker_eq`); taking
+  `U = C` and the hyperplanes `U = ker ξ` shows that the coordinate
+  functionals of `C` and of its image fall on the same lines with the same
+  multiplicities (`card_filter_span_eq`), and matching them line by line
+  gives the permutation and the scalars.
+
+So `C ↦ diagCode C` reduces monomial code equivalence (LESS's problem) to
+matrix code equivalence (MEDS's problem). Composed with the graph-code encoder
+it gives `graphIso_iff_areMatrixCodeEquivalent_diagCode`: GI ≤ matrix code
+equivalence over every finite field. The composite is not restated as a
+uniform projection of matrix entries, though each entry of `diagonal c` is an
+entry of `c` or zero. Finiteness of the field is used only by the extension
+theorem. Like the rest of this file, these are worst-case
+reductions and say nothing about the hardness of either problem on a
+scheme's key distribution.
