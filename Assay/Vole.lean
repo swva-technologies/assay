@@ -14,6 +14,7 @@ public import Assay.Vole.Correlation
 public import Assay.Vole.Consistency
 public import Assay.Vole.QuickSilver
 public import Assay.Vole.Rounds
+public import Assay.Vole.Protocol
 
 /-!
 # VOLE in the head
@@ -35,6 +36,10 @@ It imports only Mathlib.
   `Δ`, where `d` bounds its degree).
 * `Assay.Vole.Rounds` — counting accepting challenge pairs round by round, to chain the
   per-round bounds of a multi-round protocol.
+* `Assay.Vole.Protocol` — the whole proof of polynomial constraints in the ideal-VOLE model
+  (commitment, consistency hash, batched QuickSilver): completeness, and the count of accepting
+  challenges round by round. Its round-by-round knowledge instance, for Fiat–Shamir, is
+  `Assay.MultiRound.Vole` (on VCVio).
 
 The correlation of `Assay.Vole.Correlation` has the form `Q = V - u • Δ`; QuickSilver's is
 `Q = V + w Δ`, which is the same correlation with the global key `-Δ`.

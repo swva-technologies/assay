@@ -45,7 +45,10 @@ The library has these parts:
    (`template/`, instantiated by `scripts/new_scheme_repo.sh`).
 4. **VOLE in the head** (`Assay.Vole`, Mathlib only): VOLE from seed-tree
    leaves, the VOLE correlation, linear hashing, and the QuickSilver degree
-   check (completeness and soundness), shared by the FAEST and SDitH models.
+   check (completeness and soundness), shared by the FAEST and SDitH models;
+   and the whole proof of polynomial constraints in the ideal-VOLE model
+   (`Assay.Vole.Protocol`), with its round-by-round knowledge instance for the
+   Fiat–Shamir bounds (`Assay.MultiRound.Vole`, on VCVio).
 5. **Binary fields** (`Assay.BinaryField`, Mathlib only; its executable
    arithmetic imports no Mathlib): `F_2[x] / (modulus)` on natural numbers,
    proved to be `GaloisField 2 bits`, with the moduli of AES, FAEST and SDitH
@@ -190,6 +193,7 @@ Assay/
   Signature.lean                    One-key, multi-key and canonical-form signatures, EUF-CMA bounds
   MultiTarget.lean                  Random self-reduction: two-key problem ≤ multi-target problem
   MultiRound.lean                   Multi-round Fiat–Shamir signatures: EUF-NMA and EUF-CMA ≤ key recovery + (q + rounds) · ε (+ simulation); chained hashing, both (+ collisions)
+  MultiRound/Vole.lean              The generic VOLEitH proof as a 3-round KnowledgeExtractionFamily; its EUF-NMA bound
   SeedTree.lean                     GGM seed tree: rebuild from the published cover recovers the revealed leaves
   Problems.lean                     Import file of the problem library (requires VCVio)
   Problem/Basic.lean                Reduction by instance translation
@@ -213,6 +217,7 @@ Assay/
   Vole/Consistency.lean             Linear maps (the consistency check's hash) preserve the correlation; the hash is sound
   Vole/QuickSilver.lean             QuickSilver degree check: completeness, soundness (at most d passing Δ)
   Vole/Rounds.lean                  Counting accepting challenge pairs round by round (a bad first challenge, else at most k)
+  Vole/Protocol.lean                The whole VOLEitH proof in the ideal-VOLE model: completeness, accepting challenges per round
   BinaryField.lean                  Import file of the binary-field layer (Mathlib only)
   BinaryField/Basic.lean            Executable F_2[x]/(modulus) on natural numbers, byte encodings (no Mathlib)
   BinaryField/Algebra.lean          It is polynomial arithmetic, GaloisField 2 bits; Rabin's test with certificates

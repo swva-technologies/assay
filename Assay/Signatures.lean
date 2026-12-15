@@ -17,6 +17,7 @@ public import Assay.Sigma.CanonicalMultiKey
 public import Assay.Signature
 public import Assay.MultiTarget
 public import Assay.MultiRound
+public import Assay.MultiRound.Vole
 
 /-!
 # Group-action signatures
