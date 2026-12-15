@@ -842,6 +842,19 @@ example {α β : Type} [Fintype α] [Fintype β] (P : α × β → Prop) [Decida
       (Finset.univ.filter A).card * Fintype.card β + Fintype.card α * k :=
   Assay.Vole.card_filter_prod_le_add P A h
 
+-- The odd blocks of size `2 ^ j` hold the leaves whose bit `j` is set.
+example {M : Type} [AddCommMonoid M] (g : ℕ → M) (j m : ℕ) :
+    ∑ a ∈ Finset.range m, Assay.Vole.blockSum g j (2 * a + 1) =
+      ∑ x ∈ Finset.range (2 ^ (j + 1) * m), if x.testBit j then g x else 0 :=
+  Assay.Vole.sum_blockSum_odd g j m
+
+-- The verifier's halving on the leaves relabelled around the hidden leaf gives `voleQ`.
+example (K : ℕ) (r : Fin (2 ^ K) → ℕ → ZMod 2) (δ : Fin (2 ^ K)) (j : Fin K) :
+    Assay.Vole.voleV (Assay.Vole.leafLabel K)
+        (fun x => if (x : ℕ) = 0 then 0 else r (Assay.Vole.xorPerm K δ x)) j =
+      Assay.Vole.voleQ (Assay.Vole.leafLabel K) r δ j :=
+  Assay.Vole.voleV_xorPerm K r δ j
+
 end Vole
 
 section BinaryField
