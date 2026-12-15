@@ -87,12 +87,22 @@ keeps the support of the first code inside the original coordinates, and
 
 What is and is not formalised. The terms are data and their values are
 computable functions of `m` and the position; the sizes are polynomial; the
-outputs are proved equal to the encoders. Not formalised is the textbook
-step that evaluating a fixed arithmetic term on numbers of `O(log m)` bits is
-in logarithmic space, so these are logspace (hence polynomial-time)
-reductions. No Turing-machine cost
-model is formalised: Mathlib's `Turing.TM2ComputableInPolyTime` has no
-composition or arithmetic library that would make that step practical.
+outputs are proved equal to the encoders. `Assay/Hardness/UniformCost.lean`
+adds a cost model: a stack machine over `ℕ` whose instructions push `m`, a
+coordinate or a numeral, apply `+`, `-`, `*`, `/`, `%` or a comparison to the
+top values, or read one adjacency bit. Every uniform projection has a fixed
+program that computes each entry (`run_entryProgram`), never holds more
+values than its length (`StackOp.length_le_of_mem_states`), and, at every
+entry inside the output, holds only values below `2 ^ (a (log₂ m + 1) + b)`
+for constants `a`, `b` of the projection (`exists_states_lt_pow`). So each
+entry takes a constant number of operations on a constant number of
+registers of `O(log m)` bits, and the output is enumerated by counters below
+the sides, which are polynomial. Not formalised is the bit-level step: that
+the six operations on `O(log m)`-bit binary numbers, and so such a machine,
+run in logarithmic space on a Turing machine; with it these are logspace
+(hence polynomial-time) reductions. Mathlib's `Turing.TM2ComputableInPolyTime`
+has no composition or arithmetic library that would make that step
+practical.
 
 | Statement | Status |
 |-----------|--------|
@@ -226,9 +236,9 @@ deleted once this proof landed; it remains in the git history.
 
 They are worst-case many-one reductions by uniform projections (§ 1a). They
 say nothing about the average-case hardness that a cryptographic scheme
-needs. No Turing-machine cost model is formalised: that evaluating the
-layout's arithmetic terms is in logspace (hence polynomial time) is the
-textbook fact cited in § 1a, not a Lean theorem.
+needs. The cost model of § 1a stops at a register machine with a constant
+number of `O(log m)`-bit registers; that its six operations run in logspace on
+a Turing machine is the textbook fact cited there, not a Lean theorem.
 
 ## 6. A reduction the other way on a subclass: trivial hulls (`Assay/Hardness/Hull.lean`)
 

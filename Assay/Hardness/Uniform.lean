@@ -31,9 +31,12 @@ This is the class of quantifier-free first-order projections with arithmetic
 the projections of `Assay/Hardness/Projection.lean`. Every term is evaluated
 by a fixed circuit of arithmetic operations on numbers of `O(log m)` bits, so
 a uniform projection is computable in logarithmic space and in polynomial
-time. That last step is the textbook fact that `+`, `-`, `*`, `/`, `%` and
-comparison of binary numbers are logspace-computable; it is not formalised
-here. Everything else is: the terms are data, the side lengths are
+time. `Assay/Hardness/UniformCost.lean` proves the machine-level part: a
+fixed stack program computes every entry, holding a constant number of values,
+each below `2 ^ (a (log₂ m + 1) + b)`. What is cited and not formalised is the
+bit level: that `+`, `-`, `*`, `/`, `%` and comparison of `O(log m)`-bit
+binary numbers, and so that machine, run in logarithmic space on a Turing
+machine. Everything else is: the terms are data, the side lengths are
 polynomially bounded (`ArithTerm.polyBounded_eval`), and the output of every
 uniform projection is an `AdjProjection` (`UniformProjection.eval_toAdjProjection`),
 so the sanity lemmas of `Assay/Hardness/Projection.lean` apply to it.
