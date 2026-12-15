@@ -28,8 +28,10 @@ Run with `lake exe assay_test` (CI does). Any failure raises an error.
 * **The differential runner.** The toy model, with the stream of `differential/toy/toy.c`,
   agrees with itself and with that C version through `differential/nist_sign_driver.c`,
   compiled with AddressSanitizer and UBSan; the runner reports a wrong key, a wrong signature,
-  a model or a reference that accepts everything, a reference that crashes, and an unknown
-  parameter set.
+  a model or a reference that accepts everything, a reference that crashes, one that reads a
+  byte past the signed message, one that leaks (reported by LeakSanitizer at exit), and an
+  unknown parameter set. A rejection case that moves a byte between the message and the
+  signature, leaving the signed message unchanged, is refused by both.
 -/
 
 namespace KatSelfTest
@@ -261,17 +263,36 @@ def differential : IO Unit := do
   expectFailure "a reference that accepts everything" "the reference accepts and the model rejects" <|
     discard <| Differential.checkScheme cfg toyStream
       { self with openSigned := fun _ sm => pure (some (sm.extract 0 (sm.size - 16))) }
-  -- The C version of the toy, through the driver, built with the sanitizers.
+  -- A rejection case that moves the signature's first byte into the message: the signed
+  -- message is unchanged and the reference opens it, but to the original message, so both
+  -- refuse the detached pair.
+  let shifted : SignatureScheme := { toyStream with
+    rejectionCases := fun pk msg sig =>
+      [⟨"the signature's first byte moved into the message", pk, msg.push (sig.get! 0),
+        sig.extract 1 sig.size⟩] }
+  discard <| Differential.checkScheme cfg shifted self
+  -- The C version of the toy, through the driver, built with the sanitizers, and with each
+  -- of its faults.
   let dir : System.FilePath := ".lake" / "differential"
   IO.FS.createDirAll dir
-  let driver := dir / "toy_driver"
-  let cc ← IO.Process.output { cmd := "cc", args := #["-O1", "-g", "-Wall", "-Wextra",
-    "-Werror", "-fsanitize=address,undefined", "-fno-sanitize-recover=all",
-    "-Idifferential/toy", "-o", driver.toString, "differential/nist_sign_driver.c",
-    "differential/toy/toy.c"] }
-  check (cc.exitCode == 0) s!"differential: the toy driver does not compile:\n{cc.stderr}"
+  let build (name : String) (defs : Array String) : IO String := do
+    let driver := (dir / name).toString
+    let cc ← IO.Process.output { cmd := "cc", args := #["-O1", "-g", "-Wall", "-Wextra",
+      "-Werror", "-fsanitize=address,undefined", "-fno-sanitize-recover=all",
+      "-Idifferential/toy"] ++ defs ++ #["-o", driver, "differential/nist_sign_driver.c",
+      "differential/toy/toy.c"] }
+    check (cc.exitCode == 0) s!"differential: {name} does not compile:\n{cc.stderr}"
+    return driver
+  let driver ← build "toy_driver" #[]
   Differential.run { cfg with cases := 20, maxMessageBytes := 5000 }
-    [(toyStream, Differential.Reference.ofProcess "TOY-STREAM" driver.toString)]
+    [(shifted, Differential.Reference.ofProcess "TOY-STREAM" driver)]
+  let leaky ← build "toy_driver_leak" #["-DASSAY_TOY_LEAK"]
+  expectFailure "a leak reported at exit" "after its last answer" <|
+    Differential.run cfg [(toyStream, Differential.Reference.ofProcess "TOY-LEAK" leaky)]
+  let overread ← build "toy_driver_overread" #["-DASSAY_TOY_OVERREAD"]
+  expectFailure "a read one byte past the signed message" "the reference exited with status" <|
+    Differential.run cfg
+      [(toyStream, Differential.Reference.ofProcess "TOY-OVERREAD" overread)]
   expectFailure "a reference that crashes" "the reference exited with status 3" <|
     Differential.run cfg
       [(toyStream, Differential.Reference.ofProcess "TOY-CRASH" "sh" #["-c", "read l; exit 3"])]

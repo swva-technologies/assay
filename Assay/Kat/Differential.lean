@@ -28,14 +28,16 @@ separate process:
   the signature truncated, extended or replaced by random bytes or by the last case's), and
   on the scheme's own and the generic rejection cases, the model's verification and the
   reference's `crypto_sign_open` on the message followed by the signature must give the same
-  verdict, and an accepting `crypto_sign_open` must return that message. Modified inputs that
+  verdict, where the reference accepts when `crypto_sign_open` succeeds and returns that
+  message. Modified inputs that
   both accept are listed: they are other encodings of a valid signature.
 
 The reference is a `Reference`: two `IO` actions in the shape of the NIST API.
 `Reference.ofProcess` runs `differential/nist_sign_driver.c`, compiled with the reference's
 sources, and talks to it in lines of hexadecimal. A crash of the reference, for instance a
 report of AddressSanitizer in a sanitizer build, ends the driver, and the runner reports the
-request it died on. Any disagreement raises an error naming the parameter set, the case and
+request it died on; so does an exit with a nonzero status after the last answer, as when
+LeakSanitizer reports a leak. Any disagreement raises an error naming the parameter set, the case and
 the input, and writes the reference's request to `.lake/differential/` to replay it.
 `Config.fromEnv` reads `DIFF_CASES`, `DIFF_TAMPER`, `DIFF_SEED`, `DIFF_MAX_MLEN` and
 `DIFF_FILES` (a comma-separated list of parameter-set names).
@@ -54,7 +56,7 @@ structure Reference where
   keypairSign : (seed msg : ByteArray) → IO (Option (ByteArray × ByteArray × ByteArray))
   /-- `crypto_sign_open` of a signed message under a public key: the message if accepted. -/
   openSigned : (pk sm : ByteArray) → IO (Option ByteArray)
-  /-- Stop the reference. -/
+  /-- Stop the reference; fails if it does not exit cleanly. -/
   close : IO Unit := pure ()
 
 /-- Bytes in the driver's hexadecimal, `-` for the empty string. -/
@@ -123,7 +125,11 @@ def Reference.ofProcess (name : String) (cmd : String) (args : Array String := #
         child.stdin.putStr "Q\n"
         child.stdin.flush
       catch _ => pure ()
-      discard wait }
+      -- A sanitizer can report at exit (LeakSanitizer does), after every answer was right.
+      let code ← wait
+      unless code == 0 do
+        throw (IO.userError s!"{name}: the reference exited with status {code} after its \
+          last answer (a sanitizer report at exit, such as a leak, above)") }
 
 /-- A scheme's own model as a reference, with signed messages laid out as the message followed
 by the signature; the self-test compares deliberately faulty models with it. -/
@@ -249,17 +255,17 @@ def compareVerdict (s : SignatureScheme) (ref : Reference) (at_ : String)
   if pk.size != s.publicKeyBytes then
     check (!model) s!"{at_}: the model accepts a {pk.size}-byte public key ({what})"
     return false
-  let reference ← ref.openSigned pk (msg ++ sig)
+  -- The model verifies a detached signature on a given message, so the reference accepts
+  -- exactly when `crypto_sign_open` succeeds and returns that message: a signed message can
+  -- also split into another message and a valid signature of it.
+  let reference := (← ref.openSigned pk (msg ++ sig)) == some msg
   match model, reference with
-  | true, some m =>
-    check (m == msg) s!"{at_}: the reference accepts {what}, but returns a \
-      {m.size}-byte message instead of the {msg.size}-byte one"
-    return true
-  | false, none => return false
-  | true, none => throw (IO.userError s!"{at_}: the model accepts and the reference \
+  | true, true => return true
+  | false, false => return false
+  | true, false => throw (IO.userError s!"{at_}: the model accepts and the reference \
       rejects {what}")
-  | false, some m => throw (IO.userError s!"{at_}: the reference accepts and the model \
-      rejects {what} (the reference returns a {m.size}-byte message)")
+  | false, true => throw (IO.userError s!"{at_}: the reference accepts and the model \
+      rejects {what}")
 
 /-- Compare a model with its reference on `cfg.cases` cases. -/
 def checkScheme (cfg : Config) (s : SignatureScheme) (ref : Reference) : IO Counts := do
@@ -331,7 +337,12 @@ def run (cfg : Config) (schemes : List (SignatureScheme × IO Reference)) : IO U
   for (s, start) in schemes.filter (cfg.selects ·.1.name) do
     let t0 ← IO.monoMsNow
     let ref ← start
-    let counts ← try checkScheme cfg s ref finally ref.close
+    -- A failed check is reported as it is; the reference's exit status only after a pass.
+    let counts ← try checkScheme cfg s ref
+      catch e =>
+        try ref.close catch _ => pure ()
+        throw e
+    ref.close
     IO.println s!"{s.name}: keys and signatures of {counts.cases} cases match the \
       reference; {counts.verdicts} verdicts agree ({counts.accepted} accepted) \
       (DIFF_SEED={cfg.seed}, {((← IO.monoMsNow) - t0) / 1000} s)"

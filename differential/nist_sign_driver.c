@@ -55,9 +55,16 @@ static int nibble(char c) {
   return -1;
 }
 
-/* Decode the hexadecimal token `tok` into a fresh buffer of `*len` bytes, with
-   `extra` bytes of zeroed slack after them. */
-static unsigned char *decode(const char *tok, size_t *len, size_t extra) {
+/* A zeroed buffer of exactly `len` bytes, so that AddressSanitizer reports an access one
+   byte past it; `malloc(0)` for the empty one, whose every access is reported. */
+static unsigned char *exact(size_t len) {
+  unsigned char *out = len == 0 ? malloc(0) : calloc(len, 1);
+  if (out == NULL && len != 0) die("out of memory");
+  return out;
+}
+
+/* Decode the hexadecimal token `tok` into a fresh buffer of exactly `*len` bytes. */
+static unsigned char *decode(const char *tok, size_t *len) {
   if (tok == NULL) die("missing field");
   if (strcmp(tok, "-") == 0) {
     *len = 0;
@@ -66,8 +73,7 @@ static unsigned char *decode(const char *tok, size_t *len, size_t extra) {
     if (n % 2 != 0) die("odd-length hexadecimal");
     *len = n / 2;
   }
-  unsigned char *out = calloc(*len + extra + 1, 1);
-  if (out == NULL) die("out of memory");
+  unsigned char *out = exact(*len);
   for (size_t i = 0; i < *len; i++) {
     int hi = nibble(tok[2 * i]), lo = nibble(tok[2 * i + 1]);
     if (hi < 0 || lo < 0) die("not hexadecimal");
@@ -85,13 +91,12 @@ static void emit(const unsigned char *b, size_t len) {
 static void sign_request(char *rest) {
   char *save = NULL;
   size_t seedlen, mlen;
-  unsigned char *seed = decode(strtok_r(rest, " ", &save), &seedlen, 0);
-  unsigned char *m = decode(strtok_r(NULL, " ", &save), &mlen, 0);
+  unsigned char *seed = decode(strtok_r(rest, " ", &save), &seedlen);
+  unsigned char *m = decode(strtok_r(NULL, " ", &save), &mlen);
   if (seedlen != 48) die("the seed must be 48 bytes");
-  unsigned char *pk = calloc(CRYPTO_PUBLICKEYBYTES, 1);
-  unsigned char *sk = calloc(CRYPTO_SECRETKEYBYTES, 1);
-  unsigned char *sm = calloc(mlen + CRYPTO_BYTES, 1);
-  if (pk == NULL || sk == NULL || sm == NULL) die("out of memory");
+  unsigned char *pk = exact(CRYPTO_PUBLICKEYBYTES);
+  unsigned char *sk = exact(CRYPTO_SECRETKEYBYTES);
+  unsigned char *sm = exact(mlen + CRYPTO_BYTES);
   unsigned long long smlen = 0;
   ASSAY_SEED_RANDOMBYTES(seed);
   if (crypto_sign_keypair(pk, sk) != 0) {
@@ -110,12 +115,12 @@ static void sign_request(char *rest) {
 static void open_request(char *rest) {
   char *save = NULL;
   size_t pklen, smlen;
-  unsigned char *pk = decode(strtok_r(rest, " ", &save), &pklen, 0);
-  unsigned char *sm = decode(strtok_r(NULL, " ", &save), &smlen, 0);
+  unsigned char *pk = decode(strtok_r(rest, " ", &save), &pklen);
+  unsigned char *sm = decode(strtok_r(NULL, " ", &save), &smlen);
   /* The public key buffer has the declared size, whatever was sent. */
   if (pklen != CRYPTO_PUBLICKEYBYTES) die("the public key has the wrong size");
-  unsigned char *m = calloc(smlen + 1, 1);
-  if (m == NULL) die("out of memory");
+  /* crypto_sign_open writes at most smlen bytes of message. */
+  unsigned char *m = exact(smlen);
   unsigned long long mlen = 0;
   if (crypto_sign_open(m, &mlen, sm, smlen, pk) == 0) {
     if (mlen > smlen) die("crypto_sign_open accepted with a message longer than its input");

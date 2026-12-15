@@ -10,8 +10,12 @@
  * byte reversal as public key, and as signature an 8-byte nonce r drawn after it followed
  * by r_j xor sk_j xor digest(m), where digest(m) is the byte sum of m plus its length,
  * modulo 256. Its randombytes hands out the 48-byte seed in order.
+ *
+ * For the self-test's faults: ASSAY_TOY_LEAK leaks a buffer in key generation, and
+ * ASSAY_TOY_OVERREAD makes crypto_sign_open read one byte past the signed message.
  */
 
+#include <stdlib.h>
 #include <string.h>
 
 #include "api.h"
@@ -37,7 +41,15 @@ static unsigned char digest(const unsigned char *m, unsigned long long mlen) {
   return d;
 }
 
+#ifdef ASSAY_TOY_LEAK
+static void *volatile leaked;
+#endif
+
 int crypto_sign_keypair(unsigned char *pk, unsigned char *sk) {
+#ifdef ASSAY_TOY_LEAK
+  leaked = malloc(64);
+  leaked = NULL;
+#endif
   randombytes(sk, 8);
   for (int j = 0; j < 8; j++) pk[j] = sk[7 - j];
   return 0;
@@ -57,6 +69,9 @@ int crypto_sign(unsigned char *sm, unsigned long long *smlen, const unsigned cha
 int crypto_sign_open(unsigned char *m, unsigned long long *mlen, const unsigned char *sm,
                      unsigned long long smlen, const unsigned char *pk) {
   if (smlen < 16) return -1;
+#ifdef ASSAY_TOY_OVERREAD
+  if (sm[smlen] == 0xff) return -1;
+#endif
   unsigned long long n = smlen - 16;
   const unsigned char *sig = sm + n;
   unsigned char d = digest(sm, n);
