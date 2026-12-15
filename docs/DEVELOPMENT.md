@@ -546,9 +546,20 @@ reductions between them. The deterministic definitions they use live in
   equivalent codes, and when the slices of the target tensor are linearly
   independent the converse holds too
   (`areMatrixCodeEquivalent_iff_areTensorIsomorphic`): `L` is read off as the
-  change of basis between the two families of slices. The reductions from
-  Hamming-metric code equivalence to matrix code equivalence in the
-  literature need further gadgets and are not formalised.
+  change of basis between the two families of slices. Hamming-metric
+  code equivalence reduces to it (next item).
+- **Hamming metric to rank metric** (`Hardness/MacWilliams.lean`,
+  `Hardness/DiagonalCode.lean`): the MacWilliams extension theorem
+  (`exists_monoCode_eq_of_hammingNorm_eq`): over a finite field, a linear map
+  on a code that preserves Hamming weight is monomial. The proof counts
+  coordinate functionals: weight sums over each subspace `U` count the
+  functionals not vanishing on `U`, and the subspaces `C` and `ker ξ` show
+  that both families meet every line with the same multiplicity. Since
+  `rank (diagonal c)` is the weight of `c`, a sandwich between the diagonal
+  matrix codes `diagCode C`, `diagCode C'` is such an isometry, so
+  `areMatrixCodeEquivalent_diagCode_iff`: monomial code equivalence is matrix
+  code equivalence of the diagonal codes, over every finite field, with no
+  condition on the codes.
 - **Keyed one-way functions** (`Problem/OneWay.lean`): `cipherOwfGenerable E
   keyGen inGen` publishes `(x, E k x)`, the shape of the assumption of
   signatures in the head of a block cipher (FAEST). The key distribution is a

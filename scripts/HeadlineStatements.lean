@@ -865,6 +865,32 @@ example {n : ℕ} {F : Type*} [Field F] {T T' : Assay.Tensor3 n F}
 
 end MatrixCode
 
+section DiagonalCode
+
+-- The MacWilliams extension theorem: over a finite field, a linear map on a code that
+-- preserves Hamming weight is a monomial map.
+example {F ι : Type*} [Field F] [Fintype F] [DecidableEq F] [Fintype ι] {C : Submodule F (ι → F)}
+    (φ : C →ₗ[F] (ι → F)) (hφ : ∀ c : C, hammingNorm (φ c) = hammingNorm (c : ι → F)) :
+    ∃ (π : Equiv.Perm ι) (d : ι → Fˣ), ∀ c : C, Assay.monoCode π d (c : ι → F) = φ c :=
+  Assay.exists_monoCode_eq_of_hammingNorm_eq φ hφ
+
+-- Monomial code equivalence is matrix code equivalence of the diagonal codes, over every
+-- finite field.
+example {F : Type*} [Field F] [Fintype F] {n : ℕ} (C C' : Submodule F (Fin n → F)) :
+    Assay.AreMatrixCodeEquivalent (Assay.diagCode C) (Assay.diagCode C') ↔
+      Assay.AreMonomialEquivalentLinear C C' :=
+  Assay.areMatrixCodeEquivalent_diagCode_iff C C'
+
+-- GI ≤ matrix code equivalence over every finite field.
+example (F : Type*) [Field F] [Fintype F] :
+    ∃ U : Assay.UniformProjection 2, ∀ (m : ℕ) (G₁ G₂ : SimpleGraph (Fin m)),
+      Nonempty (G₁ ≃g G₂) ↔
+        Assay.AreMatrixCodeEquivalent (Assay.diagCode (Assay.spanRows (U.rows F m (Assay.adjBool G₁))))
+          (Assay.diagCode (Assay.spanRows (U.rows F m (Assay.adjBool G₂)))) :=
+  Assay.graphIso_iff_areMatrixCodeEquivalent_diagCode F
+
+end DiagonalCode
+
 section Problems
 
 open OracleSpec OracleComp Matrix

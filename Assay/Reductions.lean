@@ -23,6 +23,8 @@ public import Assay.Hardness.CodePadding
 public import Assay.Hardness.GraphCode
 public import Assay.Hardness.TensorAction
 public import Assay.Hardness.MatrixCode
+public import Assay.Hardness.MacWilliams
+public import Assay.Hardness.DiagonalCode
 public import Assay.Hardness.Isotopy
 public import Assay.Hardness.TensorIsotopy
 public import Assay.Hardness.SquareZeroSplitting
@@ -58,6 +60,10 @@ so `lake build Assay.Reductions` builds the reductions alone. It contains:
 * `Assay.Hardness.MatrixCode` — matrix codes and their equivalence
   `M ↦ A M Bᵀ`; for tensors whose slices are bases, matrix code equivalence
   is `GL³` tensor isomorphism.
+* `Assay.Hardness.MacWilliams`, `Assay.Hardness.DiagonalCode` — the
+  MacWilliams extension theorem (a linear Hamming isometry between codes is
+  monomial, over a finite field), and with it monomial code equivalence ≤
+  matrix code equivalence by diagonal matrices, both directions.
 * `Assay.Hardness.LinearCode`, `Assay.Hardness.GraphCode` — linear
   codes, permutation and monomial code equivalence,
   `graphCode_reducesToLinearCE` and `graphCode_reducesToMonomialCE` (GI ≤
