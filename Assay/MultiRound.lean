@@ -7,7 +7,7 @@
 -/
 
 module
-public import VCVio.CryptoFoundations.FiatShamir.RoundByRound
+public import VCVio.CryptoFoundations.FiatShamir.RoundByRound.Signature
 public import Assay.Problem.Basic
 import VCVio.EvalDist.Monad.Disagreement.Measure
 
@@ -34,6 +34,12 @@ rewinding is needed, so the bound loses no forking factor:
 (`prEvent_nmaExperiment_le`), for a forger making at most `q` random-oracle queries and a
 protocol with round-by-round knowledge error `error`.
 
+With signing queries (EUF-CMA), `unforgeableAdvantage_le` signs with a prover `P` on the
+generated witness (VCVio's `fsSignatureAlg`). VCVio's `unforgeableAdvantage_fsSignatureAlg_le`
+replaces the signer by a simulator `sim` whose transcripts are programmed into the oracle, at a
+cost of `qS * ζ + (qS * qH + C(qS, 2) * rounds) * (rounds * β)`, and turns the adversary into the
+no-message forger `fsNmaForger`, to which `prEvent_nmaExperiment_le` applies.
+
 ## Main definitions
 
 * `Assay.MultiRound.nmaAdversary` — the forger as a Fiat–Shamir adversary on statements.
@@ -43,10 +49,12 @@ protocol with round-by-round knowledge error `error`.
 ## Main results
 
 * `Assay.MultiRound.prEvent_nmaExperiment_le` — the EUF-NMA bound.
+* `Assay.MultiRound.isQueryBoundP_fsNmaForger` — the no-message forger makes at most the
+  adversary's random-oracle queries.
+* `Assay.MultiRound.unforgeableAdvantage_le` — the EUF-CMA bound.
 
-Signing queries need the protocol's zero knowledge and a programmed random oracle; chained
-hashing, where a challenge is derived from the previous digest, needs a collision step to reach
-the whole-context hashing used here. Neither is treated in this file.
+Chained hashing, where a challenge is derived from the previous digest, needs a collision step to
+reach the whole-context hashing used here; it is not treated in this file.
 -/
 
 @[expose] public section
@@ -148,5 +156,68 @@ theorem prEvent_nmaExperiment_le [Inhabited games.Witness]
         (List.find?_isSome (p := (r p.1 ·)) |>.mpr ⟨w, hw, hrel _ _ _ hw'⟩)
       exact Or.inr (by rw [hv, Option.getD_some]; exact List.find?_some hv)
     · exact Or.inl ⟨hacc, fun w hw hw' => h ⟨w, hw, hw'⟩⟩
+
+omit [∀ context message, Decidable (games.rejects context message)] in
+open KnowledgeExtractionFamily in
+/-- The no-message forger built from a chosen-message adversary makes at most as many
+random-oracle queries as the adversary. -/
+theorem isQueryBoundP_fsNmaForger (sim : games.Statement → ProbComp games.FSTranscript)
+    (statement : PK → M → games.Statement)
+    (main : PK → OracleComp ((unifSpec + games.fsSpec) + (M →ₒ games.FSProof))
+      (M × games.FSProof)) (pk : PK) {qS qH : ℕ} (hQ : fsCmaQueryBound (main pk) qS qH) :
+    IsQueryBoundP (fsNmaForger sim statement main pk) (fun t => t.isRight = true) qH := by
+  rw [fsNmaForger, isQueryBoundP_map_iff]
+  refine hQ.2.simulateQ_run_StateT_of_step
+    (q := fun t : (unifSpec + games.fsSpec).Domain => t.isRight = true) (fun t s => ?_) _
+  rcases t with ((n | q) | msg)
+  · simp [fsNmaImpl, isQueryBoundP_map_iff]
+  · simp only [fsNmaImpl, StateT.run_mk, ↓reduceIte]
+    rcases s.1 q with _ | u
+    · simp [isQueryBoundP_map_iff]
+    · simp
+  · simpa [fsNmaImpl, isQueryBoundP_map_iff] using
+      isQueryBoundP_liftM_isRight (hs := games.fsSpec) (sim (statement pk msg))
+
+attribute [local instance] KnowledgeExtractionFamily.fsSpec.sampleable
+
+open KnowledgeExtractionFamily in
+/-- **EUF-CMA of a multi-round Fiat–Shamir signature, straight-line.** The scheme signs with the
+prover `P` on the generated witness. Let the protocol meet the extensional round-by-round
+knowledge conditions with error `error`, let its relation at `statement pk message` imply
+`r pk`, and let `statement pk` be injective. Let `sim` simulate `P`'s transcripts within `ζ` on
+generated keys, and let the query of each round of `P`'s transcript be a given point with
+probability at most `β`. Then an adversary making at most `qS` signing and `qH` random-oracle
+queries wins with probability at most the success of the named key-recovery solver
+`nmaKeyRecovery r statement (fsNmaForger sim statement adv.main)` on `hr`, plus
+`(qH + rounds) * ⨆ round, error round` and
+`qS * ζ + (qS * qH + C(qS, 2) * rounds) * (rounds * β)`. -/
+theorem unforgeableAdvantage_le [Inhabited games.Witness]
+    [∀ round, Inhabited (games.Message round)] [∀ round, Inhabited (games.Challenge round)]
+    (hr : GenerableRelation PK games.Witness r) (statement : PK → M → games.Statement)
+    (hrel : ∀ pk m w, games.relation (statement pk m) w → r pk w = true)
+    {error : Fin rounds → ℝ≥0∞} (hgames : games.ExtensionalConditions error)
+    (P : games.FSProver games.Witness) (sim : games.Statement → ProbComp games.FSTranscript)
+    {ζ β : ℝ≥0∞}
+    (hinj : ∀ pk sk, (pk, sk) ∈ support hr.gen → Function.Injective (statement pk))
+    (hsim : ∀ pk sk, (pk, sk) ∈ support hr.gen → ∀ msg,
+      letI : MeasurableSpace games.FSTranscript := ⊤;
+      measureETVDist (P.honestTranscript (statement pk msg) sk) (sim (statement pk msg)) ≤ ζ)
+    (hpoint : ∀ pk sk, (pk, sk) ∈ support hr.gen → ∀ msg (round : Fin rounds)
+      (query : games.FSQuery),
+      Pr{let tr ← P.honestTranscript (statement pk msg) sk}[
+        games.fsPoint (statement pk msg) tr.1.messages tr.2 round = query] ≤ β)
+    (adv : SignatureAlg.UnforgeableAdversary (fsSignatureAlg P hr.gen statement))
+    {qS qH : ℕ} (hQ : ∀ pk, fsCmaQueryBound (adv.main pk) qS qH) :
+    SignatureAlg.unforgeableAdvantage (ProbCompRuntime.rom games.fsSpec) adv ≤
+      Pr{let b ← hardRelationExperiment hr
+          (nmaKeyRecovery games r statement (fsNmaForger sim statement adv.main))}[b = true] +
+        ((qH + rounds : ℕ) : ℝ≥0∞) * (⨆ round, error round) +
+        (qS * ζ + (qS * qH + qS.choose 2 * rounds) * (rounds * β)) := by
+  refine (unforgeableAdvantage_fsSignatureAlg_le P hr.gen statement sim hinj hsim hpoint adv
+    hQ).trans ?_
+  gcongr ?_ + _
+  rw [← prEvent_eq_evalDist_singleton]
+  exact prEvent_nmaExperiment_le games hr statement hrel hgames _
+    fun pk => isQueryBoundP_fsNmaForger games sim statement adv.main pk (hQ pk)
 
 end Assay.MultiRound

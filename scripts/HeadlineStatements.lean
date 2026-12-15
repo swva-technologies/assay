@@ -504,6 +504,36 @@ example {rounds : ℕ} (games : KnowledgeExtractionFamily rounds) {PK M : Type}
         ((q + rounds : ℕ) : ℝ≥0∞) * ⨆ round, error round :=
   Assay.MultiRound.prEvent_nmaExperiment_le games hr statement hrel hgames forger hq
 
+attribute [local instance] KnowledgeExtractionFamily.fsSpec.sampleable in
+open KnowledgeExtractionFamily in
+example {rounds : ℕ} (games : KnowledgeExtractionFamily rounds) {PK M : Type}
+    {r : PK → games.Witness → Bool} [DecidableEq games.FSQuery]
+    [∀ context message, Decidable (games.rejects context message)] [Inhabited games.Witness]
+    [∀ round, Inhabited (games.Message round)] [∀ round, Inhabited (games.Challenge round)]
+    (hr : GenerableRelation PK games.Witness r) (statement : PK → M → games.Statement)
+    (hrel : ∀ pk m w, games.relation (statement pk m) w → r pk w = true)
+    {error : Fin rounds → ℝ≥0∞} (hgames : games.ExtensionalConditions error)
+    (P : games.FSProver games.Witness) (sim : games.Statement → ProbComp games.FSTranscript)
+    {ζ β : ℝ≥0∞}
+    (hinj : ∀ pk sk, (pk, sk) ∈ support hr.gen → Function.Injective (statement pk))
+    (hsim : ∀ pk sk, (pk, sk) ∈ support hr.gen → ∀ msg,
+      letI : MeasurableSpace games.FSTranscript := ⊤;
+      measureETVDist (P.honestTranscript (statement pk msg) sk) (sim (statement pk msg)) ≤ ζ)
+    (hpoint : ∀ pk sk, (pk, sk) ∈ support hr.gen → ∀ msg (round : Fin rounds)
+      (query : games.FSQuery),
+      Pr{let tr ← P.honestTranscript (statement pk msg) sk}[
+        games.fsPoint (statement pk msg) tr.1.messages tr.2 round = query] ≤ β)
+    (adv : SignatureAlg.UnforgeableAdversary (fsSignatureAlg P hr.gen statement))
+    {qS qH : ℕ} (hQ : ∀ pk, fsCmaQueryBound (adv.main pk) qS qH) :
+    SignatureAlg.unforgeableAdvantage (ProbCompRuntime.rom games.fsSpec) adv ≤
+      Pr{let b ← hardRelationExperiment hr
+          (Assay.MultiRound.nmaKeyRecovery games r statement
+            (fsNmaForger sim statement adv.main))}[b = true] +
+        ((qH + rounds : ℕ) : ℝ≥0∞) * (⨆ round, error round) +
+        (qS * ζ + (qS * qH + qS.choose 2 * rounds) * (rounds * β)) :=
+  Assay.MultiRound.unforgeableAdvantage_le games hr statement hrel hgames P sim hinj hsim hpoint
+    adv hQ
+
 end MultiRound
 
 section Canonical
