@@ -10,7 +10,7 @@
 | Headline statements | `lake env lean scripts/HeadlineStatements.lean` | compiles |
 | Hypothesis consumption | `python3 gates/audit_hypothesis_consumption.py Assay` | zero violations |
 | Manifest drift | `python3 gates/check_manifest_drift.py` | `lakefile.lean` and `lake-manifest.json` agree |
-| Harness self-test | `lake exe kat_selftest` | the NIST harness draws, `.rsp` round trip, toy scheme passes and every injected fault is reported; a toy ACVP vector set passes and every injected fault is reported |
+| Harness self-test | `lake exe kat_selftest` | the NIST harness draws, `.rsp` round trip, toy scheme passes and every injected fault is reported; a toy ACVP vector set passes and every injected fault is reported; the differential runner agrees on a toy scheme with its C version through `differential/nist_sign_driver.c` under AddressSanitizer and UBSan, and reports every injected fault |
 | Template | `scripts/test_template.sh` | a repository created from `template/` builds without warnings and passes its tests and the gates; a commit-pinned one has matching lakefile, manifest and workflow pins |
 | Naming rule | `gates/check_naming.sh <base>` on pull requests | no process-marker names in new declarations |
 

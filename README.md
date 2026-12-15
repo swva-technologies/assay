@@ -51,7 +51,10 @@ The library `Assay` has these parts:
    of the NIST `.rsp` files, the harness's AES-256 counter-mode generator, a
    `SignatureScheme` interface and a runner that replays key generation,
    signing, verification and rejection cases, and a runner of NIST ACVP
-   vector sets (JSON) for standardized algorithms (it imports no Mathlib). The
+   vector sets (JSON) for standardized algorithms (it imports no Mathlib). A
+   differential runner (`Assay.Kat.Differential`) compares a model with its C
+   reference on fresh random and modified inputs, through a driver of the
+   NIST signature API (`differential/`) built with the sanitizers. The
    shared CI gates (`gates/` and the reusable workflow
    `.github/workflows/assay-gates.yml`), which this repository runs on
    itself. A template for scheme repositories (`template/`;
@@ -154,7 +157,9 @@ Assay/MultiRound.lean      multi-round Fiat–Shamir signatures, EUF-NMA by stra
 Assay/Vole/                VOLE-in-the-head layer: VOLE correlation, consistency hash, QuickSilver
 Assay/BinaryField/         binary fields F_2[x]/(modulus), executable and proved GaloisField 2 bits
 Assay/SecurityLevel.lean   NIST categories; the check that a bound's terms reach 2^-λ
-Assay/Kat/                 known-answer-test harness: .rsp files, NIST generator, runner, ACVP vector sets
+Assay/Kat/                 known-answer-test harness: .rsp files, NIST generator, runner, ACVP vector sets,
+                           differential tests against a reference implementation
+differential/              driver of the NIST signature API for the differential tests; toy scheme in C
 gates/                     shared CI gates; .github/workflows/assay-gates.yml runs them
 template/                  scheme-repository template (scripts/new_scheme_repo.sh)
 paper/signatures/          draft paper on the signature library
