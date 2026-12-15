@@ -512,7 +512,9 @@ steps, stated once.
   `keySum`). The verifier draws a key `h` of a linear hash family over `F` (`hash h`, a
   matrix over `F`; `hashF`) and checks `hash h · Q = Ṽ + ũ • Δ` (`HashPasses`),
   draws `γ` and runs QuickSilver on the batched constraint `Σ_k γ_k f_k` against the prover's
-  `d` coefficients (`batch`, `QsPasses`). The extracted witness is the first repetition's
+  `d` coefficients, masked by `d - 1` linear forms of the keys as FAEST and SDitH mask it
+  (`batch`, `QsPasses`; the masks are a polynomial of degree below `d` in `Δ`, `maskPoly`,
+  so they leave QuickSilver's top coefficient alone). The extracted witness is the first repetition's
   bits. `accepts_honest` is completeness. Soundness is four counts, one per way through:
   inconsistent bits survive at most `n₀` keys of a family that maps each nonzero bit vector
   to zero for at most `n₀` keys (`CatchesNonzero`, `card_not_separates_le`; uniform matrices
