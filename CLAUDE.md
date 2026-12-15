@@ -200,6 +200,7 @@ Assay/
   Vole/Correlation.lean             The rows as field elements: the VOLE correlation Q = V - u • Δ
   Vole/Consistency.lean             Linear maps (the consistency check's hash) preserve the correlation; the hash is sound
   Vole/QuickSilver.lean             QuickSilver degree check: completeness, soundness (at most d passing Δ)
+  Vole/Rounds.lean                  Counting accepting challenge pairs round by round (a bad first challenge, else at most k)
   BinaryField.lean                  Import file of the binary-field layer (Mathlib only)
   BinaryField/Basic.lean            Executable F_2[x]/(modulus) on natural numbers, byte encodings (no Mathlib)
   BinaryField/Algebra.lean          It is polynomial arithmetic, GaloisField 2 bits; Rabin's test with certificates

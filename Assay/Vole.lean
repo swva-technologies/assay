@@ -13,6 +13,7 @@ public import Assay.Vole.Convert
 public import Assay.Vole.Correlation
 public import Assay.Vole.Consistency
 public import Assay.Vole.QuickSilver
+public import Assay.Vole.Rounds
 
 /-!
 # VOLE in the head
@@ -32,6 +33,8 @@ It imports only Mathlib.
 * `Assay.Vole.QuickSilver` — the QuickSilver check of a polynomial constraint on committed
   values: completeness, and soundness (a false constraint passes for at most `d` values of
   `Δ`, where `d` bounds its degree).
+* `Assay.Vole.Rounds` — counting accepting challenge pairs round by round, to chain the
+  per-round bounds of a multi-round protocol.
 
 The correlation of `Assay.Vole.Correlation` has the form `Q = V - u • Δ`; QuickSilver's is
 `Q = V + w Δ`, which is the same correlation with the global key `-Δ`.
