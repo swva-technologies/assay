@@ -526,6 +526,16 @@ steps, stated once.
   and challenge, proves the extensional round-by-round knowledge conditions with those
   shares as errors (`voleGames_extensionalConditions`), and applies the EUF-NMA bound of
   `Assay.MultiRound` to it (`prEvent_nmaExperiment_vole_le`).
+- **Polynomial-evaluation hashes** (`Vole/PolynomialHash.lean`). FAEST's VOLE hash reads the
+  first `N` entries of a vector as a polynomial `P` (leading coefficient first) and outputs,
+  under the key `(sd, s₀, p)`, the rows `sd r · P(s₀) + P(pt p r) + x (N + r)` (`polyHash`,
+  `hashF_polyHash`). It catches nonzero vectors (`catchesNonzero_polyHash`): a zero `P` leaves a
+  nonzero mask row; otherwise a passing key has `s₀` among the at most `N - 1` roots or has
+  `sd` fixed by `(s₀, p)`, a `(N - 1)/|F| + |F|^-m` share of uniform keys. The scheme hashes
+  field elements that are lifts of the committed bits; `catchesNonzero_mul` turns a family over
+  `F` into one over the bits, given a lift matrix that keeps nonzero bits nonzero; `packLift`,
+  which keeps some bits and packs blocks of bits through a basis (the masks), is one
+  (`hashF_packLift_ne_zero`).
 
 A scheme fits the generic proof by giving its field, its blocks `ι` (the leaf labels read
 through its basis) and its constraint polynomials, and by proving that its reference

@@ -1,0 +1,246 @@
+/-
+  Assay - machine-checked cryptographic reference specifications
+  Copyright (C) 2026  Adam Hall
+  This program comes with ABSOLUTELY NO WARRANTY.
+  This is free software, and you are welcome to redistribute it
+  under certain conditions. See: https://github.com/hatter6822/Orbcrypt/blob/main/LICENSE
+-/
+
+module
+public import Assay.Vole.Protocol
+public import Mathlib.Algebra.Polynomial.Roots
+import Mathlib.Tactic.LinearCombination
+
+/-!
+# Polynomial-evaluation hashes for the consistency check
+
+FAEST's VOLE hash is not a uniform matrix: it reads the first `N` entries of a vector as the
+coefficients of a polynomial and evaluates it at points drawn from the challenge. Row `r` of the
+hash of `x : Fin (N + m) → F`, under the key `(sd, s₀, p)`, is
+
+  `sd r · P(s₀) + P(pt p r) + x (N + r)`,  `P(t) = Σ_{i < N} x i · t^(N - 1 - i)`
+
+(`polyHash`): the Horner value at `s₀`, weighted by `sd r`, plus the Horner value at a point
+`pt p r` of the row, plus a mask entry. The family catches nonzero vectors: if the polynomial
+part is nonzero, the keys with every row zero either have `s₀` a root (at most `N - 1` of
+them) or have `sd` fixed by `(s₀, p)`; if it is zero, some mask entry is nonzero and no key
+passes. Under a uniform key the probability is at most `(N - 1)/|F| + |F|^-m`.
+
+The schemes apply such a hash to field elements that are themselves `K`-linear images of the
+committed bits (FAEST's masks are lifts of bits). `catchesNonzero_mul` composes: a family over
+`F` that catches nonzero vectors, after a lift matrix that keeps nonzero bits nonzero, catches
+nonzero bits. `packLift` is such a matrix: it keeps `N` bits and packs blocks of `k` bits
+into field elements through independent elements `b` (a basis of `F` over `K`, as for VOLE
+masks), and it keeps nonzero bits nonzero (`hashF_packLift_ne_zero`).
+
+## Main definitions
+
+* `Assay.Vole.hornerValue`, `Assay.Vole.polyHash`, `Assay.Vole.packLift`.
+
+## Main results
+
+* `Assay.Vole.hashF_polyHash` — row `r` of the hash, as above.
+* `Assay.Vole.catchesNonzero_polyHash` — the family catches nonzero vectors with
+  `(N - 1) |F|^m |P| + |F| |P|` exceptions among `|F|^(m+1) |P|` keys.
+* `Assay.Vole.catchesNonzero_mul` — composition with a lift matrix.
+* `Assay.Vole.hashF_packLift_ne_zero` — packing blocks of bits through elements independent
+  over the bits' field keeps nonzero bits nonzero, as `catchesNonzero_mul` needs.
+-/
+
+@[expose] public section
+
+namespace Assay.Vole
+
+open Finset Polynomial
+
+variable {F : Type*} [Field F] {N m : ℕ}
+
+/-- The polynomial with coefficients `x 0, …, x (N-1)` (leading first), at `t`:
+`Σ_{i < N} x i · t^(N - 1 - i)`. -/
+def hornerValue (x : Fin (N + m) → F) (t : F) : F :=
+  ∑ i : Fin N, x (Fin.castAdd m i) * t ^ (N - 1 - (i : ℕ))
+
+/-- The polynomial-evaluation hash under the key `(sd, s₀, p)`: row `r` has coefficient
+`sd r · s₀^(N-1-i) + (pt p r)^(N-1-i)` at position `i < N` and `1` at the mask position
+`N + r`. -/
+def polyHash {P : Type*} (pt : P → Fin m → F) (k : (Fin m → F) × F × P) (r : Fin m) :
+    Fin (N + m) → F :=
+  Fin.addCases (fun i : Fin N => k.1 r * k.2.1 ^ (N - 1 - (i : ℕ)) + pt k.2.2 r ^ (N - 1 - (i : ℕ)))
+    (fun j => if j = r then 1 else 0)
+
+/-- Row `r` of the polynomial hash: `sd r · P(s₀) + P(pt p r) + x (N + r)`. -/
+theorem hashF_polyHash {P : Type*} (pt : P → Fin m → F) (k : (Fin m → F) × F × P)
+    (x : Fin (N + m) → F) (r : Fin m) :
+    hashF (polyHash pt k) x r =
+      k.1 r * hornerValue x k.2.1 + hornerValue x (pt k.2.2 r) + x (Fin.natAdd N r) := by
+  -- Split the positions into the polynomial part and the masks.
+  simp only [hashF, polyHash, hornerValue, Fin.sum_univ_add, Fin.addCases_left,
+    Fin.addCases_right, add_mul, Finset.sum_add_distrib, Finset.mul_sum, ite_mul, one_mul,
+    zero_mul, Finset.sum_ite_eq', Finset.mem_univ, ite_true]
+  congr 1
+  congr 1 <;> exact Finset.sum_congr rfl fun i _ => by ring
+
+/-- The polynomial whose value `hornerValue` computes. -/
+noncomputable def hornerPoly (x : Fin (N + m) → F) : F[X] :=
+  ∑ i : Fin N, C (x (Fin.castAdd m i)) * X ^ (N - 1 - (i : ℕ))
+
+/-- `hornerPoly x` evaluates to `hornerValue x`. -/
+theorem eval_hornerPoly (x : Fin (N + m) → F) (t : F) :
+    (hornerPoly x).eval t = hornerValue x t := by
+  simp [hornerPoly, hornerValue, eval_finsetSum]
+
+/-- `hornerPoly x` has degree at most `N - 1`. -/
+theorem natDegree_hornerPoly_le (x : Fin (N + m) → F) : (hornerPoly x).natDegree ≤ N - 1 := by
+  -- Each term has degree at most `N - 1 - i ≤ N - 1`.
+  refine natDegree_sum_le_of_forall_le _ _ fun i _ => (natDegree_C_mul_X_pow_le _ _).trans ?_
+  omega
+
+/-- The coefficient of `t^(N-1-i)` in `hornerPoly x` is `x i`. -/
+theorem coeff_hornerPoly (x : Fin (N + m) → F) (i : Fin N) :
+    (hornerPoly x).coeff (N - 1 - (i : ℕ)) = x (Fin.castAdd m i) := by
+  -- Only the term of `i` has exponent `N - 1 - i`.
+  rw [hornerPoly, finsetSum_coeff, Finset.sum_eq_single i (fun j _ hj => by
+    rw [coeff_C_mul_X_pow, ite_eq_right_iff]
+    intro h
+    exact absurd (Fin.ext (by omega)) hj) (by simp)]
+  simp
+
+/-- A nonzero coefficient makes `hornerPoly x` nonzero. -/
+theorem hornerPoly_ne_zero {x : Fin (N + m) → F} {i : Fin N} (hi : x (Fin.castAdd m i) ≠ 0) :
+    hornerPoly x ≠ 0 := fun h => hi (by rw [← coeff_hornerPoly x i, h, coeff_zero])
+
+/-- Hashing after a lift matrix is hashing with the product matrix. -/
+theorem hashF_hashF {L L' : ℕ} (G : Fin m → Fin L' → F) (M : Fin L' → Fin L → F)
+    (v : Fin L → F) :
+    hashF (fun r i => ∑ j, G r j * M j i) v = hashF G (hashF M v) := by
+  -- Swap the two sums.
+  funext r
+  simp only [hashF, Finset.sum_mul, Finset.mul_sum, mul_assoc]
+  exact Finset.sum_comm
+
+/-- **Composition with a lift matrix.** A family over `F` that catches nonzero vectors, applied
+after a matrix `M` that maps nonzero bits (read in `F`) to nonzero vectors, catches nonzero bits
+with the same number of exceptions. -/
+theorem catchesNonzero_mul [DecidableEq F] {K : Type*} [Field K] [Algebra K F] {C : Type*}
+    [Fintype C] {L L' : ℕ} {G : C → Fin m → Fin L' → F} {n : ℕ} (hG : CatchesNonzero F G n)
+    (M : Fin L' → Fin L → F) (hM : ∀ w : Fin L → K, w ≠ 0 → hashF M (liftBits w) ≠ 0) :
+    CatchesNonzero K (fun h r i => ∑ j, G h r j * M j i) n := by
+  -- A key that kills `w` kills its nonzero lift `M w`.
+  intro w hw
+  refine (Finset.card_le_card fun h hh => ?_).trans (hG _ (hM w hw))
+  simp only [mem_filter, mem_univ, true_and, hashF_hashF] at hh ⊢
+  exact hh
+
+/-! ## Packing bits into field elements -/
+
+/-- The lift that keeps `N` bits as they are and packs `M` blocks of `k` bits into field
+elements through `b`: output `N + a` is `Σ_c b c · w (N + k a + c)` (blocks indexed by
+`finProdFinEquiv`). -/
+def packLift {M k : ℕ} (b : Fin k → F) (o : Fin (N + M)) (i : Fin (N + M * k)) : F :=
+  Fin.addCases (fun o' : Fin N => Fin.addCases (fun i' : Fin N => if i' = o' then 1 else 0)
+      (fun _ => 0) i)
+    (fun a : Fin M => Fin.addCases (fun _ => 0)
+      (fun j => if (finProdFinEquiv.symm j).1 = a then b (finProdFinEquiv.symm j).2 else 0) i) o
+
+/-- The packed vector: the first `N` entries unchanged, then block `a` packed through `b`. -/
+theorem hashF_packLift {M k : ℕ} (b : Fin k → F) (v : Fin (N + M * k) → F) :
+    hashF (packLift (N := N) (M := M) b) v =
+      Fin.addCases (fun o : Fin N => v (Fin.castAdd _ o))
+        (fun a : Fin M => ∑ c, b c * v (Fin.natAdd N (finProdFinEquiv (a, c)))) := by
+  -- Positions outside the output's block contribute nothing.
+  funext o
+  refine Fin.addCases (fun o => ?_) (fun a => ?_) o
+  · simp [hashF, packLift, Fin.sum_univ_add, ite_mul, Finset.sum_ite_eq']
+  · simp only [hashF, packLift, Fin.sum_univ_add, Fin.addCases_left, Fin.addCases_right, zero_mul,
+      Finset.sum_const_zero, zero_add, ite_mul]
+    rw [← finProdFinEquiv.sum_comp, Fintype.sum_prod_type]
+    simp
+
+/-- **Packing through independent elements keeps nonzero bits nonzero.** If `b` is linearly
+independent over `K`, a nonzero bit vector packs to a nonzero vector. -/
+theorem hashF_packLift_ne_zero {K : Type*} [Field K] [Algebra K F] {M k : ℕ} {b : Fin k → F}
+    (hb : LinearIndependent K b) {w : Fin (N + M * k) → K} (hw : w ≠ 0) :
+    hashF (packLift (N := N) (M := M) b) (liftBits w) ≠ 0 := by
+  -- A nonzero kept bit shows directly; a nonzero packed bit makes its block's combination
+  -- nonzero by independence.
+  intro h
+  apply hw
+  funext i
+  refine Fin.addCases (fun i => ?_) (fun j => ?_) i
+  · have := congrFun h (Fin.castAdd M i)
+    simp only [hashF_packLift, Fin.addCases_left, Pi.zero_apply, liftBits] at this
+    rw [Pi.zero_apply]
+    exact (algebraMap K F).injective (by rw [this, map_zero])
+  · obtain ⟨⟨a, c⟩, rfl⟩ := finProdFinEquiv.surjective j
+    have := congrFun h (Fin.natAdd N a)
+    simp only [hashF_packLift, Fin.addCases_right, Pi.zero_apply] at this
+    have hsum : ∑ c', w (Fin.natAdd N (finProdFinEquiv (a, c'))) • b c' = 0 := by
+      rw [← this]
+      exact Finset.sum_congr rfl fun c' _ => by rw [Algebra.smul_def, mul_comm]; rfl
+    exact Fintype.linearIndependent_iff.1 hb _ hsum c
+
+variable [Fintype F] [DecidableEq F]
+
+/-- **The polynomial hash catches nonzero vectors**: for `x ≠ 0`, at most
+`(N - 1) |F|^m |P| + |F| |P|` keys `(sd, s₀, p)` hash `x` to zero, among `|F|^(m+1) |P|`. -/
+theorem catchesNonzero_polyHash {P : Type*} [Fintype P] (pt : P → Fin m → F) :
+    CatchesNonzero F (polyHash (N := N) pt)
+      ((N - 1) * Fintype.card F ^ m * Fintype.card P + Fintype.card F * Fintype.card P) := by
+  classical
+  -- Either the polynomial part is zero (then a mask entry is nonzero and no key passes), or
+  -- a passing key has `s₀` a root, or has `sd` fixed by `(s₀, p)`.
+  intro w hw
+  have hlift : liftBits (F := F) w = w := funext fun i => rfl
+  rw [hlift]
+  by_cases ha : ∀ i : Fin N, w (Fin.castAdd m i) = 0
+  · -- Some mask entry is nonzero.
+    obtain ⟨r, hr⟩ : ∃ r : Fin m, w (Fin.natAdd N r) ≠ 0 := by
+      by_contra h
+      push Not at h
+      exact hw (funext fun i => Fin.addCases (fun i => ha i) (fun r => h r) i)
+    have hzero : ∀ t, hornerValue w t = 0 := fun t => by
+      simp [hornerValue, ha]
+    refine (Finset.card_eq_zero.2 (Finset.filter_eq_empty_iff.2 fun k _ hk => hr ?_)).le.trans
+      (Nat.zero_le _)
+    have := congrFun hk r
+    rwa [hashF_polyHash, hzero, hzero, mul_zero, zero_add, zero_add] at this
+  push Not at ha
+  obtain ⟨i, hi⟩ := ha
+  have hP := hornerPoly_ne_zero hi
+  set roots := univ.filter fun s : F => hornerValue w s = 0 with hroots
+  have hcard : roots.card ≤ N - 1 := by
+    calc roots.card ≤ (hornerPoly w).roots.toFinset.card := by
+          refine Finset.card_le_card fun s hs => ?_
+          simp only [hroots, mem_filter, mem_univ, true_and] at hs
+          simp [Multiset.mem_toFinset, mem_roots hP, IsRoot, eval_hornerPoly, hs]
+      _ ≤ Multiset.card (hornerPoly w).roots := Multiset.toFinset_card_le _
+      _ ≤ (hornerPoly w).natDegree := card_roots' _
+      _ ≤ N - 1 := natDegree_hornerPoly_le w
+  -- The key `sd` that a pair `(s₀, p)` with `P(s₀) ≠ 0` forces.
+  let sdOf : F × P → Fin m → F := fun y r =>
+    -(hornerValue w (pt y.2 r) + w (Fin.natAdd N r)) / hornerValue w y.1
+  have hsub : (univ.filter fun k : (Fin m → F) × F × P => hashF (polyHash pt k) w = 0) ⊆
+      (univ ×ˢ (roots ×ˢ univ)) ∪
+        (univ : Finset (F × P)).image fun y => (sdOf y, y.1, y.2) := by
+    intro k hk
+    simp only [mem_filter, mem_univ, true_and] at hk
+    by_cases h0 : hornerValue w k.2.1 = 0
+    · exact mem_union_left _ (by simp [hroots, h0])
+    · refine mem_union_right _ (mem_image.2 ⟨(k.2.1, k.2.2), mem_univ _, ?_⟩)
+      obtain ⟨sd, s0, p⟩ := k
+      simp only [Prod.mk.injEq, and_true]
+      funext r
+      have := congrFun hk r
+      rw [hashF_polyHash, Pi.zero_apply] at this
+      simp only at this h0 ⊢
+      rw [show sdOf (s0, p) r = -(hornerValue w (pt p r) + w (Fin.natAdd N r)) /
+        hornerValue w s0 from rfl, div_eq_iff h0]
+      linear_combination -this
+  refine (Finset.card_le_card hsub).trans ((card_union_le _ _).trans (add_le_add ?_ ?_))
+  · rw [card_product, card_product, card_univ, card_univ, Fintype.card_fun, Fintype.card_fin]
+    calc Fintype.card F ^ m * (roots.card * Fintype.card P)
+        ≤ Fintype.card F ^ m * ((N - 1) * Fintype.card P) := by gcongr
+      _ = (N - 1) * Fintype.card F ^ m * Fintype.card P := by ring
+  · exact card_image_le.trans (by rw [card_univ, Fintype.card_prod])
+
+end Assay.Vole
