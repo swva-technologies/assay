@@ -571,6 +571,10 @@ with: AES's `F_{2^8}` and the `F_{2^λ}` of FAEST and SDitH. Elements are natura
   low word of a XOR of naturals is the XOR of the low words; an array built by appending
   `A 0, …, A (n-1)` has entry `d` of `A i` at offset `Σ_{t<i} |A t| + d`. Scheme models use
   these to prove what their word-level helpers compute.
+- **Horner's rule** (`BinaryField/Horner.lean`): `hornerFold F n s xs k` evaluates, in lanes
+  `0, …, n - 1` at once, the polynomial with coefficients `x_0, …, x_k` (leading first) at the
+  lane's point `s_j`, as universal hashes compute it; `hornerFold_spec` says lane `j` holds
+  `Σ_{i ≤ k} x_i s_j^(k-i)`.
 
 ## 7. The problem library
 
