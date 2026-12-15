@@ -563,7 +563,8 @@ reductions between them. The deterministic definitions they use live in
   vectors are a fraction `m^w / C(w m, w)` of the weight-`w` vectors) and
   `card_perm_regular_mul_choose` (a random permutation makes a weight-`w`
   support regular with that probability). This is Theorem 5.1 of the SDitH
-  specification. A systematic-form `H = [I | H']`, as in SDitH, is not
+  specification with the same number of parity checks on both sides; the
+  specification's own version drops rows (next item). A systematic-form `H = [I | H']`, as in SDitH, is not
   permutation-invariant, so the bound applies to SD with uniform `H`;
   `Problem/Systematic.lean` closes that gap. Multiplying an instance on the
   left by an invertible matrix keeps its solutions, so `systematicReduction`
@@ -575,6 +576,26 @@ reductions between them. The deterministic definitions they use live in
   `p = ∏_{i < c} (1 - q^{i - c})` that `L` is invertible (`card_isUnit_det`;
   about `0.289` over `F₂`), and `sdReduction_systematic_bound`: SD on uniform
   `H` reduces to RSD on systematic `H`, losing `C(w m, w) / m^w · 1 / p`.
+- **Truncated instances** (`Problem/Truncation.lean`): Theorem 5.1 of the
+  SDitH specification reduces SD with `c + r` rows (at the Gilbert–Varshamov
+  bound) to RSD with `c` rows: permute the columns, keep the first `c` rows,
+  solve, and check the answer against all rows (`truncReduction`). The answer
+  passes when it is the planted secret. The specification multiplies by the
+  probability `≈ e^{-1/θ}` that the RSD solution is unique, a step it calls
+  heuristic; a solver's success may depend on how many solutions an instance
+  has, so that factor is not proved for arbitrary solvers. Proved instead:
+  `truncReduction_planted_bound` (exact: `m^w / C(w m, w)` times the
+  probability of returning the planted secret is at most the SD success),
+  `prEvent_rsd_le_planted_add` (RSD success ≤ planted success + the
+  probability `δ` that another regular vector has the planted syndrome),
+  `prEvent_collision_le` with `prEvent_mulVec_eq_zero_uniform` (`δ ≤ (R - 1)
+  / q^c` for uniform matrices, `R` regular vectors), and together
+  `truncReduction_bound`: `m^w / C(w m, w) · (Pr[RSD] - δ) ≤ Pr[SD]`. The
+  additive `δ` replaces the factor `e^{-1/θ}`; the bound says nothing for RSD
+  success below `δ`, which for SDitH's parameter sets is about `2^{-10}` to
+  `2^{-12}`. The same-size reduction `sdReduction_bound` has no `δ` at all, at
+  the price of an SD instance with `c` rows, above the Gilbert–Varshamov
+  bound.
 - **Weak keys for code equivalence** (`Hardness/Hull.lean`): when a code's
   hull `C ∩ C^⊥` is trivial, `C` and `C^⊥` are complementary and the
   projection `P_C` onto `C` along `C^⊥` depends only on the code. Maps

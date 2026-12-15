@@ -12,6 +12,7 @@ public import Assay.Problem.Basic
 public import Assay.Problem.CodeEquivalence
 public import Assay.Problem.SyndromeDecoding
 public import Assay.Problem.Systematic
+public import Assay.Problem.Truncation
 public import Assay.Problem.GroupAction
 public import Assay.Problem.Leakage
 public import Assay.Problem.OneWay
@@ -30,6 +31,10 @@ maps, regular supports) are in `Assay.Hardness`, which builds without VCVio.
 * `Assay.Problem.SyndromeDecoding` — syndrome decoding and regular syndrome decoding
   (`sdGenerable`, `rsdGenerable`) and the reduction from the first to the second
   (`sdReduction_bound`).
+* `Assay.Problem.Truncation` — the reduction of the SDitH specification's Theorem 5.1, from SD
+  with `c + r` parity checks to RSD with `c`, with an exact bound against the planted secret
+  and an additive bound in place of the specification's heuristic factor `e^{-1/θ}`
+  (`truncReduction_bound`).
 * `Assay.Problem.GroupAction` — random self-reducibility within an orbit (worst case equals
   average case for a fixed base point), with and without canonical forms, and the multi-target
   to two-key reduction modulo a second action.

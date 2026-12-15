@@ -197,6 +197,7 @@ Assay/
   Problem/CodeEquivalence.lean      Monomial code equivalence on a key distribution
   Problem/SyndromeDecoding.lean     SD and regular SD problems, the reduction from SD to RSD
   Problem/Systematic.lean           Systematic parity-check matrices [I | H']: the SD-to-RSD reduction covers them
+  Problem/Truncation.lean           SDitH Thm 5.1 with dropped rows: exact planted bound, additive collision term
   Problem/GroupAction.lean          Rerandomisation within an orbit; multi-target to two-key modulo H
   Problem/Leakage.lean              Complete invariants reveal only the orbit; a point of the orbit can fix the secret
   Problem/OneWay.lean               Key recovery for a keyed one-way function; VCVio's one-wayness experiment
