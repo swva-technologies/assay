@@ -169,6 +169,8 @@ Assay/
     GraphCode.lean                  Linear-code encoder of simple graphs, both directions, any field
     TensorAction.lean               Tensor3, GL³ MulAction, AreTensorIsomorphic, DigraphIsoReducesToTI statement
     MatrixCode.lean                 Matrix codes; for bases, their equivalence is GL³ tensor isomorphism
+    MacWilliams.lean                MacWilliams extension theorem: linear Hamming isometries of codes are monomial
+    DiagonalCode.lean               Monomial code equivalence ≤ matrix code equivalence (diagonal matrices), both ways
     Isotopy.lean                    Isotopy of algebras; Albert: isotopic unital algebras are isomorphic
     TensorIsotopy.lean              GL³-isomorphic structure tensors ⇒ isotopy ⇒ algebra isomorphism
     SquareZeroSplitting.lean        Algebra isomorphisms of radical-square-zero algebras preserve the quiver
