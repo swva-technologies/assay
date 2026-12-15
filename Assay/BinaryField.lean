@@ -11,6 +11,7 @@ module
 public import Assay.BinaryField.Basic
 public import Assay.BinaryField.Algebra
 public import Assay.BinaryField.Moduli
+public import Assay.BinaryField.Words
 
 /-!
 # Binary fields
@@ -18,5 +19,6 @@ public import Assay.BinaryField.Moduli
 Import file of the binary-field layer: executable arithmetic in `F_2[x] / (modulus)` on natural
 numbers (`Assay.BinaryField.Basic`, no Mathlib), its identification with polynomial arithmetic
 and with `GaloisField 2 bits` (`Assay.BinaryField.Algebra`), and the fields in use with their
-moduli proved irreducible (`Assay.BinaryField.Moduli`).
+moduli proved irreducible (`Assay.BinaryField.Moduli`), and lemmas about the words and arrays of
+executable bit code (`Assay.BinaryField.Words`).
 -/

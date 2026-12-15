@@ -226,6 +226,7 @@ Assay/
   BinaryField/Basic.lean            Executable F_2[x]/(modulus) on natural numbers, byte encodings (no Mathlib)
   BinaryField/Algebra.lean          It is polynomial arithmetic, GaloisField 2 bits; Rabin's test with certificates
   BinaryField/Moduli.lean           The fields of AES, FAEST and SDitH, moduli proved irreducible
+  BinaryField/Words.lean            UInt64 XOR, shifts and low bits; arrays built by folds or Array.modify
   SecurityLevel.lean                NIST categories; a bound as terms count / space; the check that it is at most 2^-λ
 differential/                       Driver of the NIST signature API for the differential tests; toy scheme in C
 gates/                              Shared CI gates (also used by scheme repositories)
