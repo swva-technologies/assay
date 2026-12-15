@@ -242,6 +242,8 @@ For `[Group G] [SampleableType G] [MulAction G X] [DecidableEq X]`
   reads the proof's challenges back from the oracle into its table, so it makes
   `qH + qS · rounds` hash queries, and `unforgeableAdvantage_le` applies to it;
   the collision term counts `qH + qS · rounds + rounds` chained queries.
+  `Assay/MultiRound/Vole.lean` instantiates these bounds for the generic
+  VOLE-in-the-head proof of § 5.
 
 Security of any concrete instance is **Proved under assumption**: the
 assumption that the group-action relation is hard on average for the chosen
@@ -502,11 +504,35 @@ steps, stated once.
   `|A| |β| + |α| k` pairs accept (`card_filter_prod_le_add`), that is
   `Pr[A] + k / |β|`; `card_filter_prod_le` and `card_filter_prod_le_right` are the cases
   without a bad set. A scheme chains its per-round bounds with these.
+- **The proof** (`Vole/Protocol.lean`). The steps above, put together once, in the ideal-VOLE
+  model: the prover commits to the bits `u e` of `τ` repetitions (after the corrections) and
+  the tags `V`; the verifier's keys are `Q i = V i + Σ_e u e i • Δ_e` with blocks
+  `Δ_e = ι e (x e)` of the key `x : ∀ e, X e` drawn last (the blocks may differ in
+  size, as FAEST's trees of two depths do) and `Δ = Σ_e Δ_e` (`blockKeys`,
+  `keySum`). The verifier draws a key `h` of a linear hash family over `F` (`hash h`, a
+  matrix over `F`; `hashF`) and checks `hash h · Q = Ṽ + ũ • Δ` (`HashPasses`),
+  draws `γ` and runs QuickSilver on the batched constraint `Σ_k γ_k f_k` against the prover's
+  `d` coefficients (`batch`, `QsPasses`). The extracted witness is the first repetition's
+  bits. `accepts_honest` is completeness. Soundness is four counts, one per way through:
+  inconsistent bits survive at most `n₀` keys of a family that maps each nonzero bit vector
+  to zero for at most `n₀` keys (`CatchesNonzero`, `card_not_separates_le`; uniform matrices
+  over the bits give `n₀ / |C| = |K|^-m`, `catchesNonzero_matrixHash`, and FAEST's
+  polynomial-evaluation hash its own share) and a separating hash lets a `1 / k` share of keys through, for blocks of at least `k` values
+  (`card_hashPasses_le`); a violated
+  constraint vanishes after batching for a `|F|^-1` share of `γ` (`card_batch_eq_zero_le`)
+  and otherwise passes QuickSilver for at most `d` keys when `x ↦ Δ` is injective
+  (`card_qsPasses_le`). `Assay/MultiRound/Vole.lean` (on VCVio) packages this as a
+  three-round `KnowledgeExtractionFamily` (`voleGames`) whose contexts record every message
+  and challenge, proves the extensional round-by-round knowledge conditions with those
+  shares as errors (`voleGames_extensionalConditions`), and applies the EUF-NMA bound of
+  `Assay.MultiRound` to it (`prEvent_nmaExperiment_vole_le`).
 
-What remains for a full VOLE-in-the-head bound: zero knowledge from the masking
-values, and the Fiat–Shamir transform of the multi-round proof. A scheme repository proves
-that its reference computes the objects above (its leaf labelling, basis and constraint
-polynomials).
+A scheme fits the generic proof by giving its field, its blocks `ι` (the leaf labels read
+through its basis) and its constraint polynomials, and by proving that its reference
+verifier accepts only when `Accepts` holds and its relation follows from `Satisfies`. What
+remains for a full VOLE-in-the-head bound: zero knowledge from the masking values, the
+binding of the seed commitments (the ideal-VOLE model takes the committed bits as given), and
+the scheme's refinement proof above.
 
 ## 6. Binary fields
 
