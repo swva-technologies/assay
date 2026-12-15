@@ -33,7 +33,10 @@ The library has these parts:
    build without VCVio.
 2. **Group-action signatures** (`Assay.Signatures`: `Assay.Sigma.*`,
    `Assay.Signature`, `Assay.MultiTarget`, `Assay.SeedTree`): LESS-style
-   identification and Fiat–Shamir signatures on group actions, on VCVio.
+   identification and Fiat–Shamir signatures on group actions, on VCVio;
+   and `Assay.MultiRound`, multi-round Fiat–Shamir signatures (the
+   VOLE-in-the-head shape) bounded through VCVio's round-by-round
+   Fiat–Shamir theorem.
 3. **The framework**: the known-answer-test harness (`Assay.Kat`: `.rsp`
    parsing, the NIST generator, the `SignatureScheme` interface and the
    runner; it imports no Mathlib) and the shared CI gates (`gates/`, the
@@ -116,8 +119,9 @@ scripts/new_scheme_repo.sh FAEST ../assay-faest   # a new scheme repository from
 **Toolchain.** Lean `v4.36.0`, Mathlib `fc4f59e` (tag `v4.36.0`), the pin
 VCVio uses (see `lean-toolchain`, `lakefile.lean`). VCVio itself is pinned to
 the `swva-technologies/VCVio` fork (upstream main plus the generated-key HVZK
-patch, the Σ-protocol combinators, and Rijndael and the NIST known-answer-test
-generator used downstream) until those changes merge upstream.
+patch, the Σ-protocol combinators, Rijndael and the NIST known-answer-test
+generator used downstream, and multi-round Fiat–Shamir from round-by-round
+knowledge) until those changes merge upstream.
 
 **Cloud agent sessions.** The Mathlib cache host and
 `reservoir.lean-lang.org` may be blocked by the session's network policy.
@@ -178,6 +182,7 @@ Assay/
   Sigma/CanonicalMultiKey.lean      Multi-key protocol modulo H: the LESS shape
   Signature.lean                    One-key, multi-key and canonical-form signatures, EUF-CMA bounds
   MultiTarget.lean                  Random self-reduction: two-key problem ≤ multi-target problem
+  MultiRound.lean                   Multi-round Fiat–Shamir signatures: EUF-NMA ≤ key recovery + (q + rounds) · ε
   SeedTree.lean                     GGM seed tree: rebuild from the published cover recovers the revealed leaves
   Problems.lean                     Import file of the problem library (requires VCVio)
   Problem/Basic.lean                Reduction by instance translation

@@ -32,7 +32,7 @@ require mathlib from git "https://github.com/leanprover-community/mathlib4" @ "f
 -- which the multi-key signatures need, and the Σ-protocol products, parallel
 -- repetition and special HVZK moved there from this repository. Return to
 -- Verified-zkEVM/VCV-io once those changes are merged upstream.
-require VCVio from git "https://github.com/swva-technologies/VCVio" @ "c9d2d3aa1db98b3173b7fbb1459a9edc1be3fc89"
+require VCVio from git "https://github.com/swva-technologies/VCVio" @ "a300a9eab28bafb3e7223f3c4ede54c1e4a17dd8"
 
 -- One library: the root module `Assay` and every `Assay.*` submodule, so stray
 -- files outside `Assay/` are never built. `lake build Assay.Reductions` builds

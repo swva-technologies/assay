@@ -1,0 +1,152 @@
+/-
+  Assay - machine-checked cryptographic reference specifications
+  Copyright (C) 2026  Adam Hall
+  This program comes with ABSOLUTELY NO WARRANTY.
+  This is free software, and you are welcome to redistribute it
+  under certain conditions. See: https://github.com/hatter6822/Orbcrypt/blob/main/LICENSE
+-/
+
+module
+public import VCVio.CryptoFoundations.FiatShamir.RoundByRound
+public import Assay.Problem.Basic
+import VCVio.EvalDist.Monad.Disagreement.Measure
+
+/-!
+# Multi-round Fiat–Shamir signatures without signing queries
+
+A multi-round public-coin protocol, given as VCVio's
+`RoundByRound.KnowledgeExtractionFamily`, becomes a signature scheme by Fiat–Shamir: the statement
+proved is the public key together with the message, and every challenge is the random oracle's
+answer at the round, the context before it (which contains the statement) and the prover's
+message. This is the shape of VOLE-in-the-head and MPC-in-the-head signatures.
+
+This file bounds forgery without signing queries (EUF-NMA) by a key-recovery problem of the
+problem library. The key pair is drawn by a VCVio `GenerableRelation` `hr` for a relation `r`,
+`statement pk message` is the protocol's statement for a key and a message, and the protocol's
+relation at `statement pk message` implies `r pk`. The forger receives the public key, queries
+the random oracle and outputs a message with a proof.
+
+The key-recovery solver is named: `nmaKeyRecovery r statement forger` runs the forger and the
+verifier against the lazily sampled random oracle and returns the first candidate witness of the
+verifier's walk that satisfies `r` (VCVio's straight-line extractor, `fsExtractionRun`). No
+rewinding is needed, so the bound loses no forking factor:
+`Pr[forgery] ≤ Pr[the solver recovers a key] + (q + rounds) * ⨆ round, error round`
+(`prEvent_nmaExperiment_le`), for a forger making at most `q` random-oracle queries and a
+protocol with round-by-round knowledge error `error`.
+
+## Main definitions
+
+* `Assay.MultiRound.nmaAdversary` — the forger as a Fiat–Shamir adversary on statements.
+* `Assay.MultiRound.nmaExperiment` — draw a key pair, run the forger and the verifier.
+* `Assay.MultiRound.nmaKeyRecovery` — the key-recovery solver built from the forger.
+
+## Main results
+
+* `Assay.MultiRound.prEvent_nmaExperiment_le` — the EUF-NMA bound.
+
+Signing queries need the protocol's zero knowledge and a programmed random oracle; chained
+hashing, where a challenge is derived from the previous digest, needs a collision step to reach
+the whole-context hashing used here. Neither is treated in this file.
+-/
+
+@[expose] public section
+
+open OracleSpec OracleComp RoundByRound
+open scoped ENNReal
+
+namespace Assay.MultiRound
+
+variable {rounds : ℕ} (games : KnowledgeExtractionFamily rounds) {PK M : Type}
+  {r : PK → games.Witness → Bool}
+
+/-- The forger as a Fiat–Shamir adversary: it receives the public key and outputs the statement
+of its message together with its proof. -/
+def nmaAdversary (statement : PK → M → games.Statement)
+    (forger : PK → OracleComp (unifSpec + games.fsSpec) (M × games.FSProof)) (pk : PK) :
+    OracleComp (unifSpec + games.fsSpec) (games.Statement × games.FSProof) :=
+  (fun out => (statement pk out.1, out.2)) <$> forger pk
+
+variable [DecidableEq games.FSQuery]
+  [∀ context message, Decidable (games.rejects context message)]
+
+/-- The EUF-NMA experiment: draw a key pair, run the forger on the public key and the verifier on
+its message and proof against the lazily sampled random oracle, and return the verdict. -/
+def nmaExperiment (hr : GenerableRelation PK games.Witness r)
+    (statement : PK → M → games.Statement)
+    (forger : PK → OracleComp (unifSpec + games.fsSpec) (M × games.FSProof)) :
+    ProbComp Bool := do
+  let (pk, _) ← hr.gen
+  let z ← games.fsExtractionRun (nmaAdversary games statement forger pk)
+  return z.1.2.1
+
+/-- **The key-recovery solver.** It runs the forger and the verifier against the lazily sampled
+random oracle, and returns the first candidate witness of the verifier's walk that satisfies `r`
+for the public key, or `default`. -/
+def nmaKeyRecovery [Inhabited games.Witness] (r : PK → games.Witness → Bool)
+    (statement : PK → M → games.Statement)
+    (forger : PK → OracleComp (unifSpec + games.fsSpec) (M × games.FSProof)) (pk : PK) :
+    ProbComp games.Witness := do
+  let z ← games.fsExtractionRun (nmaAdversary games statement forger pk)
+  return (z.1.2.2.find? (r pk ·)).getD default
+
+/-- Every statement the forger's run reaches is the statement of the public key and some
+message. -/
+theorem exists_eq_statement_of_mem_support (statement : PK → M → games.Statement)
+    (forger : PK → OracleComp (unifSpec + games.fsSpec) (M × games.FSProof)) (pk : PK)
+    {z : (games.Statement × Bool × List games.Witness) × games.fsSpec.QueryCache}
+    (hz : z ∈ support (games.fsExtractionRun (nmaAdversary games statement forger pk))) :
+    ∃ m, z.1.1 = statement pk m := by
+  simp only [KnowledgeExtractionFamily.fsExtractionRun, nmaAdversary, map_eq_bind_pure_comp,
+    bind_assoc, Function.comp, pure_bind, simulateQ_bind, StateT.run_bind,
+    mem_support_bind_iff] at hz
+  obtain ⟨y, -, w, -, hz⟩ := hz
+  simp only [simulateQ_pure, StateT.run_pure, support_pure, Set.mem_singleton_iff] at hz
+  exact ⟨y.1.1, by rw [hz]⟩
+
+/-- **EUF-NMA of a multi-round Fiat–Shamir signature, straight-line.** Let the protocol meet the
+extensional round-by-round knowledge conditions with error `error`, let its relation at
+`statement pk message` imply `r pk`, and let the forger make at most `q` random-oracle queries.
+Then the forger succeeds without signing queries with probability at most the success of the
+named solver `nmaKeyRecovery r statement forger` on `hr`, plus
+`(q + rounds) * ⨆ round, error round`. -/
+theorem prEvent_nmaExperiment_le [Inhabited games.Witness]
+    (hr : GenerableRelation PK games.Witness r) (statement : PK → M → games.Statement)
+    (hrel : ∀ pk m w, games.relation (statement pk m) w → r pk w = true)
+    {error : Fin rounds → ℝ≥0∞} (hgames : games.ExtensionalConditions error)
+    (forger : PK → OracleComp (unifSpec + games.fsSpec) (M × games.FSProof)) {q : ℕ}
+    (hq : ∀ pk, IsQueryBoundP (forger pk) (fun t => t.isRight = true) q) :
+    Pr{let b ← nmaExperiment games hr statement forger}[b = true] ≤
+      Pr{let b ← hardRelationExperiment hr (nmaKeyRecovery games r statement forger)}[b = true] +
+        ((q + rounds : ℕ) : ℝ≥0∞) * ⨆ round, error round := by
+  have key := prEvent_bind_le_add_of_disagree (mx := hr.gen) (D := fun _ => False)
+    (my := fun p => do
+      let z ← games.fsExtractionRun (nmaAdversary games statement forger p.1)
+      return z.1.2.1)
+    (oc := fun p => do
+      let w ← nmaKeyRecovery games r statement forger p.1
+      return r p.1 w)
+    (q := fun b => b = true) (ε₁ := 0)
+    (ε₂ := ((q + rounds : ℕ) : ℝ≥0∞) * ⨆ round, error round) (by simp)
+    (fun p _ _ => ?_)
+  · simpa [nmaExperiment, hardRelationExperiment] using key
+  · have hadv : IsQueryBoundP (nmaAdversary games statement forger p.1)
+        (fun t => t.isRight = true) q := by
+      simpa [nmaAdversary, map_eq_bind_pure_comp] using
+        isQueryBoundP_bind (m := 0) (hq p.1) fun _ _ => by simp
+    have hfs := games.prEvent_fsExtractionRun_le_of_extensionalConditions hgames _ hadv
+    simp only [nmaKeyRecovery, bind_pure_comp, prEvent_map]
+    rw [add_comm]
+    refine le_trans (prEvent_mono_of_support _ _
+      (fun z => (z.1.2.1 = true ∧ ∀ w ∈ z.1.2.2, ¬ games.relation z.1.1 w) ∨
+        r p.1 ((z.1.2.2.find? (r p.1 ·)).getD default) = true) fun z hz hacc => ?_)
+      ((prEvent_or_le _ _ _).trans (add_le_add hfs le_rfl))
+    by_cases h : ∃ w ∈ z.1.2.2, games.relation z.1.1 w
+    · obtain ⟨w, hw, hw'⟩ := h
+      obtain ⟨m, hm⟩ := exists_eq_statement_of_mem_support games statement forger p.1 hz
+      rw [hm] at hw'
+      obtain ⟨v, hv⟩ := Option.isSome_iff_exists.mp
+        (List.find?_isSome (p := (r p.1 ·)) |>.mpr ⟨w, hw, hrel _ _ _ hw'⟩)
+      exact Or.inr (by rw [hv, Option.getD_some]; exact List.find?_some hv)
+    · exact Or.inl ⟨hacc, fun w hw hw' => h ⟨w, hw, hw'⟩⟩
+
+end Assay.MultiRound

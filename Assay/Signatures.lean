@@ -16,6 +16,7 @@ public import Assay.Sigma.Canonical
 public import Assay.Sigma.CanonicalMultiKey
 public import Assay.Signature
 public import Assay.MultiTarget
+public import Assay.MultiRound
 
 /-!
 # Group-action signatures
@@ -39,4 +40,7 @@ They are kept apart from `Assay.Reductions`, which builds without VCVio.
 * `Assay.MultiTarget` — the random self-reduction from the two-key
   problem to the multi-target problem, and the multi-key bounds restated on
   the two-key problem.
+* `Assay.MultiRound` — multi-round Fiat–Shamir signatures (the shape of
+  VOLE-in-the-head and MPC-in-the-head schemes): forgery without signing
+  queries bounded by key recovery through VCVio's straight-line extractor.
 -/

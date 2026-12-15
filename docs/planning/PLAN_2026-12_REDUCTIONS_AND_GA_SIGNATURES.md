@@ -732,7 +732,7 @@ module and a byte-level spec layer after 2G.
 | Lean | `v4.36.0` (was `v4.30.0-rc1`) | `v4.36.0` | Latest stable release and VCVio's `lean-toolchain` on 2026-12-11; `v4.37.0` is still at release candidates |
 | Mathlib | `fc4f59e` (tag `v4.36.0`; was `fa6418a8`) | same | VCVio's manifest pin |
 | elan | `v4.5.0` (was `v4.2.1`) | latest release | Pinned with SHA-256 in `scripts/setup_lean_env.sh` |
-| VCVio | — | `swva-technologies/VCVio@c9d2d3aa1db98b3173b7fbb1459a9edc1be3fc89` (fork main, 2026-12-12): upstream `Verified-zkEVM/VCV-io` main `fb47082` plus the generated-key HVZK patch, the Σ-protocol combinators moved from `TorsorSig`, and Rijndael and the NIST known-answer-test generator in `VCVio/Algorithms/` (used downstream) | Pin a commit; bump deliberately. The fork pin is temporary: return to upstream once those changes merge there. VCVio pulls `QuantumFoundations` and `PolyFun` |
+| VCVio | — | `swva-technologies/VCVio@a300a9eab28bafb3e7223f3c4ede54c1e4a17dd8` (fork main, 2026-12-15): upstream `Verified-zkEVM/VCV-io` main plus the generated-key HVZK patch, the Σ-protocol combinators moved from `TorsorSig`, Rijndael and the NIST known-answer-test generator in `VCVio/Algorithms/` (used downstream), and multi-round Fiat–Shamir (`FiatShamir/RoundByRound.lean`) | Pin a commit; bump deliberately. The fork pin is temporary: return to upstream once those changes merge there. VCVio pulls `QuantumFoundations` and `PolyFun` |
 
 Policy: stay on the latest stable Lean and Mathlib release that VCVio
 supports, never ahead of VCVio's pin; check at least monthly (Adam,

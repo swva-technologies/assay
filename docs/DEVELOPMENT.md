@@ -209,6 +209,20 @@ For `[Group G] [SampleableType G] [MulAction G X] [DecidableEq X]`
   assumes the expansion never produces a degenerate commitment, an event the
   reference treats as negligible.
 
+- multi-round Fiat–Shamir signatures (`Assay/MultiRound.lean`): a public-coin
+  protocol with any number of rounds, given as VCVio's
+  `RoundByRound.KnowledgeExtractionFamily`, signs a message by proving the
+  statement `statement pk message`; each challenge is the random oracle's
+  answer at the round, the whole context before it and the prover's message
+  (VCVio's `FiatShamir/RoundByRound.lean`). `prEvent_nmaExperiment_le` bounds
+  forgery without signing queries by the success of the named solver
+  `nmaKeyRecovery` on the key distribution, plus `(q + rounds) · ⨆ ε` for a
+  `q`-query forger and round-by-round knowledge error `ε`. The solver runs the
+  forger and the verifier once and tests the extractor's candidate at each of
+  the verifier's contexts, so the bound has no forking loss. Signing queries
+  (zero knowledge with a programmed oracle) and chained hashing (challenges
+  derived from the previous digest, as schemes publish them) are later steps.
+
 Security of any concrete instance is **Proved under assumption**: the
 assumption that the group-action relation is hard on average for the chosen
 key distribution. The worst-case reductions of § 2 are not evidence for that

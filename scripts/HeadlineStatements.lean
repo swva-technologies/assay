@@ -485,6 +485,27 @@ example (G : Type) [Group G] [SampleableType G] (X : Type) [MulAction G X] [Deci
 
 end MultiTarget
 
+section MultiRound
+
+open OracleSpec OracleComp RoundByRound
+open scoped ENNReal
+
+example {rounds : ℕ} (games : KnowledgeExtractionFamily rounds) {PK M : Type}
+    {r : PK → games.Witness → Bool} [DecidableEq games.FSQuery]
+    [∀ context message, Decidable (games.rejects context message)] [Inhabited games.Witness]
+    (hr : GenerableRelation PK games.Witness r) (statement : PK → M → games.Statement)
+    (hrel : ∀ pk m w, games.relation (statement pk m) w → r pk w = true)
+    {error : Fin rounds → ℝ≥0∞} (hgames : games.ExtensionalConditions error)
+    (forger : PK → OracleComp (unifSpec + games.fsSpec) (M × games.FSProof)) {q : ℕ}
+    (hq : ∀ pk, IsQueryBoundP (forger pk) (fun t => t.isRight = true) q) :
+    Pr{let b ← Assay.MultiRound.nmaExperiment games hr statement forger}[b = true] ≤
+      Pr{let b ← hardRelationExperiment hr
+          (Assay.MultiRound.nmaKeyRecovery games r statement forger)}[b = true] +
+        ((q + rounds : ℕ) : ℝ≥0∞) * ⨆ round, error round :=
+  Assay.MultiRound.prEvent_nmaExperiment_le games hr statement hrel hgames forger hq
+
+end MultiRound
+
 section Canonical
 
 open OracleSpec OracleComp SigmaProtocol
