@@ -243,7 +243,10 @@ def differential : IO Unit := do
   let cfg : Differential.Config := { cases := 6, tamper := 8, maxMessageBytes := 300 }
   let self := Differential.Reference.ofScheme toyStream
   let counts ← Differential.checkScheme cfg toyStream self
-  check (counts.cases == 6 && counts.verdicts == 6 * (1 + 8 + 6))
+  -- Modifications that leave an input unchanged are dropped, so at most 1 + 8 + 6 per case;
+  -- the toy has no other encodings of a valid signature.
+  check (counts.cases == 6 && 6 * 9 ≤ counts.verdicts && counts.verdicts ≤ 6 * (1 + 8 + 6) &&
+      counts.malleable.isEmpty)
     s!"differential: counts {repr counts}"
   expectFailure "a wrong public key" "case 0: public key mismatch" <|
     discard <| Differential.checkScheme cfg

@@ -28,7 +28,8 @@ separate process:
   the signature truncated, extended or replaced by random bytes or by the last case's), and
   on the scheme's own and the generic rejection cases, the model's verification and the
   reference's `crypto_sign_open` on the message followed by the signature must give the same
-  verdict, and an accepting `crypto_sign_open` must return that message.
+  verdict, and an accepting `crypto_sign_open` must return that message. Modified inputs that
+  both accept are listed: they are other encodings of a valid signature.
 
 The reference is a `Reference`: two `IO` actions in the shape of the NIST API.
 `Reference.ofProcess` runs `differential/nist_sign_driver.c`, compiled with the reference's
@@ -230,6 +231,8 @@ structure Counts where
   verdicts : Nat := 0
   /-- Of those, the ones both accepted. -/
   accepted : Nat := 0
+  /-- The modified inputs both accepted, by case: other encodings of a valid signature. -/
+  malleable : Array String := #[]
 deriving Repr, BEq
 
 /-- Fail with `msg` unless `ok`. -/
@@ -300,12 +303,19 @@ def checkScheme (cfg : Config) (s : SignatureScheme) (ref : Reference) : IO Coun
         SignatureScheme.genericRejectionCases pk msg sig else []
       for c in generic ++ s.rejectionCases pk msg sig do
         inputs := inputs.push (c.description, c.pk, c.msg, c.sig)
+      -- A modification can leave the input unchanged (a bit of an empty message, the first
+      -- case's own signature); those are the honest input again.
+      inputs := inputs.filter fun (_, pk', msg', sig') => !(pk' == pk && msg' == msg && sig' == sig)
       let mut accepted := 1
+      let mut malleable := counts.malleable
       for input in inputs do
-        if ← compareVerdict s ref at_ input then accepted := accepted + 1
+        if ← compareVerdict s ref at_ input then
+          accepted := accepted + 1
+          malleable := malleable.push s!"case {i}: {input.1}"
       counts := { counts with
         verdicts := counts.verdicts + 1 + inputs.size
-        accepted := counts.accepted + accepted }
+        accepted := counts.accepted + accepted
+        malleable }
       prev := sig
   return counts
 
@@ -325,5 +335,9 @@ def run (cfg : Config) (schemes : List (SignatureScheme × IO Reference)) : IO U
     IO.println s!"{s.name}: keys and signatures of {counts.cases} cases match the \
       reference; {counts.verdicts} verdicts agree ({counts.accepted} accepted) \
       (DIFF_SEED={cfg.seed}, {((← IO.monoMsNow) - t0) / 1000} s)"
+    -- Modified inputs that both accept are not disagreements, but show other encodings of
+    -- a valid signature (malleability), so the run lists them.
+    for m in counts.malleable do
+      IO.println s!"{s.name}: both accept the modified input of {m}"
 
 end Assay.Kat.Differential
