@@ -325,6 +325,46 @@ group), `ACVP_FIRST` (the first test of each group) and `ACVP_SETS` (parameter-s
 or split a run. The scheme repository fetches the vector sets at a pinned ACVP-Server commit and
 checks each file's SHA-256.
 
+### 4.3b Differential tests against the reference
+
+The known-answer tests fix a model's outputs on the 100 inputs of each `.rsp` file, all drawn
+the same way. `Assay.Kat.Differential` compares the model with the reference implementation
+itself on as many fresh inputs as a run asks for, with the reference running beside it as a
+separate process.
+
+The reference side is `differential/nist_sign_driver.c`, a driver for the NIST signature API
+(`crypto_sign_keypair`, `crypto_sign`, `crypto_sign_open` from the reference's `api.h`). A
+scheme repository compiles it with the reference's sources and runs it. It reads one request
+per line and writes one answer per line, with bytes in hexadecimal. `S <seed> <msg>` seeds the
+reference's `randombytes` and then generates keys and signs, as `PQCgenKAT_sign` does, and
+`V <pk> <sm>` runs `crypto_sign_open`. By default the driver seeds the reference with
+`randombytes_init(seed, NULL, 256)`; a reference with another generator defines
+`ASSAY_SEED_RANDOMBYTES(seed)`. `Assay.Kat.Differential.Reference.ofProcess` talks to the
+driver, and `Reference.ofScheme` makes a reference of a Lean model, for tests.
+
+For each case, `Assay.Kat.Differential.checkScheme` draws a 48-byte seed and a message of 0
+bytes, of up to 64 bytes, or of up to `maxMessageBytes`. It draws them from the NIST generator,
+seeded with the run's seed and the parameter set's name, so a run is reproducible from
+`DIFF_SEED`. Then:
+
+* The model and the reference must produce the same keys and the same signed message (the
+  message followed by the signature), or both must fail.
+* Verification must give the same verdict in the model and in `crypto_sign_open`. It is
+  checked on the honest signature, on the scheme's own and the generic rejection cases, and
+  on `tamper` random modifications: a flipped bit of the signature, the message or the public
+  key, a replaced signature byte, a truncated or extended signature, a random signature, and
+  the last case's signature. An accepting `crypto_sign_open` must return the message.
+
+The repository should build the reference with AddressSanitizer and UBSan. A memory error then
+ends the driver, and the runner reports the request it died on, which it also writes to
+`.lake/differential/<set>.request` so the error can be replayed. `DIFF_CASES`, `DIFF_TAMPER`,
+`DIFF_SEED`, `DIFF_MAX_MLEN` and `DIFF_FILES` bound a run. The self-test checks the runner
+against a toy scheme written in C (`differential/toy/`), built with the sanitizers.
+
+A mismatch or a crash found this way is a finding about the reference. It goes to the
+scheme's maintainers privately, and stays out of this public repository until it is
+disclosed.
+
 ### 4.4 The gates
 
 `gates/` holds the checks every repository runs, and `.github/workflows/assay-gates.yml` runs
@@ -341,6 +381,7 @@ them as a reusable workflow:
 | Headline freeze | workflow step | a changed headline statement without an edit to `scripts/HeadlineStatements.lean` |
 | Naming | `check_naming.sh` | a new declaration named after a process (workstream, phase, step, session) |
 | Tests | workflow input | whatever the repository's test command finds, such as a known-answer mismatch |
+| Differential tests | workflow input `differential-command` | a disagreement with the reference implementation, or a crash of it (§ 4.3b) |
 
 A scheme repository's workflow is a few lines:
 
@@ -378,8 +419,11 @@ A scheme joins the framework when its repository has:
 9. **Security**: the scheme's notion as a bound on a named reduction, under named
    `Prop`-valued assumptions.
 10. **The shared gates** in CI, through `assay-gates.yml`.
+11. **Differential tests** against the reference implementation, through
+    `Assay.Kat.Differential`, on fresh inputs and modified ones, with the reference built under
+    the sanitizers.
 
-Items 1–5 and 10 make a checked reference; items 6–9 make it a verified one.
+Items 1–5, 10 and 11 make a checked reference; items 6–9 make it a verified one.
 
 ### 4.6 The template
 
@@ -447,6 +491,13 @@ steps, stated once.
   soundness: if `f (w) ≠ 0`, whatever `d` coefficients the prover sends, at most `d` values
   of `Δ` pass (`card_check_le`). QuickSilver's sign convention is `Q = V + w Δ`; the
   correlation of `key_eq` is the same with global key `-Δ`.
+- **Halving** (`Vole/Halving.lean`). References that label leaf `x` by the bits of `x` compute
+  the rows by halving: at each level they add neighbouring strings, and row `v j` is the sum
+  of the odd neighbours at level `j`. After `j` levels entry `idx` is the sum of the block of
+  `2 ^ j` leaves from `2 ^ j · idx` (`blockSum_succ`), and the odd blocks hold the leaves with
+  bit `j` set (`sum_blockSum_odd`), so the halving computes `voleV` with labels `leafLabel`.
+  The verifier relabels the leaves by `x ↦ x ⊕ δ` and zeroes the hidden one, which computes
+  `voleQ` (`voleV_xorPerm`). Numbers with XOR are read as vectors over `ZMod 2` by `natBits`.
 - **Rounds** (`Vole/Rounds.lean`). A multi-round soundness bound for uniform challenges is a
   count over challenge tuples, taken one round at a time: if every first challenge outside a
   bad set `A` leaves at most `k` accepting second challenges, at most
@@ -538,7 +589,8 @@ reductions between them. The deterministic definitions they use live in
   vectors are a fraction `m^w / C(w m, w)` of the weight-`w` vectors) and
   `card_perm_regular_mul_choose` (a random permutation makes a weight-`w`
   support regular with that probability). This is Theorem 5.1 of the SDitH
-  specification. A systematic-form `H = [I | H']`, as in SDitH, is not
+  specification with the same number of parity checks on both sides; the
+  specification's own version drops rows (next item). A systematic-form `H = [I | H']`, as in SDitH, is not
   permutation-invariant, so the bound applies to SD with uniform `H`;
   `Problem/Systematic.lean` closes that gap. Multiplying an instance on the
   left by an invertible matrix keeps its solutions, so `systematicReduction`
@@ -550,6 +602,26 @@ reductions between them. The deterministic definitions they use live in
   `p = ∏_{i < c} (1 - q^{i - c})` that `L` is invertible (`card_isUnit_det`;
   about `0.289` over `F₂`), and `sdReduction_systematic_bound`: SD on uniform
   `H` reduces to RSD on systematic `H`, losing `C(w m, w) / m^w · 1 / p`.
+- **Truncated instances** (`Problem/Truncation.lean`): Theorem 5.1 of the
+  SDitH specification reduces SD with `c + r` rows (at the Gilbert–Varshamov
+  bound) to RSD with `c` rows: permute the columns, keep the first `c` rows,
+  solve, and check the answer against all rows (`truncReduction`). The answer
+  passes when it is the planted secret. The specification multiplies by the
+  probability `≈ e^{-1/θ}` that the RSD solution is unique, a step it calls
+  heuristic; a solver's success may depend on how many solutions an instance
+  has, so that factor is not proved for arbitrary solvers. Proved instead:
+  `truncReduction_planted_bound` (exact: `m^w / C(w m, w)` times the
+  probability of returning the planted secret is at most the SD success),
+  `prEvent_rsd_le_planted_add` (RSD success ≤ planted success + the
+  probability `δ` that another regular vector has the planted syndrome),
+  `prEvent_collision_le` with `prEvent_mulVec_eq_zero_uniform` (`δ ≤ (R - 1)
+  / q^c` for uniform matrices, `R` regular vectors), and together
+  `truncReduction_bound`: `m^w / C(w m, w) · (Pr[RSD] - δ) ≤ Pr[SD]`. The
+  additive `δ` replaces the factor `e^{-1/θ}`; the bound says nothing for RSD
+  success below `δ`, which for SDitH's parameter sets is about `2^{-10}` to
+  `2^{-12}`. The same-size reduction `sdReduction_bound` has no `δ` at all, at
+  the price of an SD instance with `c` rows, above the Gilbert–Varshamov
+  bound.
 - **Weak keys for code equivalence** (`Hardness/Hull.lean`): when a code's
   hull `C ∩ C^⊥` is trivial, `C` and `C^⊥` are complementary and the
   projection `P_C` onto `C` along `C^⊥` depends only on the code. Maps
