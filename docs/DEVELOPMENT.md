@@ -528,6 +528,11 @@ with: AES's `F_{2^8}` and the `F_{2^λ}` of FAEST and SDitH. Elements are natura
 - **The fields in use** (`BinaryField/Moduli.lean`): `field8` (`x^8 + x^4 + x^3 + x + 1`),
   `field128` and `field192` (`x^λ + x^7 + x^2 + x + 1`) and `field256`
   (`x^256 + x^10 + x^5 + x^2 + 1`), each with its modulus proved irreducible.
+- **Words and arrays** (`BinaryField/Words.lean`): what the core operations of executable bit
+  code do. Shifts distribute over XOR of `UInt64` words, `w &&& 1 == 1` reads bit `0`, and the
+  low word of a XOR of naturals is the XOR of the low words; an array built by appending
+  `A 0, …, A (n-1)` has entry `d` of `A i` at offset `Σ_{t<i} |A t| + d`. Scheme models use
+  these to prove what their word-level helpers compute.
 
 ## 7. The problem library
 

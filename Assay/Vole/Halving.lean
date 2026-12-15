@@ -90,6 +90,17 @@ theorem natBits_zero : natBits 0 = 0 := by
   funext j
   simp [natBits, bitZ]
 
+/-- Coordinate `x` of `natBits a` is bit `x` of `a`. -/
+theorem natBits_apply (a x : ℕ) : natBits a x = bitZ (a.testBit x) := rfl
+
+/-- A conditional XOR as a bit times a vector. -/
+theorem natBits_ite_xor (b : Bool) (q c : ℕ) :
+    natBits (if b then q ^^^ c else q) = natBits q + bitZ b • natBits c := by
+  -- Case on the bit: `bitZ false = 0`, `bitZ true = 1`.
+  cases b
+  · funext j; simp [bitZ]
+  · simp [natBits_xor, bitZ]
+
 /-- A number is determined by its bit vector. -/
 theorem natBits_injective : Function.Injective natBits :=
   fun _ _ h => Nat.eq_of_testBit_eq fun j => bitZ_injective (congrFun h j)

@@ -855,6 +855,13 @@ example (K : ℕ) (r : Fin (2 ^ K) → ℕ → ZMod 2) (δ : Fin (2 ^ K)) (j : F
       Assay.Vole.voleQ (Assay.Vole.leafLabel K) r δ j :=
   Assay.Vole.voleV_xorPerm K r δ j
 
+-- Arrays appended one after the other: entry `d` of `A i` sits after the earlier arrays.
+example {α : Type} [Inhabited α] (A : ℕ → Array α) (n : ℕ) (acc : Array α) (i : ℕ) (hi : i < n)
+    (d : ℕ) (hd : d < (A i).size) :
+    ((List.range n).foldl (fun acc i => acc ++ A i) acc)[acc.size +
+      ∑ t ∈ Finset.range i, (A t).size + d]! = (A i)[d]! :=
+  Assay.getElem!_foldl_append A n acc i hi d hd
+
 end Vole
 
 section BinaryField
