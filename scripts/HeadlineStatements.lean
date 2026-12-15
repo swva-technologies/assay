@@ -995,6 +995,13 @@ example : Irreducible Assay.BinaryField.field128.modulus := Assay.BinaryField.ir
 example : Irreducible Assay.BinaryField.field192.modulus := Assay.BinaryField.irreducible_field192
 example : Irreducible Assay.BinaryField.field256.modulus := Assay.BinaryField.irreducible_field256
 
+-- Horner's rule in several lanes: lane `j` holds `Σ_{i ≤ k} x_i s_j^(k-i)`.
+example (F : Assay.BinaryField) (hF : F.WellFormed) (n : ℕ) (s xs : Array ℕ) (k : ℕ) {j : ℕ}
+    (hj : j < n) :
+    F.elem (F.hornerFold n s xs k)[j]! =
+      ∑ i ∈ Finset.range (k + 1), F.elem xs[i]! * F.elem s[j]! ^ (k - i) :=
+  F.hornerFold_spec hF n s xs k hj
+
 end BinaryField
 
 section SecurityLevel
