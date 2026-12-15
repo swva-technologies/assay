@@ -584,6 +584,30 @@ reductions between them. The deterministic definitions they use live in
   are nonzero and pairwise non-proportional (`monoRows_injective`), which is
   why LESS-shaped key generators publish a canonical form under `GL_k`.
 
+## 7a. Security levels
+
+`Assay/SecurityLevel.lean` (Mathlib only) states once the check each scheme
+repository made by hand: that a proved bound, evaluated at a parameter set,
+reaches the set's security category. A bound is a list of terms, each a
+count over the size of a space (`Term`): a challenge space (`1 / C(t, w) rʷ`
+for LESS), a soundness error (`d / 2^(κτ)` for VOLE in the head), or an
+assumption's advantage times a reduction's loss (a `λ'`-bit assumption read
+as `1 / 2^λ'`, times the loss as the count). `Term.Within λ t` is the
+statement `count · 2^λ ≤ space` on natural numbers, which `decide +kernel`
+settles at the sizes of real parameter sets (write `Nat.choose n k` as
+`Nat.descFactorial n k / k !`, since the kernel evaluates Pascal's rule in
+exponential time). `Term.value_le` turns it into `count / space ≤ 2^-λ` in
+`ℝ≥0∞`. `Bound.Meets λ s` asks for at most `2^s` terms, each within `λ + s`
+bits, and `Bound.value_le_of_meets` concludes that the sum is at most
+`2^-λ`; `Bound.le_of_le_terms` connects a scheme's proved sum to the terms.
+`Term.bits` computes the bits a term reaches (`⌊log₂ (space / count)⌋`).
+
+`Category` lists the five NIST categories with the classical cost of their
+reference attacks (`Category.bits`: 128, 128, 192, 192, 256 bits). The check
+is only as complete as the list of terms: a bound whose forking loss or
+collision term is left out of the list says nothing about it, so a scheme
+states every term of the theorem it cites.
+
 ## 8. Conventions
 
 `CLAUDE.md` holds the coding conventions (no `sorry`, no axioms, explicit

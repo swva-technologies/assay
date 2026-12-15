@@ -57,6 +57,10 @@ The library has these parts:
    `hardRelationExperiment_le_translateSolver`), and random
    self-reducibility within an orbit (`prEvent_canonRerandomise`,
    `mkCanonSelfReduction_bound`). No problem is assumed hard.
+7. **Security levels** (`Assay.SecurityLevel`, Mathlib only): the NIST
+   categories and a bound written as a sum of terms `count / space`, with a
+   kernel-decidable check per parameter set that the bound is at most `2^-λ`
+   (`Bound.value_le_of_meets`).
 
 **This repository is public.** Never put unpublished findings about a
 reference implementation (counterexamples, crashes, vulnerabilities) here;
@@ -139,7 +143,8 @@ Lean's core, Lean's JSON parser (`Lean.Data.Json`), VCVio's pure algorithms
 (`VCVio.Algorithms.*`) and each other
 (`scripts/check_layering.sh`); the modules under `Assay/Vole/` and
 `Assay/BinaryField/` import only Mathlib and each other, and
-`Assay/BinaryField/Basic.lean` only Lean's core.
+`Assay/BinaryField/Basic.lean` only Lean's core; `Assay/SecurityLevel.lean`
+imports only Mathlib.
 
 ## Source layout
 
@@ -210,6 +215,7 @@ Assay/
   BinaryField/Basic.lean            Executable F_2[x]/(modulus) on natural numbers, byte encodings (no Mathlib)
   BinaryField/Algebra.lean          It is polynomial arithmetic, GaloisField 2 bits; Rabin's test with certificates
   BinaryField/Moduli.lean           The fields of AES, FAEST and SDitH, moduli proved irreducible
+  SecurityLevel.lean                NIST categories; a bound as terms count / space; the check that it is at most 2^-λ
 gates/                              Shared CI gates (also used by scheme repositories)
   check_no_sorry.sh                 Comment-aware no-sorry grep
   check_no_axiom_decls.sh           No axiom declarations
@@ -511,7 +517,8 @@ this repository's own checks:
 9. Import layering (`scripts/check_layering.sh`): the reductions import only
    Mathlib and each other; the harness only Lean's core, Lean's JSON parser,
    VCVio's pure algorithms and itself; the VOLE and binary-field layers only Mathlib and
-   themselves, the executable binary-field arithmetic only Lean's core.
+   themselves, the executable binary-field arithmetic only Lean's core, the
+   security-level check only Mathlib.
 10. Harness self-test (`lake exe kat_selftest`), built with no warnings.
 11. Template test (`scripts/test_template.sh`): a repository created from
     `template/` builds without warnings and passes its tests and the gates.

@@ -869,6 +869,26 @@ example : Irreducible Assay.BinaryField.field256.modulus := Assay.BinaryField.ir
 
 end BinaryField
 
+section SecurityLevel
+
+open scoped ENNReal
+
+-- A term within `λ` bits is at most `2^-λ`.
+example {level : ℕ} {t : Assay.SecurityLevel.Term} (h : Assay.SecurityLevel.Term.Within level t) :
+    t.value ≤ ((2 : ℝ≥0∞) ^ level)⁻¹ :=
+  Assay.SecurityLevel.Term.value_le h
+
+-- A bound that meets `λ` bits with any slack is at most `2^-λ`.
+example {level s : ℕ} {b : Assay.SecurityLevel.Bound}
+    (h : Assay.SecurityLevel.Bound.Meets level s b) :
+    b.value ≤ ((2 : ℝ≥0∞) ^ level)⁻¹ :=
+  Assay.SecurityLevel.Bound.value_le_of_meets h
+
+-- The check is decided by the kernel: two terms of `2^-130` meet 128 bits with slack 1.
+example : Assay.SecurityLevel.Bound.Meets 128 1 [⟨1, 2 ^ 130⟩, ⟨2, 2 ^ 131⟩] := by decide
+
+end SecurityLevel
+
 section Hull
 
 open Matrix

@@ -18,7 +18,8 @@
 #   Mathlib and itself, so it builds without VCVio;
 # * the binary-field layer (Assay/BinaryField/, Assay/BinaryField.lean) imports
 #   only Mathlib and itself, and its executable arithmetic
-#   (Assay/BinaryField/Basic.lean) only Lean's core.
+#   (Assay/BinaryField/Basic.lean) only Lean's core;
+# * the security-level check (Assay/SecurityLevel.lean) imports only Mathlib.
 #
 # Usage (from the repository root): scripts/check_layering.sh
 set -euo pipefail
@@ -47,4 +48,5 @@ check "the VOLE-in-the-head layer" 'Mathlib(\.|$)|Assay\.Vole\.' \
 check "the binary-field arithmetic" '(Init|Std)(\.|$)' Assay/BinaryField/Basic.lean
 check "the binary-field layer" 'Mathlib(\.|$)|Assay\.BinaryField\.' \
   Assay/BinaryField Assay/BinaryField.lean
+check "the security-level check" 'Mathlib(\.|$)' Assay/SecurityLevel.lean
 exit "$fail"
