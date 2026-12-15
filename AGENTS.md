@@ -182,7 +182,7 @@ Assay/
   Sigma/CanonicalMultiKey.lean      Multi-key protocol modulo H: the LESS shape
   Signature.lean                    One-key, multi-key and canonical-form signatures, EUF-CMA bounds
   MultiTarget.lean                  Random self-reduction: two-key problem ≤ multi-target problem
-  MultiRound.lean                   Multi-round Fiat–Shamir signatures: EUF-NMA and EUF-CMA ≤ key recovery + (q + rounds) · ε (+ simulation)
+  MultiRound.lean                   Multi-round Fiat–Shamir signatures: EUF-NMA and EUF-CMA ≤ key recovery + (q + rounds) · ε (+ simulation); chained hashing (+ collisions)
   SeedTree.lean                     GGM seed tree: rebuild from the published cover recovers the revealed leaves
   Problems.lean                     Import file of the problem library (requires VCVio)
   Problem/Basic.lean                Reduction by instance translation

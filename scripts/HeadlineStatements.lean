@@ -534,6 +534,30 @@ example {rounds : ℕ} (games : KnowledgeExtractionFamily rounds) {PK M : Type}
   Assay.MultiRound.unforgeableAdvantage_le games hr statement hrel hgames P sim hinj hsim hpoint
     adv hQ
 
+example {rounds : ℕ} (games : KnowledgeExtractionFamily rounds) {PK M : Type}
+    {r : PK → games.Witness → Bool} [DecidableEq games.FSQuery]
+    [∀ context message, Decidable (games.rejects context message)]
+    [DecidableEq games.ChainKey] [DecidableEq games.ChainQuery] [Inhabited games.Witness]
+    (hr : GenerableRelation PK games.Witness r) (statement : PK → M → games.Statement)
+    (hrel : ∀ pk m w, games.relation (statement pk m) w → r pk w = true)
+    {error : Fin rounds → ℝ≥0∞} (hgames : games.ExtensionalConditions error) {β : ℝ≥0∞}
+    (hchallenge : ∀ (round : Fin rounds) (challenge : games.Challenge round),
+      Pr{let u ← games.sampleChallenge round}[u = challenge] ≤ β)
+    (hextend : ∀ round context message challenge context' message' challenge',
+      games.extend round context message challenge =
+        games.extend round context' message' challenge' → challenge = challenge')
+    (forger : PK → OracleComp (unifSpec + games.chainSpec) (M × games.FSProof)) {q : ℕ}
+    (hq : ∀ pk, IsQueryBoundP (forger pk) (fun t => t.isRight = true) q) :
+    Pr{let b ← Assay.MultiRound.chainNmaExperiment games hr statement forger}[b = true] ≤
+      Pr{let b ← hardRelationExperiment hr
+          (Assay.MultiRound.nmaKeyRecovery games r statement
+            fun pk => games.chainAdversary (forger pk))}[b = true] +
+        ((q + rounds : ℕ) : ℝ≥0∞) * (⨆ round, error round) +
+        (((q + rounds : ℕ) : ℝ≥0∞) * β +
+          ((q + rounds : ℕ) : ℝ≥0∞) * ((q + rounds : ℕ) : ℝ≥0∞) * (2 * β)) :=
+  Assay.MultiRound.prEvent_chainNmaExperiment_le games hr statement hrel hgames hchallenge
+    hextend forger hq
+
 end MultiRound
 
 section Canonical
