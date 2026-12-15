@@ -558,6 +558,51 @@ example {rounds : ℕ} (games : KnowledgeExtractionFamily rounds) {PK M : Type}
   Assay.MultiRound.prEvent_chainNmaExperiment_le games hr statement hrel hgames hchallenge
     hextend forger hq
 
+attribute [local instance] KnowledgeExtractionFamily.chainSpec.sampleable in
+open KnowledgeExtractionFamily in
+example {rounds : ℕ} (games : KnowledgeExtractionFamily rounds) {PK M : Type}
+    {r : PK → games.Witness → Bool} [DecidableEq games.FSQuery]
+    [∀ context message, Decidable (games.rejects context message)]
+    [DecidableEq games.ChainKey] [DecidableEq games.ChainQuery] [Inhabited games.Witness]
+    [∀ round, Inhabited (games.Message round)] [∀ round, Inhabited (games.Challenge round)]
+    (hr : GenerableRelation PK games.Witness r) (statement : PK → M → games.Statement)
+    (hrel : ∀ pk m w, games.relation (statement pk m) w → r pk w = true)
+    {error : Fin rounds → ℝ≥0∞} (hgames : games.ExtensionalConditions error)
+    (P : games.FSProver games.Witness) (sim : games.Statement → ProbComp games.FSTranscript)
+    {ζ β δ : ℝ≥0∞}
+    (hinj : ∀ pk sk, (pk, sk) ∈ support hr.gen → Function.Injective (statement pk))
+    (hsim : ∀ pk sk, (pk, sk) ∈ support hr.gen → ∀ msg,
+      letI : MeasurableSpace games.FSTranscript := ⊤;
+      measureETVDist (P.honestTranscript (statement pk msg) sk) (sim (statement pk msg)) ≤ ζ)
+    (hpoint : ∀ pk sk, (pk, sk) ∈ support hr.gen → ∀ msg (round : Fin rounds)
+      (query : games.FSQuery),
+      Pr{let tr ← P.honestTranscript (statement pk msg) sk}[
+        games.fsPoint (statement pk msg) tr.1.messages tr.2 round = query] ≤ β)
+    (hchallenge : ∀ (round : Fin rounds) (challenge : games.Challenge round),
+      Pr{let u ← games.sampleChallenge round}[u = challenge] ≤ δ)
+    (hextend : ∀ round context message challenge context' message' challenge',
+      games.extend round context message challenge =
+        games.extend round context' message' challenge' → challenge = challenge')
+    (adv : SignatureAlg.UnforgeableAdversary (fsChainSignatureAlg P hr.gen statement))
+    {qS qH : ℕ}
+    (hH : ∀ pk, (adv.main pk).IsQueryBoundP
+      (SignatureAlg.IsHashQuery (hs := games.chainSpec) (M := M) (S := games.FSProof)) qH)
+    (hS : ∀ pk, (adv.main pk).IsQueryBoundP
+      (SignatureAlg.IsSignQuery (hs := games.chainSpec) (M := M) (S := games.FSProof)) qS) :
+    SignatureAlg.unforgeableAdvantage (ProbCompRuntime.rom games.chainSpec) adv ≤
+      Pr{let b ← hardRelationExperiment hr
+          (Assay.MultiRound.nmaKeyRecovery games r statement
+            (fsNmaForger sim statement (chainCmaAdversary P hr.gen statement adv).main))}[
+              b = true] +
+        ((qH + qS * rounds + rounds : ℕ) : ℝ≥0∞) * (⨆ round, error round) +
+        (qS * ζ + (qS * ((qH + qS * rounds : ℕ) : ℝ≥0∞) + qS.choose 2 * rounds) *
+          (rounds * β)) +
+        (((qH + qS * rounds + rounds : ℕ) : ℝ≥0∞) * δ +
+          ((qH + qS * rounds + rounds : ℕ) : ℝ≥0∞) * ((qH + qS * rounds + rounds : ℕ) : ℝ≥0∞) *
+            (2 * δ)) :=
+  Assay.MultiRound.unforgeableAdvantage_fsChainSignatureAlg_le games hr statement hrel hgames P
+    sim hinj hsim hpoint hchallenge hextend adv hH hS
+
 end MultiRound
 
 section Canonical

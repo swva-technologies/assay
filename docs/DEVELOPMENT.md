@@ -236,7 +236,12 @@ For `[Group G] [SampleableType G] [MulAction G X] [DecidableEq X]`
   cost of `(q + rounds) · β + (q + rounds)² · 2β` for a fresh challenge that
   equals a key or challenge already used (`β` the largest probability of one
   challenge value); the bound needs the extended context to determine its
-  challenge.
+  challenge. With signing queries, `unforgeableAdvantage_fsChainSignatureAlg_le`
+  bounds the chained scheme `fsChainSignatureAlg` the same way: VCVio's
+  `chainCmaAdversary` forwards each signing query to the whole-context signer and
+  reads the proof's challenges back from the oracle into its table, so it makes
+  `qH + qS · rounds` hash queries, and `unforgeableAdvantage_le` applies to it;
+  the collision term counts `qH + qS · rounds + rounds` chained queries.
 
 Security of any concrete instance is **Proved under assumption**: the
 assumption that the group-action relation is hard on average for the chosen
