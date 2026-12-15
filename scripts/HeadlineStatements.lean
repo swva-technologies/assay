@@ -949,6 +949,27 @@ example {α : Type} [Inhabited α] (A : ℕ → Array α) (n : ℕ) (acc : Array
       ∑ t ∈ Finset.range i, (A t).size + d]! = (A i)[d]! :=
   Assay.getElem!_foldl_append A n acc i hi d hd
 
+-- A polynomial-evaluation hash catches nonzero vectors but a `(N - 1)/|F| + |F|^-m` share.
+example {F P : Type} [Field F] [Fintype F] [DecidableEq F] [Fintype P] {N m : ℕ}
+    (pt : P → Fin m → F) :
+    Assay.Vole.CatchesNonzero F (Assay.Vole.polyHash (N := N) pt)
+      ((N - 1) * Fintype.card F ^ m * Fintype.card P + Fintype.card F * Fintype.card P) :=
+  Assay.Vole.catchesNonzero_polyHash pt
+
+-- After a lift matrix that keeps nonzero bits nonzero, a family over `F` catches nonzero bits.
+example {K F C : Type} [Field K] [Field F] [Algebra K F] [DecidableEq F] [Fintype C]
+    {L L' m n : ℕ} {G : C → Fin m → Fin L' → F} (hG : Assay.Vole.CatchesNonzero F G n)
+    (M : Fin L' → Fin L → F)
+    (hM : ∀ w : Fin L → K, w ≠ 0 → Assay.Vole.hashF M (Assay.Vole.liftBits w) ≠ 0) :
+    Assay.Vole.CatchesNonzero K (fun h r i => ∑ j, G h r j * M j i) n :=
+  Assay.Vole.catchesNonzero_mul hG M hM
+
+-- Packing blocks of bits through independent elements keeps nonzero bits nonzero.
+example {K F : Type} [Field K] [Field F] [Algebra K F] {N M k : ℕ} {b : Fin k → F}
+    (hb : LinearIndependent K b) {w : Fin (N + M * k) → K} (hw : w ≠ 0) :
+    Assay.Vole.hashF (Assay.Vole.packLift (N := N) (M := M) b) (Assay.Vole.liftBits w) ≠ 0 :=
+  Assay.Vole.hashF_packLift_ne_zero hb hw
+
 end Vole
 
 section BinaryField

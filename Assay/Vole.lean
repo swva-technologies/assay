@@ -16,6 +16,7 @@ public import Assay.Vole.Consistency
 public import Assay.Vole.QuickSilver
 public import Assay.Vole.Rounds
 public import Assay.Vole.Protocol
+public import Assay.Vole.PolynomialHash
 
 /-!
 # VOLE in the head
@@ -43,6 +44,8 @@ It imports only Mathlib.
   (commitment, consistency hash, batched QuickSilver): completeness, and the count of accepting
   challenges round by round. Its round-by-round knowledge instance, for Fiat–Shamir, is
   `Assay.MultiRound.Vole` (on VCVio).
+* `Assay.Vole.PolynomialHash` — polynomial-evaluation hashes (FAEST's VOLE hash shape) catch
+  nonzero vectors with a `(N - 1)/|F| + |F|^-m` share of keys; composition with a lift matrix.
 
 The correlation of `Assay.Vole.Correlation` has the form `Q = V - u • Δ`; QuickSilver's is
 `Q = V + w Δ`, which is the same correlation with the global key `-Δ`.
