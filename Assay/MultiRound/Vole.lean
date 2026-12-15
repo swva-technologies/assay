@@ -25,7 +25,7 @@ ideal-VOLE model and counts its accepting challenges. This file packages it as V
 * **Round 1.** The prover sends the hashed values `(ũ, Ṽ)`. The verifier draws `γ`.
 * **Round 2.** The prover sends the `d` QuickSilver coefficients. The verifier draws the key
   `x : ∀ e, X e` (a hidden leaf per repetition; the blocks may differ in size), and accepts
-  when `Assay.Vole.Accepts` holds.
+  when `Assay.Vole.Accepts` holds, with the statement's QuickSilver masks `mask s`.
 
 A context is the statement followed by the messages and challenges so far, so the extended
 context determines the challenge (`voleGames_extend_injective`), which the chained-hashing
@@ -101,12 +101,12 @@ def voleCommitment : (n : ℕ) → voleContext S K F τ L m c d X C (n + 1) →
   | n + 1, ctx => voleCommitment n ctx.1
 
 variable [NeZero τ] (hash : C → Fin m → Fin L → F) (f : S → Fin c → MvPolynomial (Fin L) F)
-  (ι : ∀ e, X e → F)
+  (mask : S → Fin (d - 1) → Fin L → F) (ι : ∀ e, X e → F)
 
 /-- The verifier accepts a complete transcript. -/
 def voleAccepts (ctx : voleContext S K F τ L m c d X C 3) : Prop :=
-  Accepts (K := K) (f ctx.1.1.1) (hash ctx.1.1.2.2) ctx.1.2.2 ctx.1.1.2.1.1 ctx.1.1.2.1.2 ctx.1.2.1.1
-    ctx.1.2.1.2 ctx.2.1 ι ctx.2.2
+  Accepts (K := K) (f ctx.1.1.1) (hash ctx.1.1.2.2) ctx.1.2.2 (mask ctx.1.1.1) ctx.1.1.2.1.1
+    ctx.1.1.2.1.2 ctx.1.2.1.1 ctx.1.2.1.2 ctx.2.1 ι ctx.2.2
 
 /-- The doomed contexts: a false witness that the challenges have not let through. -/
 def voleDoomed : (n : ℕ) → voleContext S K F τ L m c d X C n → Prop
@@ -118,7 +118,7 @@ def voleDoomed : (n : ℕ) → voleContext S K F τ L m c d X C n → Prop
         ((¬ Consistent ctx.1.2.1.1 ∧ Separates (K := K) (hash ctx.1.2.2) ctx.1.2.1.1) ∨
           (Consistent ctx.1.2.1.1 ∧
             MvPolynomial.eval (fun i => algebraMap K F (ctx.1.2.1.1 0 i)) (batch (f ctx.1.1) ctx.2.2) ≠ 0))
-  | 3, ctx => ¬ voleAccepts hash f ι ctx
+  | 3, ctx => ¬ voleAccepts hash f mask ι ctx
   | _ + 4, _ => True
 
 /-- The extractor: the first repetition's bits, read from the commitment (the round-0 message,
@@ -160,29 +160,29 @@ noncomputable def voleGames : KnowledgeExtractionFamily 3 where
   extend := fun _ ctx message challenge => (ctx, message, challenge)
   statement_initial := fun _ => rfl
   statement_extend := fun _ _ _ _ => rfl
-  doomed := fun stage => voleDoomed hash f ι stage
+  doomed := fun stage => voleDoomed hash f mask ι stage
   extract := fun round => voleExtract round
   relation := fun s w => Satisfies (f s) w
-  rejects := fun ctx _ => ¬ voleAccepts hash f ι ctx
+  rejects := fun ctx _ => ¬ voleAccepts hash f mask ι ctx
 
 /-- **The extended context determines the challenge**: the transcript records it. -/
-theorem voleGames_extend_injective (round : Fin 3) (ctx ctx' : (voleGames K d hash f ι).Context round.castSucc)
-    (msg msg' : (voleGames K d hash f ι).Message round) (ch ch' : (voleGames K d hash f ι).Challenge round)
-    (h : (voleGames K d hash f ι).extend round ctx msg ch = (voleGames K d hash f ι).extend round ctx' msg' ch') :
+theorem voleGames_extend_injective (round : Fin 3) (ctx ctx' : (voleGames K d hash f mask ι).Context round.castSucc)
+    (msg msg' : (voleGames K d hash f mask ι).Message round) (ch ch' : (voleGames K d hash f mask ι).Challenge round)
+    (h : (voleGames K d hash f mask ι).extend round ctx msg ch = (voleGames K d hash f mask ι).extend round ctx' msg' ch') :
     ch = ch' :=
   (Prod.mk.inj (Prod.mk.inj h).2).2
 
-instance voleGames_inhabitedMessage (round : Fin 3) : Inhabited ((voleGames K d hash f ι).Message round) :=
+instance voleGames_inhabitedMessage (round : Fin 3) : Inhabited ((voleGames K d hash f mask ι).Message round) :=
   match round with
   | 0 => ⟨((0 : Fin τ → Fin L → K), (0 : Fin L → F))⟩
   | 1 => ⟨((0 : Fin m → F), (0 : Fin m → F))⟩
   | 2 => ⟨(0 : Fin d → F)⟩
 
-instance voleGames_inhabitedWitness : Inhabited (voleGames K d hash f ι).Witness :=
+instance voleGames_inhabitedWitness : Inhabited (voleGames K d hash f mask ι).Witness :=
   ⟨(0 : Fin L → K)⟩
 
 noncomputable instance voleGames_inhabitedChallenge (round : Fin 3) :
-    Inhabited ((voleGames K d hash f ι).Challenge round) :=
+    Inhabited ((voleGames K d hash f mask ι).Challenge round) :=
   match round with
   | 0 => ⟨(inferInstance : Nonempty C).some⟩
   | 1 => ⟨(0 : Fin c → F)⟩
@@ -204,7 +204,7 @@ theorem voleGames_extensionalConditions [Fintype F] [DecidableEq F] [Fintype C]
     [∀ e, DecidableEq (X e)] {n0 : ℕ} (hhash : CatchesNonzero K hash n0) (hf : ∀ s j, (f s j).totalDegree ≤ d)
     (hι : ∀ e, Function.Injective (ι e)) (hkey : Function.Injective (keySum ι)) {k : ℕ}
     (hk0 : 0 < k) (hk : ∀ e, k ≤ Fintype.card (X e)) :
-    (voleGames K d hash f ι).ExtensionalConditions (voleError F C n0 c d X k) := by
+    (voleGames K d hash f mask ι).ExtensionalConditions (voleError F C n0 c d X k) := by
   -- Initial: every statement is doomed. Terminal: a doomed transcript is rejected. Extraction:
   -- a doomed context with a false witness escapes with at most the round's error, by the
   -- counts of `Assay.Vole.Protocol`.
@@ -248,7 +248,7 @@ theorem voleGames_extensionalConditions [Fintype F] [DecidableEq F] [Fintype C]
     obtain ⟨-, hcs⟩ := hdoom
     let _ : SampleableType (∀ e, X e) := SampleableType.piOfFintype X
     change Pr{let x ← ($ᵗ (∀ e, X e) : ProbComp _)}[
-      ¬ ¬ Accepts (K := K) (f s) (hash H) γ u V uh Vh msg ι x] ≤ _
+      ¬ ¬ Accepts (K := K) (f s) (hash H) γ (mask s) u V uh Vh msg ι x] ≤ _
     refine (prEvent_uniformSample_le_of_card_le _ ?_).trans le_rfl
     intro _
     rcases hcs with ⟨_, hsep⟩ | ⟨hu, hγ⟩
@@ -257,7 +257,7 @@ theorem voleGames_extensionalConditions [Fintype F] [DecidableEq F] [Fintype C]
       simp only [Finset.mem_filter, Finset.mem_univ, true_and, not_not] at hx ⊢
       exact hx.1
     · refine (Finset.card_le_card fun x hx => ?_).trans
-        ((card_qsPasses_le (hf s) hu hγ V msg hkey).trans (Nat.le_add_right _ _))
+        ((card_qsPasses_le (hf s) (mask s) hu hγ V msg hkey).trans (Nat.le_add_right _ _))
       simp only [Finset.mem_filter, Finset.mem_univ, true_and, not_not] at hx ⊢
       exact hx.2
   · omega
@@ -267,21 +267,21 @@ theorem voleGames_extensionalConditions [Fintype F] [DecidableEq F] [Fintype C]
 forgery without signing queries by a forger making at most `q` random-oracle queries is at most
 the success of the named key-recovery solver plus `(q + 3) · ⨆ voleError`. -/
 theorem prEvent_nmaExperiment_vole_le [Fintype F] [DecidableEq F] [Fintype C]
-    [∀ e, DecidableEq (X e)] {n0 : ℕ} (hhash : CatchesNonzero K hash n0) [DecidableEq (voleGames K d hash f ι).FSQuery]
-    [∀ context message, Decidable ((voleGames K d hash f ι).rejects context message)]
+    [∀ e, DecidableEq (X e)] {n0 : ℕ} (hhash : CatchesNonzero K hash n0) [DecidableEq (voleGames K d hash f mask ι).FSQuery]
+    [∀ context message, Decidable ((voleGames K d hash f mask ι).rejects context message)]
     (hf : ∀ s j, (f s j).totalDegree ≤ d) (hι : ∀ e, Function.Injective (ι e))
     (hkey : Function.Injective (keySum ι)) {k : ℕ} (hk0 : 0 < k)
     (hk : ∀ e, k ≤ Fintype.card (X e)) {PK M : Type} {r : PK → (Fin L → K) → Bool}
     (hr : GenerableRelation PK (Fin L → K) r) (statement : PK → M → S)
     (hrel : ∀ pk message w, Satisfies (f (statement pk message)) w → r pk w = true)
-    (forger : PK → OracleComp (unifSpec + (voleGames K d hash f ι).fsSpec)
-      (M × (voleGames K d hash f ι).FSProof)) {q : ℕ}
+    (forger : PK → OracleComp (unifSpec + (voleGames K d hash f mask ι).fsSpec)
+      (M × (voleGames K d hash f mask ι).FSProof)) {q : ℕ}
     (hq : ∀ pk, IsQueryBoundP (forger pk) (fun t => t.isRight = true) q) :
-    Pr{let b ← nmaExperiment (voleGames K d hash f ι) hr statement forger}[b = true] ≤
+    Pr{let b ← nmaExperiment (voleGames K d hash f mask ι) hr statement forger}[b = true] ≤
       Pr{let b ← hardRelationExperiment hr
-          (nmaKeyRecovery (voleGames K d hash f ι) r statement forger)}[b = true] +
+          (nmaKeyRecovery (voleGames K d hash f mask ι) r statement forger)}[b = true] +
         ((q + 3 : ℕ) : ℝ≥0∞) * ⨆ round, voleError F C n0 c d X k round :=
-  prEvent_nmaExperiment_le (voleGames K d hash f ι) hr statement hrel
-    (voleGames_extensionalConditions hash f ι hhash hf hι hkey hk0 hk) forger hq
+  prEvent_nmaExperiment_le (voleGames K d hash f mask ι) hr statement hrel
+    (voleGames_extensionalConditions hash f mask ι hhash hf hι hkey hk0 hk) forger hq
 
 end Assay.MultiRound

@@ -620,14 +620,15 @@ example (S K F C : Type) [Field K] [Field F] [Algebra K F] {τ L m c : ℕ} (d :
     {X : Fin τ → Type} [Fintype F] [DecidableEq F] [Fintype C]
     [∀ e, Fintype (X e)] [∀ e, DecidableEq (X e)] [∀ e, Nonempty (X e)]
     [SampleableType C] [SampleableType F] (hash : C → Fin m → Fin L → F)
-    (f : S → Fin c → MvPolynomial (Fin L) F) (ι : ∀ e, X e → F) {n0 : ℕ}
+    (f : S → Fin c → MvPolynomial (Fin L) F) (mask : S → Fin (d - 1) → Fin L → F)
+    (ι : ∀ e, X e → F) {n0 : ℕ}
     (hhash : Assay.Vole.CatchesNonzero K hash n0)
     (hf : ∀ s j, (f s j).totalDegree ≤ d) (hι : ∀ e, Function.Injective (ι e))
     (hkey : Function.Injective (Assay.Vole.keySum ι)) {k : ℕ} (hk0 : 0 < k)
     (hk : ∀ e, k ≤ Fintype.card (X e)) :
-    (Assay.MultiRound.voleGames K d hash f ι).ExtensionalConditions
+    (Assay.MultiRound.voleGames K d hash f mask ι).ExtensionalConditions
       (Assay.MultiRound.voleError F C n0 c d X k) :=
-  Assay.MultiRound.voleGames_extensionalConditions hash f ι hhash hf hι hkey hk0 hk
+  Assay.MultiRound.voleGames_extensionalConditions hash f mask ι hhash hf hι hkey hk0 hk
 
 end MultiRound
 
@@ -872,14 +873,16 @@ example {α β : Type} [Fintype α] [Fintype β] (P : α × β → Prop) [Decida
 -- The generic VOLE-in-the-head proof is complete.
 example {K F : Type} [Field K] [Field F] [Algebra K F] {τ L m c d : ℕ} {X : Fin τ → Type}
     [NeZero τ] (f : Fin c → MvPolynomial (Fin L) F) (hf : ∀ k, (f k).totalDegree ≤ d)
-    (A : Fin m → Fin L → F) (γ : Fin c → F) {u : Fin τ → Fin L → K} (hu : Assay.Vole.Consistent u)
+    (A : Fin m → Fin L → F) (γ : Fin c → F) (M : Fin (d - 1) → Fin L → F)
+    {u : Fin τ → Fin L → K} (hu : Assay.Vole.Consistent u)
     (hsat : Assay.Vole.Satisfies f (u 0)) (V : Fin L → F) (ι : ∀ e, X e → F) (x : ∀ e, X e) :
-    Assay.Vole.Accepts f A γ u V (Assay.Vole.hashF A (Assay.Vole.liftBits (u 0)))
+    Assay.Vole.Accepts f A γ M u V (Assay.Vole.hashF A (Assay.Vole.liftBits (u 0)))
       (Assay.Vole.hashF A V)
       (fun j : Fin d =>
-        (Assay.Vole.checkPoly (Assay.Vole.batch f γ) d V fun i => algebraMap K F (u 0 i)).coeff j)
+        (Assay.Vole.checkPoly (Assay.Vole.batch f γ) d V fun i => algebraMap K F (u 0 i)).coeff j +
+          (Assay.Vole.maskPoly M V (Assay.Vole.liftBits (u 0))).coeff j)
       ι x :=
-  Assay.Vole.accepts_honest f hf A γ hu hsat V ι x
+  Assay.Vole.accepts_honest f hf A γ M hu hsat V ι x
 
 -- Uniform matrices over the bits catch every nonzero bit vector but a `|K|^-m` share.
 example {K F : Type} [Field K] [Field F] [Algebra K F] [Fintype K] [DecidableEq K]
@@ -915,16 +918,16 @@ example {K F : Type} [Field K] [Field F] [Algebra K F] [Fintype F] [DecidableEq 
       Fintype.card F ^ (c - 1) :=
   Assay.Vole.card_batch_eq_zero_le hw
 
--- A nonvanishing batched constraint passes QuickSilver for at most `d` keys.
+-- A nonvanishing batched constraint passes masked QuickSilver for at most `d` keys.
 example {K F : Type} [Field K] [Field F] [Algebra K F] [Fintype F] [DecidableEq F]
     {τ L c d : ℕ} {X : Fin τ → Type} [∀ e, Fintype (X e)] [NeZero τ] {f : Fin c → MvPolynomial (Fin L) F}
-    (hf : ∀ k, (f k).totalDegree ≤ d) {γ : Fin c → F} {u : Fin τ → Fin L → K}
-    (hu : Assay.Vole.Consistent u)
+    (hf : ∀ k, (f k).totalDegree ≤ d) {γ : Fin c → F} (M : Fin (d - 1) → Fin L → F)
+    {u : Fin τ → Fin L → K} (hu : Assay.Vole.Consistent u)
     (hγ : MvPolynomial.eval (fun i => algebraMap K F (u 0 i)) (Assay.Vole.batch f γ) ≠ 0)
     (V : Fin L → F) (a : Fin d → F) {ι : ∀ e, X e → F}
     (hι : Function.Injective (Assay.Vole.keySum ι)) :
-    (Finset.univ.filter fun x : (∀ e, X e) => Assay.Vole.QsPasses f γ u V a ι x).card ≤ d :=
-  Assay.Vole.card_qsPasses_le hf hu hγ V a hι
+    (Finset.univ.filter fun x : (∀ e, X e) => Assay.Vole.QsPasses f γ M u V a ι x).card ≤ d :=
+  Assay.Vole.card_qsPasses_le hf M hu hγ V a hι
 
 -- The odd blocks of size `2 ^ j` hold the leaves whose bit `j` is set.
 example {M : Type} [AddCommMonoid M] (g : ℕ → M) (j m : ℕ) :

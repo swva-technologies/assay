@@ -33,8 +33,8 @@ model, and counts its accepting challenges.
   draws (`catchesNonzero_identityHash`), or FAEST's polynomial-evaluation hash over `F`.
 * **Constraint check.** The verifier draws `γ : Fin c → F` and batches the constraints
   `f : Fin c → MvPolynomial (Fin L) F` of degree at most `d` into `Σ_k γ_k f_k` (`batch`); the
-  prover answers with `d` coefficients `a`, and the verifier runs QuickSilver at `Δ`
-  (`QsPasses`).
+  prover answers with `d` coefficients `a`, and the verifier runs QuickSilver at `Δ`, masked
+  by `d - 1` linear forms `M` of the keys as FAEST and SDitH do (`QsPasses`, `maskPoly`).
 
 The bits `u₀` of the first repetition, read in `F`, are the extracted witness; the statement is
 `Satisfies f u₀`, every constraint vanishing. Two kinds of cheating are counted:
@@ -58,7 +58,7 @@ knowledge instance for Fiat–Shamir is `Assay.MultiRound.Vole`.
 ## Main definitions
 
 * `Assay.Vole.blockKeys`, `keySum`, `liftBits`, `hashF`, `Consistent`, `Separates`, `batch`,
-  `Satisfies`, `HashPasses`, `QsPasses`, `Accepts`, `CatchesNonzero`, `matrixHash`.
+  `Satisfies`, `HashPasses`, `QsPasses`, `Accepts`, `maskPoly`, `CatchesNonzero`, `matrixHash`.
 
 ## Main results
 
@@ -119,18 +119,27 @@ def HashPasses (A : Fin m → Fin L → F) (u : Fin τ → Fin L → K) (V : Fin
     (uh Vh : Fin m → F) (ι : ∀ e, X e → F) (x : ∀ e, X e) : Prop :=
   ∀ r, hashF A (blockKeys u V (keyBlocks ι x)) r = Vh r + uh r * keySum ι x
 
-/-- The constraint check: QuickSilver on the batched constraint at degree `d`, against the
-prover's coefficients `a`. -/
-def QsPasses {d : ℕ} (f : Fin c → MvPolynomial (Fin L) F) (γ : Fin c → F) (u : Fin τ → Fin L → K)
-    (V : Fin L → F) (a : Fin d → F) (ι : ∀ e, X e → F) (x : ∀ e, X e) : Prop :=
-  checkValue (batch f γ) d (blockKeys u V (keyBlocks ι x)) (keySum ι x) =
+/-- The constraint check: QuickSilver on the batched constraint at degree `d`, plus the masks
+`Σ_j (M Q)_j Δ^j` (linear forms `M` of the keys, below degree `d`), against the prover's
+coefficients `a`. FAEST and SDitH mask the check this way; `M = 0` is the unmasked check. -/
+def QsPasses {d : ℕ} (f : Fin c → MvPolynomial (Fin L) F) (γ : Fin c → F)
+    (M : Fin (d - 1) → Fin L → F) (u : Fin τ → Fin L → K) (V : Fin L → F) (a : Fin d → F)
+    (ι : ∀ e, X e → F) (x : ∀ e, X e) : Prop :=
+  checkValue (batch f γ) d (blockKeys u V (keyBlocks ι x)) (keySum ι x) +
+      ∑ j, hashF M (blockKeys u V (keyBlocks ι x)) j * keySum ι x ^ (j : ℕ) =
     ∑ j, a j * keySum ι x ^ (j : ℕ)
 
 /-- The verifier accepts: both checks pass. -/
 def Accepts {d : ℕ} (f : Fin c → MvPolynomial (Fin L) F) (A : Fin m → Fin L → F)
-    (γ : Fin c → F) (u : Fin τ → Fin L → K) (V : Fin L → F) (uh Vh : Fin m → F) (a : Fin d → F)
-    (ι : ∀ e, X e → F) (x : ∀ e, X e) : Prop :=
-  HashPasses A u V uh Vh ι x ∧ QsPasses f γ u V a ι x
+    (γ : Fin c → F) (M : Fin (d - 1) → Fin L → F) (u : Fin τ → Fin L → K) (V : Fin L → F)
+    (uh Vh : Fin m → F) (a : Fin d → F) (ι : ∀ e, X e → F) (x : ∀ e, X e) : Prop :=
+  HashPasses A u V uh Vh ι x ∧ QsPasses f γ M u V a ι x
+
+open Polynomial in
+/-- The masks as a polynomial in `Δ`, on keys `Q = V + w Δ`: `Σ_j ((M w)_j Δ + (M V)_j) Δ^j`.
+The prover computes it from its values and tags. -/
+noncomputable def maskPoly {n : ℕ} (M : Fin n → Fin L → F) (V w : Fin L → F) : F[X] :=
+  ∑ j, (C (hashF M w j) * Polynomial.X + C (hashF M V j)) * Polynomial.X ^ (j : ℕ)
 
 /-- A family of hash matrices `hash h`, `h : C`, catches nonzero bits: for every nonzero bit
 vector, at most `n` of the keys `h` hash it to zero. For uniform `h`, inconsistent bits then
@@ -171,6 +180,38 @@ theorem hashF_matrixHash (H : Fin m → Fin L → K) (w : Fin L → K) (r : Fin 
     hashF (matrixHash H) (liftBits (F := F) w) r = algebraMap K F (hashBits H w r) := by
   simp only [hashF, matrixHash, liftBits, hashBits, map_sum, map_mul]
 
+/-- A linear hash of keys `V + w Δ` is the hash of `V` plus `Δ` times the hash of `w`. -/
+theorem hashF_line {n : ℕ} (M : Fin n → Fin L → F) (V w : Fin L → F) (Δ : F) (j : Fin n) :
+    hashF M (fun i => V i + w i * Δ) j = hashF M V j + hashF M w j * Δ := by
+  simp only [hashF, mul_add, Finset.sum_add_distrib, Finset.sum_mul, mul_assoc]
+
+open Polynomial in
+/-- The mask polynomial at `Δ` is the masks' value on the keys `Q = V + w Δ`. -/
+theorem eval_maskPoly {n : ℕ} (M : Fin n → Fin L → F) (V w : Fin L → F) (Δ : F) :
+    (maskPoly M V w).eval Δ = ∑ j, hashF M (fun i => V i + w i * Δ) j * Δ ^ (j : ℕ) := by
+  simp only [maskPoly, eval_finsetSum, eval_mul, eval_add, eval_C, eval_X, eval_pow, hashF_line]
+  exact Finset.sum_congr rfl fun j _ => by ring
+
+open Polynomial in
+/-- The masks stay below degree `d`: there are `d - 1` of them, each of degree one in `Δ`. -/
+theorem degree_maskPoly_lt {d : ℕ} (M : Fin (d - 1) → Fin L → F) (V w : Fin L → F) :
+    (maskPoly M V w).degree < d := by
+  -- Term `j` has degree at most `j + 1 < d`.
+  refine (degree_sum_le _ _).trans_lt ((Finset.sup_lt_iff (WithBot.bot_lt_coe d)).2 fun j _ => ?_)
+  have hj : (j : ℕ) + 1 < d := by have := j.isLt; omega
+  refine (degree_le_of_natDegree_le (natDegree_mul_le.trans ?_)).trans_lt
+    (WithBot.coe_lt_coe.2 hj)
+  rw [natDegree_X_pow, add_comm]
+  exact Nat.add_le_add_left natDegree_linear_le _
+
+open Polynomial in
+/-- A polynomial of degree below `d` is the sum of its first `d` coefficients. -/
+theorem eval_eq_sum_range_of_degree_lt {d : ℕ} {P : F[X]} (h : P.degree < d) (Δ : F) :
+    P.eval Δ = ∑ j ∈ range d, P.coeff j * Δ ^ j := by
+  by_cases hP : P = 0
+  · simp [hP]
+  · exact eval_eq_sum_range' ((natDegree_lt_iff_degree_lt hP).2 h) Δ
+
 /-- The batched constraint at `w` is `Σ_k γ_k f_k (w)`. -/
 theorem eval_batch (f : Fin c → MvPolynomial (Fin L) F) (γ : Fin c → F) (w : Fin L → F) :
     MvPolynomial.eval w (batch f γ) = ∑ k, γ k * MvPolynomial.eval w (f k) := by
@@ -186,14 +227,15 @@ theorem totalDegree_batch_le (f : Fin c → MvPolynomial (Fin L) F) (γ : Fin c 
   exact hf k
 
 /-- **Completeness.** Consistent bits that satisfy the constraints, with the honest answers
-`ũ = A u₀`, `Ṽ = A V` and the `d` lower coefficients of the QuickSilver polynomial, pass both
-checks for every challenge. -/
+`ũ = A u₀`, `Ṽ = A V` and the `d` lower coefficients of the QuickSilver polynomial plus the mask
+polynomial, pass both checks for every challenge. -/
 theorem accepts_honest [NeZero τ] {d : ℕ} (f : Fin c → MvPolynomial (Fin L) F)
     (hf : ∀ k, (f k).totalDegree ≤ d) (A : Fin m → Fin L → F) (γ : Fin c → F)
-    {u : Fin τ → Fin L → K} (hu : Consistent u) (hsat : Satisfies f (u 0)) (V : Fin L → F)
-    (ι : ∀ e, X e → F) (x : ∀ e, X e) :
-    Accepts f A γ u V (hashF A (liftBits (u 0))) (hashF A V)
-      (fun j : Fin d => (checkPoly (batch f γ) d V fun i => algebraMap K F (u 0 i)).coeff j)
+    (M : Fin (d - 1) → Fin L → F) {u : Fin τ → Fin L → K} (hu : Consistent u)
+    (hsat : Satisfies f (u 0)) (V : Fin L → F) (ι : ∀ e, X e → F) (x : ∀ e, X e) :
+    Accepts f A γ M u V (hashF A (liftBits (u 0))) (hashF A V)
+      (fun j : Fin d => (checkPoly (batch f γ) d V fun i => algebraMap K F (u 0 i)).coeff j +
+        (maskPoly M V (liftBits (u 0))).coeff j)
       ι x := by
   refine ⟨fun r => ?_, ?_⟩
   · -- Every repetition hashes to `A u₀`, and the blocks sum to `Δ`.
@@ -209,8 +251,13 @@ theorem accepts_honest [NeZero τ] {d : ℕ} (f : Fin c → MvPolynomial (Fin L)
       rw [eval_batch]
       exact Finset.sum_eq_zero fun k _ => by rw [hsat k, mul_zero]
     simp only [QsPasses]
-    rw [hkeys, check_complete (totalDegree_batch_le f γ hf) hzero,
-      ← Fin.sum_univ_eq_sum_range (fun j => _ * keySum ι x ^ j) d]
+    rw [hkeys, check_complete (totalDegree_batch_le f γ hf) hzero]
+    have hmask := eval_maskPoly M V (liftBits (u 0)) (keySum ι x)
+    rw [eval_eq_sum_range_of_degree_lt (degree_maskPoly_lt M V _)] at hmask
+    simp only [liftBits] at hmask
+    rw [← hmask, ← Finset.sum_add_distrib]
+    rw [← Fin.sum_univ_eq_sum_range (fun j => _ * keySum ι x ^ j +  _ * keySum ι x ^ j) d]
+    exact Finset.sum_congr rfl fun j _ => by ring
 
 /-! ## Decidability of the checks -/
 
@@ -230,8 +277,8 @@ instance [DecidableEq F] (A : Fin m → Fin L → F) (u : Fin τ → Fin L → K
   infer_instance
 
 noncomputable instance [DecidableEq F] {d : ℕ} (f : Fin c → MvPolynomial (Fin L) F) (γ : Fin c → F)
-    (u : Fin τ → Fin L → K) (V : Fin L → F) (a : Fin d → F) (ι : ∀ e, X e → F)
-    (x : ∀ e, X e) : Decidable (QsPasses f γ u V a ι x) := by
+    (M : Fin (d - 1) → Fin L → F) (u : Fin τ → Fin L → K) (V : Fin L → F) (a : Fin d → F)
+    (ι : ∀ e, X e → F) (x : ∀ e, X e) : Decidable (QsPasses f γ M u V a ι x) := by
   unfold QsPasses
   infer_instance
 
@@ -383,32 +430,37 @@ theorem card_batch_eq_zero_le {f : Fin c → MvPolynomial (Fin L) F} {w : Fin L 
     (fun k => MvPolynomial.eval (fun i => algebraMap K F (w i)) (f k)) hk 0
   simpa only [eval_batch, id] using this
 
+open Polynomial in
 /-- **Round three, consistent bits.** For consistent bits whose batched constraint does not
-vanish, whatever `d` coefficients the prover sends, at most `d` keys pass QuickSilver when
-`x ↦ Δ` is injective: a uniform key passes with probability at most `d / |Π_e X e|`. -/
-theorem card_qsPasses_le [∀ e, Fintype (X e)] [NeZero τ] {d : ℕ} {f : Fin c → MvPolynomial (Fin L) F}
-    (hf : ∀ k, (f k).totalDegree ≤ d) {γ : Fin c → F} {u : Fin τ → Fin L → K}
-    (hu : Consistent u)
+vanish, whatever masks and `d` coefficients the prover sends, at most `d` keys pass QuickSilver
+when `x ↦ Δ` is injective: a uniform key passes with probability at most `d / |Π_e X e|`. -/
+theorem card_qsPasses_le [∀ e, Fintype (X e)] [NeZero τ] {d : ℕ}
+    {f : Fin c → MvPolynomial (Fin L) F} (hf : ∀ k, (f k).totalDegree ≤ d) {γ : Fin c → F}
+    (M : Fin (d - 1) → Fin L → F) {u : Fin τ → Fin L → K} (hu : Consistent u)
     (hγ : MvPolynomial.eval (fun i => algebraMap K F (u 0 i)) (batch f γ) ≠ 0) (V : Fin L → F)
     (a : Fin d → F) {ι : ∀ e, X e → F} (hι : Function.Injective (keySum ι)) :
-    (univ.filter fun x : (∀ e, X e) => QsPasses f γ u V a ι x).card ≤ d := by
+    (univ.filter fun x : (∀ e, X e) => QsPasses f γ M u V a ι x).card ≤ d := by
+  -- On one VOLE the masks are a polynomial of degree below `d` in `Δ`; moved to the prover's
+  -- side, the check is QuickSilver against the coefficients of `Σ_j a_j Δ^j - masks`. Then
   -- `x ↦ Δ` maps the passing keys injectively into the passing values of `Δ`, of which
   -- QuickSilver soundness leaves at most `d`.
   classical
-  set a' : ℕ → F := fun j => if h : j < d then a ⟨j, h⟩ else 0
-  have hsum : ∀ Δ : F, ∑ j, a j * Δ ^ (j : ℕ) = ∑ j ∈ range d, a' j * Δ ^ j := by
-    intro Δ
-    rw [← Fin.sum_univ_eq_sum_range (fun j => a' j * Δ ^ j) d]
-    refine Finset.sum_congr rfl fun j _ => ?_
-    simp [a', j.isLt]
+  set P : F[X] := (∑ j : Fin d, C (a j) * Polynomial.X ^ (j : ℕ)) -
+    maskPoly M V (liftBits (u 0))
+  have hP : P.degree < d :=
+    (degree_sub_le _ _).trans_lt (max_lt (degree_sum_fin_lt a) (degree_maskPoly_lt M V _))
   refine (card_le_card_of_injOn (keySum ι) (fun x hx => ?_) hι.injOn).trans
-    (card_check_le (totalDegree_batch_le f γ hf) (V := V) hγ a')
-  have hx' : QsPasses f γ u V a ι x := by simpa using hx
+    (card_check_le (totalDegree_batch_le f γ hf) (V := V) hγ P.coeff)
+  have hx' : QsPasses f γ M u V a ι x := by simpa using hx
   rw [Finset.mem_coe, mem_filter]
   refine ⟨mem_univ _, ?_⟩
-  rw [← hsum, ← hx']
-  congr 1
-  exact (funext (blockKeys_of_consistent hu V ι x)).symm
+  have hkeys := funext (blockKeys_of_consistent hu V ι x)
+  simp only [QsPasses, hkeys] at hx'
+  rw [← eval_eq_sum_range_of_degree_lt hP]
+  simp only [P, eval_sub, eval_finsetSum, eval_mul, eval_C, eval_pow, eval_X, eval_maskPoly,
+    liftBits]
+  rw [← hx']
+  ring
 
 end Counting
 
