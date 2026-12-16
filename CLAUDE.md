@@ -128,8 +128,8 @@ scripts/new_scheme_repo.sh FAEST ../assay-faest   # a new scheme repository from
 VCVio uses (see `lean-toolchain`, `lakefile.lean`). VCVio itself is pinned to
 the `swva-technologies/VCVio` fork (upstream main plus the generated-key HVZK
 patch, the Σ-protocol combinators, Rijndael and the NIST known-answer-test
-generator used downstream, and multi-round Fiat–Shamir from round-by-round
-knowledge) until those changes merge upstream.
+generator used downstream, multi-round Fiat–Shamir from round-by-round
+knowledge, and random-oracle graph games) until those changes merge upstream.
 
 **Cloud agent sessions.** The Mathlib cache host and
 `reservoir.lean-lang.org` may be blocked by the session's network policy.
