@@ -537,7 +537,8 @@ steps, stated once.
   field elements that are lifts of the committed bits; `catchesNonzero_mul` turns a family over
   `F` into one over the bits, given a lift matrix that keeps nonzero bits nonzero; `packLift`,
   which keeps some bits and packs blocks of bits through a basis (the masks), is one
-  (`hashF_packLift_ne_zero`).
+  (`hashF_packLift_ne_zero`). A scheme that decodes the key from uniform bytes keeps the bound
+  when the decoding is a bijection (`catchesNonzero_comp_equiv`).
 
 A scheme fits the generic proof by giving its field, its blocks `ι` (the leaf labels read
 through its basis) and its constraint polynomials, and by proving that its reference
@@ -575,6 +576,11 @@ with: AES's `F_{2^8}` and the `F_{2^λ}` of FAEST and SDitH. Elements are natura
   `0, …, n - 1` at once, the polynomial with coefficients `x_0, …, x_k` (leading first) at the
   lane's point `s_j`, as universal hashes compute it; `hornerFold_spec` says lane `j` holds
   `Σ_{i ≤ k} x_i s_j^(k-i)`.
+- **Byte encodings** (`BinaryField/Bytes.lean`): bit `i` of `ofLE b` is bit `i % 8` of byte
+  `i / 8`, so `ofLE b < 2^(8 · size)`; on strings of length `n`, `ofLE` and `toLE · n` are inverse
+  bijections with the numbers below `2^(8n)` (`byteStringEquivFin`), and a string of length
+  `m + n` is a pair of strings (`byteStringAppendEquiv`). Scheme models count challenges read
+  from uniform bytes through these.
 
 ## 7. The problem library
 

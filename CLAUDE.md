@@ -230,6 +230,7 @@ Assay/
   BinaryField/Moduli.lean           The fields of AES, FAEST and SDitH, moduli proved irreducible
   BinaryField/Words.lean            UInt64 XOR, shifts and low bits; arrays built by folds or Array.modify
   BinaryField/Horner.lean           Horner's rule in several lanes at once, on natural numbers; what it computes
+  BinaryField/Bytes.lean            Little-endian ofLE / toLE: bits, bounds, inverse bijections on fixed lengths
   SecurityLevel.lean                NIST categories; a bound as terms count / space; the check that it is at most 2^-λ
 differential/                       Driver of the NIST signature API for the differential tests; toy scheme in C
 gates/                              Shared CI gates (also used by scheme repositories)

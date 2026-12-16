@@ -964,6 +964,12 @@ example {K F C : Type} [Field K] [Field F] [Algebra K F] [DecidableEq F] [Fintyp
     Assay.Vole.CatchesNonzero K (fun h r i => ∑ j, G h r j * M j i) n :=
   Assay.Vole.catchesNonzero_mul hG M hM
 
+-- Keys read through a bijection keep the bound.
+example {K F C D : Type} [Field K] [Field F] [Algebra K F] [DecidableEq F] [Fintype C]
+    [Fintype D] {L m n : ℕ} {G : D → Fin m → Fin L → F} (hG : Assay.Vole.CatchesNonzero K G n)
+    (e : C ≃ D) : Assay.Vole.CatchesNonzero K (fun c => G (e c)) n :=
+  Assay.Vole.catchesNonzero_comp_equiv hG e
+
 -- Packing blocks of bits through independent elements keeps nonzero bits nonzero.
 example {K F : Type} [Field K] [Field F] [Algebra K F] {N M k : ℕ} {b : Fin k → F}
     (hb : LinearIndependent K b) {w : Fin (N + M * k) → K} (hw : w ≠ 0) :
@@ -1001,6 +1007,10 @@ example (F : Assay.BinaryField) (hF : F.WellFormed) (n : ℕ) (s xs : Array ℕ)
     F.elem (F.hornerFold n s xs k)[j]! =
       ∑ i ∈ Finset.range (k + 1), F.elem xs[i]! * F.elem s[j]! ^ (k - i) :=
   F.hornerFold_spec hF n s xs k hj
+
+-- Byte strings of length `n` are the numbers below `2^(8n)`, little-endian.
+example (n : ℕ) : {b : ByteArray // b.size = n} ≃ Fin (2 ^ (8 * n)) := Assay.byteStringEquivFin n
+example (b : ByteArray) : Assay.toLE (Assay.ofLE b) b.size = b := Assay.toLE_ofLE b
 
 end BinaryField
 
