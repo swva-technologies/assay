@@ -9,6 +9,7 @@
 module
 
 public import Assay.Kat.Hex
+public import Assay.Kat.Bytes
 public import Assay.Kat.Rsp
 public import Assay.Kat.Harness
 public import Assay.Kat.Scheme
@@ -21,7 +22,8 @@ public import Assay.Kat.Differential
 
 Checks an executable signature scheme against the `.rsp` files of the NIST
 `PQCgenKAT_sign` harness: hexadecimal and `.rsp` parsing (`Assay.Kat.Hex`,
-`Assay.Kat.Rsp`), the harness's AES-256 counter-mode generator and per-test
+`Assay.Kat.Rsp`), lemmas for reading fields back out of byte encodings
+(`Assay.Kat.Bytes`), the harness's AES-256 counter-mode generator and per-test
 randomness (`Assay.Kat.Harness`), the interface a scheme implements
 (`Assay.Kat.SignatureScheme`), and the runner that replays key generation,
 signing, verification and rejection cases (`Assay.Kat.Runner`), and the
