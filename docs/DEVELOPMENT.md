@@ -548,6 +548,20 @@ steps, stated once.
   catches nonzero vectors with `n` exceptions are bad (`card_hashCollinear_le`). This is how a
   commitment whose openings are not affine in `Δ` (FAEST's CRT-generated masks) is reduced to a
   VOLE correlation.
+- **The proof on a committed response** (`Vole/ResponseProtocol.lean`,
+  `MultiRound/ResponseVole.lean`). The ideal-VOLE model assumes that the verifier's keys are
+  `V + u Δ`. A real commitment binds the prover only to a partial response function
+  `R : X → Option (Fin L → F)`, the opening at each key `x` (`Δ = ι x`), whatever its shape.
+  After the hash check, unless the hash key is bad (`|X|³ n₀` of them), the openings that pass
+  lie on the line `responseLine`, whose `u` is the witness (`eq_responseLine`); a false `u`
+  survives `γ` for an `|F|^-1` share and then at most `d` keys (`card_responseAccepts_le`).
+  `responseGames` packages this as a `KnowledgeExtractionFamily 3`, so the multi-round
+  Fiat–Shamir bounds apply (`prEvent_nmaExperiment_response_le`). The `|X|³` factor needs a hash
+  that catches nonzero vectors with about `|F|^-m` exceptions: the polynomial hash with
+  independent points has that (`catchesNonzero_polyHash_of_points`, counting points only for
+  rows whose polynomial part is nonzero and has a root; with injective points
+  `catchesNonzero_polyHash_of_injective` takes `B = (N - 1)^m`); a scheme proves its
+  commitment binds to such an `R`.
 
 A scheme fits the generic proof by giving its field, its blocks `ι` (the leaf labels read
 through its basis) and its constraint polynomials, and by proving that its reference

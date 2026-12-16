@@ -18,6 +18,7 @@ public import Assay.Signature
 public import Assay.MultiTarget
 public import Assay.MultiRound
 public import Assay.MultiRound.Vole
+public import Assay.MultiRound.ResponseVole
 public import Assay.SyncEncoding
 public import Assay.SyncHierarchy
 
