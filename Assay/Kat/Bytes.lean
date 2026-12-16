@@ -73,4 +73,58 @@ theorem extract_eq_foldl_ofFn (b : ByteArray) (a n : Nat) :
       ByteArray.extract_eq_extract_append_extract (a + n * len) (by omega)
         (Nat.add_le_add_left (Nat.mul_le_mul_left _ (Nat.le_succ _)) _)]
 
+/-- Block `i` of a concatenation of blocks of `n` bytes is the `i`-th block. -/
+theorem extract_foldl_append_block {n : Nat} :
+    ∀ (l : List ByteArray), (∀ b ∈ l, b.size = n) → ∀ i (hi : i < l.length),
+      (l.foldl (· ++ ·) ByteArray.empty).extract (n * i) (n * (i + 1)) = l[i]
+  | [], _, i, hi => absurd hi (by simp)
+  | b :: l, hl, 0, _ => by
+    rw [List.foldl_cons, foldl_append_eq, ByteArray.empty_append]
+    simp only [Nat.mul_zero, Nat.zero_add, Nat.mul_one, List.getElem_cons_zero]
+    exact ByteArray.extract_append_eq_left (hl b (by simp)).symm
+  | b :: l, hl, i + 1, hi => by
+    -- Skip the first block and use the blocks of the rest.
+    rw [List.foldl_cons, foldl_append_eq, ByteArray.empty_append]
+    have hb : b.size = n := hl b (by simp)
+    rw [show n * (i + 1) = b.size + n * i by rw [hb, Nat.mul_succ, Nat.add_comm],
+      show n * (i + 1 + 1) = b.size + n * (i + 1) by rw [hb, Nat.mul_succ n (i + 1), Nat.add_comm],
+      ByteArray.extract_append_size_add]
+    simp only [List.getElem_cons_succ]
+    exact extract_foldl_append_block l (fun c hc => hl c (by simp [hc])) i
+      (by simpa using hi)
+
+/-- The total length of the first `m` lists of a family. -/
+theorem length_flatMap_range {α : Type} (g : Nat → List α) (m : Nat) :
+    ((List.range m).flatMap g).length = ((List.range m).map fun t => (g t).length).sum := by
+  simp [List.length_flatMap]
+
+/-- The total length of the first `m` lists grows with `m`. -/
+theorem sum_range_length_mono {α : Type} (g : Nat → List α) {m m' : Nat} (h : m ≤ m') :
+    ((List.range m).map fun t => (g t).length).sum ≤
+      ((List.range m').map fun t => (g t).length).sum := by
+  induction h with
+  | refl => exact Nat.le_refl _
+  | step _ ih => simp only [List.range_succ, List.map_append, List.sum_append] at ih ⊢; omega
+
+/-- Entry `Σ_{t<i} |g t| + j` of the concatenation of the lists `g 0, …, g (n-1)` is entry `j`
+of `g i` (blocks of varying lengths, such as the leaves of trees of several depths). -/
+theorem getElem?_flatMap_range {α : Type} (g : Nat → List α) :
+    ∀ n i, i < n → ∀ j, j < (g i).length →
+      ((List.range n).flatMap g)[((List.range i).map fun t => (g t).length).sum + j]? =
+        (g i)[j]?
+  | 0, _, hi, _, _ => absurd hi (by simp)
+  | n + 1, i, hi, j, hj => by
+    rw [List.range_succ, List.flatMap_append]
+    rcases Nat.lt_succ_iff_lt_or_eq.1 hi with hi | rfl
+    · rw [List.getElem?_append_left]
+      · exact getElem?_flatMap_range g n i hi j hj
+      · rw [length_flatMap_range]
+        have := sum_range_length_mono g (Nat.succ_le_of_lt hi)
+        simp only [List.range_succ, List.map_append, List.sum_append] at this
+        simp at this
+        omega
+    · rw [List.getElem?_append_right (by rw [length_flatMap_range]; omega),
+        length_flatMap_range]
+      simp
+
 end Assay.Kat.Bytes

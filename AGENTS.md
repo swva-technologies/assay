@@ -211,7 +211,7 @@ Assay/
   Problem/OneWay.lean               Key recovery for a keyed one-way function; VCVio's one-wayness experiment
   Kat.lean                          Import file of the known-answer-test harness (no Mathlib)
   Kat/Hex.lean                      Hexadecimal decoding and encoding, decode_encode
-  Kat/Bytes.lean                    ByteArray lemmas: folding ++, get! inside and after a prefix, suffixes, block slices
+  Kat/Bytes.lean                    ByteArray lemmas: folding ++, get! inside and after a prefix, suffixes, block slices, blocks of a concatenation
   Kat/Rsp.lean                      `.rsp` records, the signature-test fields, rendering
   Kat/Harness.lean                  NIST harness seeds and messages; randomness sources, draw_ofExpansion
   Kat/Scheme.lean                   SignatureScheme: sizes, randomness, keygen, sign, verify, rejection cases
@@ -230,6 +230,7 @@ Assay/
   Vole/PolynomialHash.lean          Polynomial-evaluation hashes catch nonzero vectors (a (N-1)/|F| + |F|^-m share); lift matrices
   Vole/AffineExtraction.lean        The hash check on any committed response: passing openings lie on a line q = v + Δ u
   Vole/ResponseProtocol.lean        The VOLEitH proof on a committed partial response function: completeness, counts
+  Vole/UniqueChoice.lean            The unique element satisfying a predicate, if there is one (for extractors)
   BinaryField.lean                  Import file of the binary-field layer (Mathlib only)
   BinaryField/Basic.lean            Executable F_2[x]/(modulus) on natural numbers, byte encodings (no Mathlib)
   BinaryField/Algebra.lean          It is polynomial arithmetic, GaloisField 2 bits; Rabin's test with certificates

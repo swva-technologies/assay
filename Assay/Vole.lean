@@ -18,6 +18,7 @@ public import Assay.Vole.Rounds
 public import Assay.Vole.Protocol
 public import Assay.Vole.PolynomialHash
 public import Assay.Vole.AffineExtraction
+public import Assay.Vole.UniqueChoice
 public import Assay.Vole.ResponseProtocol
 
 /-!
@@ -53,6 +54,8 @@ It imports only Mathlib.
 * `Assay.Vole.ResponseProtocol` — the proof on a committed partial response function (what a
   binding commitment can be opened to at each key), not an ideal VOLE: the line's witness, and
   the counts of accepting challenges. Its knowledge instance is `Assay.MultiRound.ResponseVole`.
+* `Assay.Vole.UniqueChoice` — the unique element satisfying a predicate, if there is one: what a
+  straight-line extractor reads back (a unique known preimage, a unique seed).
 
 The correlation of `Assay.Vole.Correlation` has the form `Q = V - u • Δ`; QuickSilver's is
 `Q = V + w Δ`, which is the same correlation with the global key `-Δ`.
