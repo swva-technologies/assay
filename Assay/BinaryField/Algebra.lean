@@ -554,6 +554,38 @@ theorem irreducible_modulus_of (hF : F.WellFormed) (h2 : 2 < 2 ^ F.bits)
     F.natDegree_modulus hF, Nat.card_zmod]
   exact ⟨F.dvd_of_squareIter hF h2 _ hdiv, hcop⟩
 
+/-- Squaring `a + b` times is squaring `b` times, then `a` times. -/
+theorem squareIter_add (a b r : ℕ) : F.squareIter (a + b) r = F.squareIter a (F.squareIter b r) := by
+  -- Induction on `b`, peeling the first squaring.
+  induction b generalizing r with
+  | zero => rfl
+  | succ b ih => exact ih (F.mulBits r r)
+
+/-- **A chain of checkpoints**: if squaring `s` times takes each checkpoint `c k` to the next,
+squaring `s · k` times takes `c 0` to `c k`. The kernel then checks one link at a time. -/
+theorem squareIter_chain {s K : ℕ} {c : ℕ → ℕ} (h : ∀ k < K, F.squareIter s (c k) = c (k + 1)) :
+    ∀ k ≤ K, F.squareIter (s * k) (c 0) = c k := by
+  intro k hk
+  induction k with
+  | zero => rfl
+  | succ k ih => rw [Nat.mul_succ, Nat.add_comm, squareIter_add, ih (by omega), h k (by omega)]
+
+/-- **Rabin's test with the maximal divisors only**: it suffices that the modulus is coprime to
+`x^(2^(n/p)) - x` for each prime `p ∣ n`, since every proper divisor `m` of `n` divides some
+`n / p`, and then `x^(2^m) - x` divides `x^(2^(n/p)) - x`. -/
+theorem irreducible_modulus_of_primes (hF : F.WellFormed) (h2 : 2 < 2 ^ F.bits)
+    (hdiv : F.squareIter F.bits 2 = 2)
+    (hcop : ∀ p, p.Prime → p ∣ F.bits → IsCoprime F.modulus (X ^ 2 ^ (F.bits / p) - X)) :
+    Irreducible F.modulus := by
+  refine F.irreducible_modulus_of hF h2 hdiv fun m hm hne => ?_
+  -- Write `n = m · k` with `k ≠ 1` and take a prime `p ∣ k`; then `m ∣ n / p`.
+  obtain ⟨k, hk⟩ := hm
+  have hk1 : k ≠ 1 := by rintro rfl; exact hne (by rw [hk, mul_one])
+  obtain ⟨p, hp, hpk⟩ := Nat.exists_prime_and_dvd hk1
+  have hmd : m ∣ F.bits / p := ⟨k / p, by rw [hk, Nat.mul_div_assoc _ hpk]⟩
+  exact (hcop p hp (hk ▸ dvd_mul_of_dvd_right hpk m)).of_isCoprime_of_dvd_right
+    (dvd_pow_pow_sub_self_of_dvd hmd)
+
 /-- A Bézout certificate for `x^(2^m) - x`, with the fuel the bounds need. -/
 theorem isCoprime_of_certificate' (hF : F.WellFormed) (h2 : 2 < 2 ^ F.bits) (m u v : ℕ)
     (h : clmulBits (F.bits + 1) u F.modulusNat ^^^

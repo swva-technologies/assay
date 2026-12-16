@@ -588,10 +588,16 @@ with: AES's `F_{2^8}` and the `F_{2^λ}` of FAEST and SDitH. Elements are natura
   inverts every nonzero element (`elem_mul_inv`, by `x^(q-1) = 1`). The numbers below `2^bits` are exactly its elements (`elem_bijective`), and
   with an irreducible modulus it is `GaloisField 2 bits`. Irreducibility is Rabin's test,
   with `x^(2^bits) = x` checked by repeated squaring and one Bézout certificate per proper
-  divisor of `bits`, all evaluated by the kernel (`irreducible_modulus_of`).
+  divisor of `bits`, all evaluated by the kernel (`irreducible_modulus_of`); the divisors
+  `bits / p` for primes `p` suffice (`irreducible_modulus_of_primes`), and long squarings are
+  checked through checkpoints, one link per declaration (`squareIter_chain`), which bounds the
+  kernel's memory.
 - **The fields in use** (`BinaryField/Moduli.lean`): `field8` (`x^8 + x^4 + x^3 + x + 1`),
   `field128` and `field192` (`x^λ + x^7 + x^2 + x + 1`) and `field256`
-  (`x^256 + x^10 + x^5 + x^2 + 1`), each with its modulus proved irreducible.
+  (`x^256 + x^10 + x^5 + x^2 + 1`), and the fields `F_{2^{3λ}}` of FAEST's leaf commitments,
+  `field384` (`x^384 + x^12 + x^3 + x^2 + 1`), `field576` (`x^576 + x^13 + x^4 + x^3 + 1`) and
+  `field768` (`x^768 + x^19 + x^17 + x^4 + 1`), each with its modulus proved irreducible. The
+  wide fields' check is the slowest module (about six minutes).
 - **Words and arrays** (`BinaryField/Words.lean`): what the core operations of executable bit
   code do. Shifts distribute over XOR of `UInt64` words, `w &&& 1 == 1` reads bit `0`, and the
   low word of a XOR of naturals is the XOR of the low words; an array built by appending
