@@ -24,8 +24,13 @@ removed because the cipher is broken; see `docs/CIPHER_RETROSPECTIVE.md`.
    instance in the style of LESS.
 3. **The framework**: the known-answer-test harness, the shared CI gates, the
    contract of a scheme repository and its template (§ 4), and the generic
-   VOLE-in-the-head layer (§ 5).
-4. **Case study (later).** Class-revealing encryption from the diagonal
+   VOLE-in-the-head layer (§ 5), with multi-round Fiat–Shamir signatures in
+   the random-oracle model (`Assay.MultiRound`) and stateful signatures on
+   encodings and in two-level hierarchies (`Assay.SyncEncoding`,
+   `Assay.SyncHierarchy`).
+4. **Supporting libraries**: binary fields (§ 6), the problem library of
+   the schemes' hardness assumptions (§ 7) and security levels (§ 7a).
+5. **Case study (later).** Class-revealing encryption from the diagonal
    action of a commutative group action, under a weak-PRF assumption.
 
 ## 2. Mathematical content of the reductions
