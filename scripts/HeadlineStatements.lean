@@ -656,6 +656,30 @@ example {ι : Type} {spec : OracleSpec ι} {M PK SK S E WPK Raw : Type} [Decidab
 
 end SyncEncoding
 
+section SyncHierarchy
+
+open OracleComp OracleSpec SyncSignatureAlg in
+-- Two-level synchronized signatures: an adversary against the scheme whose outer epochs certify
+-- seed-derived inner keys wins at most as often as the named outer reduction plus, summed over the
+-- outer epochs, the named inner reductions.
+example {M PK₁ SK₁ S₁ E₁ PK₂ SK₂ S₂ E₂ R : Type} [SampleableType R] [SampleableType (E₁ → R)]
+    [Fintype E₁] [DecidableEq E₁] [DecidableEq E₂] [DecidableEq M] [DecidableEq S₁]
+    [DecidableEq PK₂] [DecidableEq S₂]
+    (outer : SyncSignatureAlg ProbComp PK₂ PK₁ SK₁ S₁ E₁) (signOuter : SK₁ → E₁ → PK₂ → S₁)
+    (inner : SyncSignatureAlg ProbComp M PK₂ SK₂ S₂ E₂) (innerKey : R → PK₂ × SK₂)
+    (hsign : ∀ sk e msg, outer.sign sk e msg = pure (some (signOuter sk e msg)))
+    (hkey : inner.keygen = innerKey <$> ($ᵗ R))
+    (adv : UnforgeableAdversary unifSpec PK₁ (E₁ × E₂) M (S₁ × PK₂ × S₂)) :
+    (Assay.SyncHierarchy.scheme outer signOuter inner innerKey).strongUnforgeableAdvantage
+        ProbCompRuntime.probComp adv ≤
+      outer.strongUnforgeableAdvantage ProbCompRuntime.probComp
+          (Assay.SyncHierarchy.outerReduction inner innerKey adv) +
+        ∑ guess, inner.strongUnforgeableAdvantage ProbCompRuntime.probComp
+          (Assay.SyncHierarchy.innerReduction outer signOuter inner innerKey guess adv) :=
+  Assay.SyncHierarchy.strongUnforgeableAdvantage_le outer signOuter inner innerKey hsign hkey adv
+
+end SyncHierarchy
+
 section Canonical
 
 open OracleSpec OracleComp SigmaProtocol
