@@ -43,6 +43,8 @@ masks), and it keeps nonzero bits nonzero (`hashF_packLift_ne_zero`).
 * `Assay.Vole.catchesNonzero_polyHash` — the family catches nonzero vectors with
   `(N - 1) |F|^m |P| + |F| |P|` exceptions among `|F|^(m+1) |P|` keys.
 * `Assay.Vole.catchesNonzero_mul` — composition with a lift matrix.
+* `Assay.Vole.catchesNonzero_comp_equiv` — keys read through a bijection (such as keys decoded
+  from bytes) keep the bound.
 * `Assay.Vole.hashF_packLift_ne_zero` — packing blocks of bits through elements independent
   over the bits' field keeps nonzero bits nonzero, as `catchesNonzero_mul` needs.
 -/
@@ -130,6 +132,18 @@ theorem catchesNonzero_mul [DecidableEq F] {K : Type*} [Field K] [Algebra K F] {
   refine (Finset.card_le_card fun h hh => ?_).trans (hG _ (hM w hw))
   simp only [mem_filter, mem_univ, true_and, hashF_hashF] at hh ⊢
   exact hh
+
+/-- **Reindexing the keys.** A family that catches nonzero vectors still does, with the same
+number of exceptions, when its keys are read through an equivalence (for example, keys parsed
+from uniform challenge bytes). -/
+theorem catchesNonzero_comp_equiv [DecidableEq F] {K : Type*} [Field K] [Algebra K F]
+    {C D : Type*} [Fintype C] [Fintype D] {L : ℕ} {G : D → Fin m → Fin L → F} {n : ℕ}
+    (hG : CatchesNonzero K G n) (e : C ≃ D) : CatchesNonzero K (fun c => G (e c)) n := by
+  classical
+  -- The keys of `C` that kill `w` are mapped injectively to keys of `D` that kill `w`.
+  intro w hw
+  refine (Finset.card_le_card_of_injOn e (fun c hc => ?_) e.injective.injOn).trans (hG w hw)
+  simpa using hc
 
 /-! ## Packing bits into field elements -/
 
