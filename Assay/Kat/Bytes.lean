@@ -13,7 +13,8 @@ module
 
 Facts about `ByteArray` concatenation that Lean's core library does not state, for proofs
 that read fields back out of a scheme's byte encodings: folding `++` from an accumulator,
-reading a byte (`get!`) inside or after a prefix, and the suffix of a concatenation.
+reading a byte (`get!`) inside or after a prefix, the suffix of a concatenation, and a slice of
+equal-length blocks as the concatenation of its blocks.
 -/
 
 @[expose] public section
@@ -51,5 +52,25 @@ theorem get!_append_left (a b : ByteArray) (k : Nat) (hk : k < a.size) :
 /-- The suffix of `a ++ b` after `a` is `b`. -/
 theorem extract_append_size_size (a b : ByteArray) : (a ++ b).extract a.size (a ++ b).size = b :=
   ByteArray.extract_append_eq_right rfl (by simp [ByteArray.size_append])
+
+/-- Inside the array, `get!` is the checked read. -/
+theorem get!_eq_getElem (b : ByteArray) (k : Nat) (h : k < b.size) : b.get! k = b[k] := by
+  obtain ⟨arr⟩ := b
+  simp only [ByteArray.get!, ByteArray.getElem_eq_getElem_data]
+  exact getElem!_pos arr k h
+
+/-- A slice of `len` blocks of `n` bytes, from offset `a`, is the concatenation of its blocks. -/
+theorem extract_eq_foldl_ofFn (b : ByteArray) (a n : Nat) :
+    ∀ len, b.extract a (a + n * len) =
+      (List.ofFn fun i : Fin len => b.extract (a + n * i) (a + n * (i + 1))).foldl (· ++ ·)
+        ByteArray.empty
+  | 0 => by simp
+  | len + 1 => by
+    -- Split off the last block and fold the rest by induction.
+    rw [List.ofFn_succ_last, List.foldl_append]
+    simp only [Fin.val_castSucc, Fin.val_last, List.foldl_cons, List.foldl_nil]
+    rw [← extract_eq_foldl_ofFn b a n len,
+      ByteArray.extract_eq_extract_append_extract (a + n * len) (by omega)
+        (Nat.add_le_add_left (Nat.mul_le_mul_left _ (Nat.le_succ _)) _)]
 
 end Assay.Kat.Bytes
