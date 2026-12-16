@@ -257,4 +257,152 @@ theorem catchesNonzero_polyHash {P : Type*} [Fintype P] (pt : P → Fin m → F)
       _ = (N - 1) * Fintype.card F ^ m * Fintype.card P := by ring
   · exact card_image_le.trans (by rw [card_univ, Fintype.card_prod])
 
+/-- **The polynomial hash catches nonzero vectors, with the points' randomness**: if at most `B`
+of the points `p` make every row's polynomial part `P(pt p r) + x (N + r)` vanish, for every
+nonzero polynomial part `P` with a root (so not constant), then for `x ≠ 0` at most `(N - 1) |F|^m B + |F| |P|` keys hash `x`
+to zero. With `m` independent uniform points, `B` is about `(N - 1)^m |P| / |F|^m`, so the share
+of bad keys is about `|F|^-m`, as for a uniform matrix. -/
+theorem catchesNonzero_polyHash_of_points {P : Type*} [Fintype P] (pt : P → Fin m → F) {B : ℕ}
+    (hB : ∀ w : Fin (N + m) → F, (∃ i : Fin N, w (Fin.castAdd m i) ≠ 0) →
+      (∃ s, hornerValue w s = 0) →
+      (univ.filter fun p => ∀ r, hornerValue w (pt p r) + w (Fin.natAdd N r) = 0).card ≤ B) :
+    CatchesNonzero F (polyHash (N := N) pt)
+      ((N - 1) * Fintype.card F ^ m * B + Fintype.card F * Fintype.card P) := by
+  classical
+  -- As `catchesNonzero_polyHash`, but a key with `P(s₀) = 0` must also have points on which
+  -- every row's polynomial part vanishes: at most `B` of them.
+  intro w hw
+  have hlift : liftBits (F := F) w = w := funext fun i => rfl
+  rw [hlift]
+  by_cases ha : ∀ i : Fin N, w (Fin.castAdd m i) = 0
+  · -- Some mask entry is nonzero.
+    obtain ⟨r, hr⟩ : ∃ r : Fin m, w (Fin.natAdd N r) ≠ 0 := by
+      by_contra h
+      push Not at h
+      exact hw (funext fun i => Fin.addCases (fun i => ha i) (fun r => h r) i)
+    have hzero : ∀ t, hornerValue w t = 0 := fun t => by
+      simp [hornerValue, ha]
+    refine (Finset.card_eq_zero.2 (Finset.filter_eq_empty_iff.2 fun k _ hk => hr ?_)).le.trans
+      (Nat.zero_le _)
+    have := congrFun hk r
+    rwa [hashF_polyHash, hzero, hzero, mul_zero, zero_add, zero_add] at this
+  push Not at ha
+  have hBw := hB w ha
+  obtain ⟨i, hi⟩ := ha
+  have hP := hornerPoly_ne_zero hi
+  set roots := univ.filter fun s : F => hornerValue w s = 0 with hroots
+  set good := univ.filter fun p => ∀ r, hornerValue w (pt p r) + w (Fin.natAdd N r) = 0
+    with hgood
+  have hcard : roots.card ≤ N - 1 := by
+    calc roots.card ≤ (hornerPoly w).roots.toFinset.card := by
+          refine Finset.card_le_card fun s hs => ?_
+          simp only [hroots, mem_filter, mem_univ, true_and] at hs
+          simp [Multiset.mem_toFinset, mem_roots hP, IsRoot, eval_hornerPoly, hs]
+      _ ≤ Multiset.card (hornerPoly w).roots := Multiset.toFinset_card_le _
+      _ ≤ (hornerPoly w).natDegree := card_roots' _
+      _ ≤ N - 1 := natDegree_hornerPoly_le w
+  let sdOf : F × P → Fin m → F := fun y r =>
+    -(hornerValue w (pt y.2 r) + w (Fin.natAdd N r)) / hornerValue w y.1
+  have hsub : (univ.filter fun k : (Fin m → F) × F × P => hashF (polyHash pt k) w = 0) ⊆
+      (univ ×ˢ (roots ×ˢ good)) ∪
+        (univ : Finset (F × P)).image fun y => (sdOf y, y.1, y.2) := by
+    intro k hk
+    simp only [mem_filter, mem_univ, true_and] at hk
+    by_cases h0 : hornerValue w k.2.1 = 0
+    · refine mem_union_left _ (by
+        simp only [mem_product, mem_univ, true_and, hroots, hgood, mem_filter]
+        refine ⟨h0, fun r => ?_⟩
+        have := congrFun hk r
+        rwa [hashF_polyHash, h0, mul_zero, zero_add] at this)
+    · refine mem_union_right _ (mem_image.2 ⟨(k.2.1, k.2.2), mem_univ _, ?_⟩)
+      obtain ⟨sd, s0, p⟩ := k
+      simp only [Prod.mk.injEq, and_true]
+      funext r
+      have := congrFun hk r
+      rw [hashF_polyHash, Pi.zero_apply] at this
+      simp only at this h0 ⊢
+      rw [show sdOf (s0, p) r = -(hornerValue w (pt p r) + w (Fin.natAdd N r)) /
+        hornerValue w s0 from rfl, div_eq_iff h0]
+      linear_combination -this
+  refine (Finset.card_le_card hsub).trans ((card_union_le _ _).trans (add_le_add ?_ ?_))
+  · rw [card_product, card_product, card_univ, Fintype.card_fun, Fintype.card_fin]
+    rcases roots.eq_empty_or_nonempty with he | ⟨s, hs⟩
+    · simp [he]
+    · have hgood : good.card ≤ B := hBw ⟨s, by simpa [hroots] using hs⟩
+      calc Fintype.card F ^ m * (roots.card * good.card)
+          ≤ Fintype.card F ^ m * ((N - 1) * B) := by gcongr
+        _ = (N - 1) * Fintype.card F ^ m * B := by ring
+  · exact card_image_le.trans (by rw [card_univ, Fintype.card_prod])
+
+/-- A polynomial part that is nonzero and has a root is not constant, so every shift of it has at
+most `N - 1` roots. -/
+theorem card_hornerValue_add_eq_zero_le {x : Fin (N + m) → F} (hx : ∃ i : Fin N, x (Fin.castAdd m i) ≠ 0)
+    (hroot : ∃ s, hornerValue x s = 0) (c : F) :
+    (univ.filter fun t => hornerValue x t + c = 0).card ≤ N - 1 := by
+  classical
+  -- The shifted polynomial `hornerPoly x + C c` is nonzero: otherwise `hornerPoly x` would be the
+  -- constant `-c`, which vanishes at the root, so `hornerPoly x = 0`.
+  obtain ⟨i, hi⟩ := hx
+  obtain ⟨s, hs⟩ := hroot
+  have hP := hornerPoly_ne_zero hi
+  have hQ : hornerPoly x + C c ≠ 0 := by
+    intro h
+    have hc : c = 0 := by
+      have := congrArg (eval s) h
+      rwa [eval_add, eval_hornerPoly, hs, eval_C, zero_add, eval_zero] at this
+    exact hP (by simpa [hc] using h)
+  calc (univ.filter fun t => hornerValue x t + c = 0).card
+      ≤ (hornerPoly x + C c).roots.toFinset.card := by
+        refine Finset.card_le_card fun t ht => ?_
+        simp only [mem_filter, mem_univ, true_and] at ht
+        simp [Multiset.mem_toFinset, mem_roots hQ, IsRoot, eval_hornerPoly, ht]
+    _ ≤ Multiset.card (hornerPoly x + C c).roots := Multiset.toFinset_card_le _
+    _ ≤ (hornerPoly x + C c).natDegree := card_roots' _
+    _ ≤ N - 1 := (natDegree_add_le _ _).trans (max_le (natDegree_hornerPoly_le x)
+        (by rw [natDegree_C]; exact Nat.zero_le _))
+
+/-- **Independent points**: when the points `pt` are injective in the key's last part, at most
+`(N - 1)^m` of them make every row's polynomial part vanish, so the hash catches nonzero vectors
+with `(N - 1) |F|^m (N - 1)^m + |F| |P|` exceptions. -/
+theorem catchesNonzero_polyHash_of_injective {P : Type*} [Fintype P] {pt : P → Fin m → F}
+    (hpt : Function.Injective pt) :
+    CatchesNonzero F (polyHash (N := N) pt)
+      ((N - 1) * Fintype.card F ^ m * (N - 1) ^ m + Fintype.card F * Fintype.card P) := by
+  classical
+  -- Each point `pt p r` is a root of a shift of the polynomial part: map the good keys
+  -- injectively into the product of those root sets.
+  refine catchesNonzero_polyHash_of_points pt fun w hw hroot => ?_
+  let R : Fin m → Finset F := fun r =>
+    univ.filter fun t => hornerValue w t + w (Fin.natAdd N r) = 0
+  calc (univ.filter fun p => ∀ r, hornerValue w (pt p r) + w (Fin.natAdd N r) = 0).card
+      ≤ (Fintype.piFinset R).card := by
+        refine Finset.card_le_card_of_injOn pt (fun p hp => ?_) hpt.injOn
+        simp only [coe_filter, mem_univ, true_and, Set.mem_ofPred_eq] at hp
+        simp [R, hp]
+    _ = ∏ r, (R r).card := Fintype.card_piFinset R
+    _ ≤ ∏ _r : Fin m, (N - 1) := Finset.prod_le_prod (fun r _ =>
+        card_hornerValue_add_eq_zero_le hw hroot _)
+    _ = (N - 1) ^ m := by simp
+
+/-- **Ambiguous keys of the hash `u · s + x`**: for inputs `(s r, x r)` indexed by `r`, at most
+`|R|²` keys `u` send two inputs with different `s` to the same value. Each such pair fixes the
+key `u = (x r' - x r) / (s r - s r')`. -/
+theorem card_affineHash_collision_le {R : Type*} [Fintype R]
+    (s x : R → F) :
+    (univ.filter fun u : F => ∃ r r', s r ≠ s r' ∧ u * s r + x r = u * s r' + x r').card ≤
+      Fintype.card R ^ 2 := by
+  classical
+  -- The bad keys lie in the image of the pairs under the key they fix.
+  have hsub : (univ.filter fun u : F => ∃ r r', s r ≠ s r' ∧ u * s r + x r = u * s r' + x r') ⊆
+      (univ : Finset (R × R)).image fun q => (x q.2 - x q.1) / (s q.1 - s q.2) := by
+    intro u hu
+    simp only [mem_filter, mem_univ, true_and] at hu
+    obtain ⟨r, r', hne, heq⟩ := hu
+    refine mem_image.2 ⟨(r, r'), mem_univ _, ?_⟩
+    rw [div_eq_iff (sub_ne_zero.2 hne)]
+    linear_combination -heq
+  calc _ ≤ _ := card_le_card hsub
+    _ ≤ (univ : Finset (R × R)).card := card_image_le
+    _ = Fintype.card R ^ 2 := by rw [card_univ, Fintype.card_prod, sq]
+
 end Assay.Vole

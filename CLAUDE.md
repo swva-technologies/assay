@@ -196,6 +196,7 @@ Assay/
   MultiTarget.lean                  Random self-reduction: two-key problem ≤ multi-target problem
   MultiRound.lean                   Multi-round Fiat–Shamir signatures: EUF-NMA and EUF-CMA ≤ key recovery + (q + rounds) · ε (+ simulation); chained hashing, both (+ collisions)
   MultiRound/Vole.lean              The generic VOLEitH proof as a 3-round KnowledgeExtractionFamily; its EUF-NMA bound
+  MultiRound/ResponseVole.lean      The same on a committed response function (no ideal VOLE); its EUF-NMA bound
   SyncEncoding.lean                 Stateful signatures on encodings of another's keys and signatures: strong unforgeability carries over
   SyncHierarchy.lean                Two-level stateful signatures (outer certifies inner keys): SUF-CMA ≤ outer + Σ over outer epochs of inner
   SeedTree.lean                     GGM seed tree: rebuild from the published cover recovers the revealed leaves
@@ -228,6 +229,7 @@ Assay/
   Vole/Protocol.lean                The whole VOLEitH proof in the ideal-VOLE model: completeness, accepting challenges per round
   Vole/PolynomialHash.lean          Polynomial-evaluation hashes catch nonzero vectors (a (N-1)/|F| + |F|^-m share); lift matrices
   Vole/AffineExtraction.lean        The hash check on any committed response: passing openings lie on a line q = v + Δ u
+  Vole/ResponseProtocol.lean        The VOLEitH proof on a committed partial response function: completeness, counts
   BinaryField.lean                  Import file of the binary-field layer (Mathlib only)
   BinaryField/Basic.lean            Executable F_2[x]/(modulus) on natural numbers, byte encodings (no Mathlib)
   BinaryField/Algebra.lean          It is polynomial arithmetic, GaloisField 2 bits; Rabin's test with certificates

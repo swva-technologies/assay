@@ -18,6 +18,7 @@ public import Assay.Vole.Rounds
 public import Assay.Vole.Protocol
 public import Assay.Vole.PolynomialHash
 public import Assay.Vole.AffineExtraction
+public import Assay.Vole.ResponseProtocol
 
 /-!
 # VOLE in the head
@@ -49,6 +50,9 @@ It imports only Mathlib.
   nonzero vectors with a `(N - 1)/|F| + |F|^-m` share of keys; composition with a lift matrix.
 * `Assay.Vole.AffineExtraction` — the VOLE hash check (KOS) on an arbitrary committed response:
   the passing openings lie on one line `q = v + Δ u`, except for `|S|³ n` hash keys.
+* `Assay.Vole.ResponseProtocol` — the proof on a committed partial response function (what a
+  binding commitment can be opened to at each key), not an ideal VOLE: the line's witness, and
+  the counts of accepting challenges. Its knowledge instance is `Assay.MultiRound.ResponseVole`.
 
 The correlation of `Assay.Vole.Correlation` has the form `Q = V - u • Δ`; QuickSilver's is
 `Q = V + w Δ`, which is the same correlation with the global key `-Δ`.

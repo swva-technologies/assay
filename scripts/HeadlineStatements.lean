@@ -630,6 +630,17 @@ example (S K F C : Type) [Field K] [Field F] [Algebra K F] {τ L m c : ℕ} (d :
       (Assay.MultiRound.voleError F C n0 c d X k) :=
   Assay.MultiRound.voleGames_extensionalConditions hash f mask ι hhash hf hι hkey hk0 hk
 
+-- Round-by-round knowledge of the VOLE-in-the-head proof on a committed response function.
+example {S F X C : Type} [Field F] {L m c d : ℕ} [Fintype F] [DecidableEq F] [Fintype X]
+    [Fintype C] [SampleableType C] [SampleableType F] [SampleableType X]
+    (hash : C → Fin m → Fin L → F) (f : S → Fin c → MvPolynomial (Fin L) F)
+    (mask : S → Fin (d - 1) → Fin L → F) (ι : X → F) {n0 : ℕ}
+    (hhash : Assay.Vole.CatchesNonzero F hash n0) (hf : ∀ s j, (f s j).totalDegree ≤ d)
+    (hι : Function.Injective ι) :
+    (Assay.MultiRound.responseGames d hash f mask ι).ExtensionalConditions
+      (Assay.MultiRound.responseError F X C n0 c d) :=
+  Assay.MultiRound.responseGames_extensionalConditions hash f mask ι hhash hf hι
+
 end MultiRound
 
 section SyncEncoding
@@ -1024,6 +1035,30 @@ example {K F : Type} [Field K] [Field F] [Algebra K F] {N M k : ℕ} {b : Fin k 
     Assay.Vole.hashF (Assay.Vole.packLift (N := N) (M := M) b) (Assay.Vole.liftBits w) ≠ 0 :=
   Assay.Vole.hashF_packLift_ne_zero hb hw
 
+-- The polynomial hash with independent points: about an |F|^-m share of bad keys.
+example {F P : Type} [Field F] [Fintype F] [DecidableEq F] [Fintype P] {N m B : ℕ}
+    (pt : P → Fin m → F)
+    (hB : ∀ w : Fin (N + m) → F, (∃ i : Fin N, w (Fin.castAdd m i) ≠ 0) →
+      (∃ s, Assay.Vole.hornerValue w s = 0) →
+      (Finset.univ.filter fun p => ∀ r, Assay.Vole.hornerValue w (pt p r) +
+        w (Fin.natAdd N r) = 0).card ≤ B) :
+    Assay.Vole.CatchesNonzero F (Assay.Vole.polyHash (N := N) pt)
+      ((N - 1) * Fintype.card F ^ m * B + Fintype.card F * Fintype.card P) :=
+  Assay.Vole.catchesNonzero_polyHash_of_points pt hB
+
+-- With injective points, `B = (N - 1)^m`.
+example {F P : Type} [Field F] [Fintype F] [DecidableEq F] [Fintype P] {N m : ℕ}
+    {pt : P → Fin m → F} (hpt : Function.Injective pt) :
+    Assay.Vole.CatchesNonzero F (Assay.Vole.polyHash (N := N) pt)
+      ((N - 1) * Fintype.card F ^ m * (N - 1) ^ m + Fintype.card F * Fintype.card P) :=
+  Assay.Vole.catchesNonzero_polyHash_of_injective hpt
+
+-- At most |R|^2 keys of the hash u * s + x are ambiguous between two different s.
+example {F R : Type} [Field F] [Fintype F] [DecidableEq F] [Fintype R] (s x : R → F) :
+    (Finset.univ.filter fun u : F =>
+      ∃ r r', s r ≠ s r' ∧ u * s r + x r = u * s r' + x r').card ≤ Fintype.card R ^ 2 :=
+  Assay.Vole.card_affineHash_collision_le s x
+
 -- The hash check on an arbitrary committed response: the passing openings lie on a line.
 example {F : Type} [Field F] {L m : ℕ} {A : Fin m → Fin L → F} {S : Finset (F × (Fin L → F))}
     (hS : ∀ p ∈ S, ∀ p' ∈ S, p.1 = p'.1 → p = p') (hA : ¬ Assay.Vole.HashCollinear A S)
@@ -1063,6 +1098,9 @@ example : Irreducible Assay.BinaryField.field8.modulus := Assay.BinaryField.irre
 example : Irreducible Assay.BinaryField.field128.modulus := Assay.BinaryField.irreducible_field128
 example : Irreducible Assay.BinaryField.field192.modulus := Assay.BinaryField.irreducible_field192
 example : Irreducible Assay.BinaryField.field256.modulus := Assay.BinaryField.irreducible_field256
+example : Irreducible Assay.BinaryField.field384.modulus := Assay.BinaryField.irreducible_field384
+example : Irreducible Assay.BinaryField.field576.modulus := Assay.BinaryField.irreducible_field576
+example : Irreducible Assay.BinaryField.field768.modulus := Assay.BinaryField.irreducible_field768
 
 -- Horner's rule in several lanes: lane `j` holds `Σ_{i ≤ k} x_i s_j^(k-i)`.
 example (F : Assay.BinaryField) (hF : F.WellFormed) (n : ℕ) (s xs : Array ℕ) (k : ℕ) {j : ℕ}

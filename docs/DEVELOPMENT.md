@@ -548,6 +548,22 @@ steps, stated once.
   catches nonzero vectors with `n` exceptions are bad (`card_hashCollinear_le`). This is how a
   commitment whose openings are not affine in `Δ` (FAEST's CRT-generated masks) is reduced to a
   VOLE correlation.
+- **The proof on a committed response** (`Vole/ResponseProtocol.lean`,
+  `MultiRound/ResponseVole.lean`). The ideal-VOLE model assumes that the verifier's keys are
+  `V + u Δ`. A real commitment binds the prover only to a partial response function
+  `R : X → Option (Fin L → F)`, the opening at each key `x` (`Δ = ι x`), whatever its shape.
+  After the hash check, unless the hash key is bad (`|X|³ n₀` of them), the openings that pass
+  lie on the line `responseLine`, whose `u` is the witness (`eq_responseLine`); a false `u`
+  survives `γ` for an `|F|^-1` share and then at most `d` keys (`card_responseAccepts_le`).
+  `responseGames` packages this as a `KnowledgeExtractionFamily 3`, so the multi-round
+  Fiat–Shamir bounds apply (`prEvent_nmaExperiment_response_le`). The `|X|³` factor needs a hash
+  that catches nonzero vectors with about `|F|^-m` exceptions: the polynomial hash with
+  independent points has that (`catchesNonzero_polyHash_of_points`, counting points only for
+  rows whose polynomial part is nonzero and has a root; with injective points
+  `catchesNonzero_polyHash_of_injective` takes `B = (N - 1)^m`); a scheme proves its
+  commitment binds to such an `R`. For a leaf commitment `u · s + x` keyed by a random `u`, at most
+  `|R|²` keys let two inputs with different seeds `s` share a commitment
+  (`card_affineHash_collision_le`).
 
 A scheme fits the generic proof by giving its field, its blocks `ι` (the leaf labels read
 through its basis) and its constraint polynomials, and by proving that its reference
@@ -572,10 +588,16 @@ with: AES's `F_{2^8}` and the `F_{2^λ}` of FAEST and SDitH. Elements are natura
   inverts every nonzero element (`elem_mul_inv`, by `x^(q-1) = 1`). The numbers below `2^bits` are exactly its elements (`elem_bijective`), and
   with an irreducible modulus it is `GaloisField 2 bits`. Irreducibility is Rabin's test,
   with `x^(2^bits) = x` checked by repeated squaring and one Bézout certificate per proper
-  divisor of `bits`, all evaluated by the kernel (`irreducible_modulus_of`).
+  divisor of `bits`, all evaluated by the kernel (`irreducible_modulus_of`); the divisors
+  `bits / p` for primes `p` suffice (`irreducible_modulus_of_primes`), and long squarings are
+  checked through checkpoints, one link per declaration (`squareIter_chain`), which bounds the
+  kernel's memory.
 - **The fields in use** (`BinaryField/Moduli.lean`): `field8` (`x^8 + x^4 + x^3 + x + 1`),
   `field128` and `field192` (`x^λ + x^7 + x^2 + x + 1`) and `field256`
-  (`x^256 + x^10 + x^5 + x^2 + 1`), each with its modulus proved irreducible.
+  (`x^256 + x^10 + x^5 + x^2 + 1`), and the fields `F_{2^{3λ}}` of FAEST's leaf commitments,
+  `field384` (`x^384 + x^12 + x^3 + x^2 + 1`), `field576` (`x^576 + x^13 + x^4 + x^3 + 1`) and
+  `field768` (`x^768 + x^19 + x^17 + x^4 + 1`), each with its modulus proved irreducible. The
+  wide fields' check is the slowest module (about six minutes).
 - **Words and arrays** (`BinaryField/Words.lean`): what the core operations of executable bit
   code do. Shifts distribute over XOR of `UInt64` words, `w &&& 1 == 1` reads bit `0`, and the
   low word of a XOR of naturals is the XOR of the low words; an array built by appending
