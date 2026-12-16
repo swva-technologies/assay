@@ -17,6 +17,7 @@ public import Assay.Vole.QuickSilver
 public import Assay.Vole.Rounds
 public import Assay.Vole.Protocol
 public import Assay.Vole.PolynomialHash
+public import Assay.Vole.AffineExtraction
 
 /-!
 # VOLE in the head
@@ -46,6 +47,8 @@ It imports only Mathlib.
   `Assay.MultiRound.Vole` (on VCVio).
 * `Assay.Vole.PolynomialHash` — polynomial-evaluation hashes (FAEST's VOLE hash shape) catch
   nonzero vectors with a `(N - 1)/|F| + |F|^-m` share of keys; composition with a lift matrix.
+* `Assay.Vole.AffineExtraction` — the VOLE hash check (KOS) on an arbitrary committed response:
+  the passing openings lie on one line `q = v + Δ u`, except for `|S|³ n` hash keys.
 
 The correlation of `Assay.Vole.Correlation` has the form `Q = V - u • Δ`; QuickSilver's is
 `Q = V + w Δ`, which is the same correlation with the global key `-Δ`.

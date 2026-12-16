@@ -539,6 +539,15 @@ steps, stated once.
   which keeps some bits and packs blocks of bits through a basis (the masks), is one
   (`hashF_packLift_ne_zero`). A scheme that decodes the key from uniform bytes keeps the bound
   when the decoding is a bijection (`catchesNonzero_comp_equiv`).
+- **Affine extraction** (`Vole/AffineExtraction.lean`). The consistency check is a KOS check:
+  it accepts the opening `(Δ, q)` when `A q = ṽ + Δ ũ`. The commitment need not be a VOLE: for
+  any finite set `S` of openings with at most one `q` per `Δ` (the graph of whatever the
+  commitment can be opened to), a hash `A` under which no three non-collinear openings of `S`
+  have collinear images sends every `(ũ, ṽ)` to a line `q = v + Δ u` through all the passing
+  openings (`exists_line_of_not_hashCollinear`), and at most `|S|³ · n` keys of a family that
+  catches nonzero vectors with `n` exceptions are bad (`card_hashCollinear_le`). This is how a
+  commitment whose openings are not affine in `Δ` (FAEST's CRT-generated masks) is reduced to a
+  VOLE correlation.
 
 A scheme fits the generic proof by giving its field, its blocks `ι` (the leaf labels read
 through its basis) and its constraint polynomials, and by proving that its reference

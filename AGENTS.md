@@ -226,6 +226,7 @@ Assay/
   Vole/Rounds.lean                  Counting accepting challenge pairs round by round (a bad first challenge, else at most k)
   Vole/Protocol.lean                The whole VOLEitH proof in the ideal-VOLE model: completeness, accepting challenges per round
   Vole/PolynomialHash.lean          Polynomial-evaluation hashes catch nonzero vectors (a (N-1)/|F| + |F|^-m share); lift matrices
+  Vole/AffineExtraction.lean        The hash check on any committed response: passing openings lie on a line q = v + Δ u
   BinaryField.lean                  Import file of the binary-field layer (Mathlib only)
   BinaryField/Basic.lean            Executable F_2[x]/(modulus) on natural numbers, byte encodings (no Mathlib)
   BinaryField/Algebra.lean          It is polynomial arithmetic, GaloisField 2 bits; Rabin's test with certificates
