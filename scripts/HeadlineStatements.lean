@@ -1000,6 +1000,21 @@ example {K F : Type} [Field K] [Field F] [Algebra K F] {N M k : ℕ} {b : Fin k 
     Assay.Vole.hashF (Assay.Vole.packLift (N := N) (M := M) b) (Assay.Vole.liftBits w) ≠ 0 :=
   Assay.Vole.hashF_packLift_ne_zero hb hw
 
+-- The hash check on an arbitrary committed response: the passing openings lie on a line.
+example {F : Type} [Field F] {L m : ℕ} {A : Fin m → Fin L → F} {S : Finset (F × (Fin L → F))}
+    (hS : ∀ p ∈ S, ∀ p' ∈ S, p.1 = p'.1 → p = p') (hA : ¬ Assay.Vole.HashCollinear A S)
+    (ut vt : Fin m → F) :
+    ∃ u v : Fin L → F, ∀ p ∈ S, Assay.Vole.hashF A p.2 = vt + p.1 • ut → p.2 = v + p.1 • u :=
+  Assay.Vole.exists_line_of_not_hashCollinear hS hA ut vt
+
+open Classical in
+-- At most `|S|³ · n` hash keys are bad.
+example {F C : Type} [Field F] [Fintype C] [DecidableEq F] {L m n : ℕ}
+    {hash : C → Fin m → Fin L → F} (hH : Assay.Vole.CatchesNonzero F hash n)
+    (S : Finset (F × (Fin L → F))) :
+    (Finset.univ.filter fun h => Assay.Vole.HashCollinear (hash h) S).card ≤ S.card ^ 3 * n :=
+  Assay.Vole.card_hashCollinear_le hH S
+
 end Vole
 
 section BinaryField
