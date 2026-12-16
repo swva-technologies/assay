@@ -19,6 +19,7 @@ public import Assay.MultiTarget
 public import Assay.MultiRound
 public import Assay.MultiRound.Vole
 public import Assay.SyncEncoding
+public import Assay.SyncHierarchy
 
 /-!
 # Group-action signatures
@@ -48,4 +49,7 @@ They are kept apart from `Assay.Reductions`, which builds without VCVio.
 * `Assay.SyncEncoding` — a synchronized (stateful) signature scheme on encodings of another's
   keys and signatures: its strong unforgeability advantage is at most the other's, for the
   adversary that decodes.
+* `Assay.SyncHierarchy` — two-level synchronized signatures, an outer scheme certifying the
+  inner public key of each of its epochs (the shape of HSS): strong unforgeability is bounded by
+  the outer scheme's plus the inner scheme's at every outer epoch, for named reductions.
 -/
