@@ -561,7 +561,9 @@ steps, stated once.
   independent points has that (`catchesNonzero_polyHash_of_points`, counting points only for
   rows whose polynomial part is nonzero and has a root; with injective points
   `catchesNonzero_polyHash_of_injective` takes `B = (N - 1)^m`); a scheme proves its
-  commitment binds to such an `R`.
+  commitment binds to such an `R`. For a leaf commitment `u · s + x` keyed by a random `u`, at most
+  `|R|²` keys let two inputs with different seeds `s` share a commitment
+  (`card_affineHash_collision_le`).
 
 A scheme fits the generic proof by giving its field, its blocks `ι` (the leaf labels read
 through its basis) and its constraint polynomials, and by proving that its reference

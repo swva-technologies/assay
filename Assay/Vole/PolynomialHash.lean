@@ -384,4 +384,25 @@ theorem catchesNonzero_polyHash_of_injective {P : Type*} [Fintype P] {pt : P →
         card_hornerValue_add_eq_zero_le hw hroot _)
     _ = (N - 1) ^ m := by simp
 
+/-- **Ambiguous keys of the hash `u · s + x`**: for inputs `(s r, x r)` indexed by `r`, at most
+`|R|²` keys `u` send two inputs with different `s` to the same value. Each such pair fixes the
+key `u = (x r' - x r) / (s r - s r')`. -/
+theorem card_affineHash_collision_le {R : Type*} [Fintype R]
+    (s x : R → F) :
+    (univ.filter fun u : F => ∃ r r', s r ≠ s r' ∧ u * s r + x r = u * s r' + x r').card ≤
+      Fintype.card R ^ 2 := by
+  classical
+  -- The bad keys lie in the image of the pairs under the key they fix.
+  have hsub : (univ.filter fun u : F => ∃ r r', s r ≠ s r' ∧ u * s r + x r = u * s r' + x r') ⊆
+      (univ : Finset (R × R)).image fun q => (x q.2 - x q.1) / (s q.1 - s q.2) := by
+    intro u hu
+    simp only [mem_filter, mem_univ, true_and] at hu
+    obtain ⟨r, r', hne, heq⟩ := hu
+    refine mem_image.2 ⟨(r, r'), mem_univ _, ?_⟩
+    rw [div_eq_iff (sub_ne_zero.2 hne)]
+    linear_combination -heq
+  calc _ ≤ _ := card_le_card hsub
+    _ ≤ (univ : Finset (R × R)).card := card_image_le
+    _ = Fintype.card R ^ 2 := by rw [card_univ, Fintype.card_prod, sq]
+
 end Assay.Vole

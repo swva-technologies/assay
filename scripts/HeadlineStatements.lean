@@ -1053,6 +1053,12 @@ example {F P : Type} [Field F] [Fintype F] [DecidableEq F] [Fintype P] {N m : �
       ((N - 1) * Fintype.card F ^ m * (N - 1) ^ m + Fintype.card F * Fintype.card P) :=
   Assay.Vole.catchesNonzero_polyHash_of_injective hpt
 
+-- At most |R|^2 keys of the hash u * s + x are ambiguous between two different s.
+example {F R : Type} [Field F] [Fintype F] [DecidableEq F] [Fintype R] (s x : R → F) :
+    (Finset.univ.filter fun u : F =>
+      ∃ r r', s r ≠ s r' ∧ u * s r + x r = u * s r' + x r').card ≤ Fintype.card R ^ 2 :=
+  Assay.Vole.card_affineHash_collision_le s x
+
 -- The hash check on an arbitrary committed response: the passing openings lie on a line.
 example {F : Type} [Field F] {L m : ℕ} {A : Fin m → Fin L → F} {S : Finset (F × (Fin L → F))}
     (hS : ∀ p ∈ S, ∀ p' ∈ S, p.1 = p'.1 → p = p') (hA : ¬ Assay.Vole.HashCollinear A S)
