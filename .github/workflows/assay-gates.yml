@@ -84,6 +84,17 @@ jobs:
         # `bash -eo pipefail`, so a failing command piped into `tee` fails its step.
         shell: bash
     steps:
+      # The hosted runner's disk fills up once Mathlib, the scheme's test data
+      # and a sanitizer build of a C reference are all on it, and the runner
+      # then fails the job writing its own log. Remove preinstalled toolchains
+      # that no gate uses (.NET, Android, GHC, CodeQL; about 20 GB).
+      - name: Free disk space
+        run: |
+          df -h /
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc \
+            /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
+          df -h /
+
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
