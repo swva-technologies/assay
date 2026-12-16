@@ -36,17 +36,23 @@ epoch. -/
 def encodeHistory (encode : E → S → Raw) (history : History E M S) : History E M Raw :=
   fun e => (history e).map fun entry => (entry.1, entry.2.map (encode e))
 
+/-- The encoding of the empty history is empty. -/
 @[simp] theorem encodeHistory_emptyHistory (encode : E → S → Raw) :
     encodeHistory encode (emptyHistory : History E M S) = emptyHistory := rfl
 
+/-- An epoch is unused in the encoded history exactly when it is unused in the history. -/
 theorem encodeHistory_eq_none (encode : E → S → Raw) (history : History E M S) (e : E) :
     encodeHistory encode history e = none ↔ history e = none := by
+  -- `encodeHistory` maps the entry at `e`, and `Option.map` is `none` exactly on `none`.
   simp [encodeHistory]
 
+/-- Recording an answer and then encoding is encoding and then recording the encoded answer. -/
 theorem encodeHistory_record [DecidableEq E] (encode : E → S → Raw) (history : History E M S)
     (e : E) (msg : M) (answer : Option S) :
     encodeHistory encode (record history e msg answer) =
       record (encodeHistory encode history) e msg (answer.map (encode e)) := by
+  -- Pointwise: `record` updates an unused epoch and leaves a used one, and by
+  -- `encodeHistory_eq_none` the epoch is used in both histories or in neither.
   funext e'
   by_cases hused : history e = none
   · have hw : encodeHistory encode history e = none := (encodeHistory_eq_none _ _ _).2 hused
@@ -58,10 +64,12 @@ theorem encodeHistory_record [DecidableEq E] (encode : E → S → Raw) (history
       rwa [Ne, encodeHistory_eq_none]
     rw [record_used _ _ _ _ hused, record_used _ _ _ _ hw]
 
+/-- Updating an epoch and then encoding is encoding and then updating with the encoded entry. -/
 theorem encodeHistory_update [DecidableEq E] (encode : E → S → Raw) (history : History E M S)
     (e : E) (msg : M) (answer : Option S) :
     encodeHistory encode (Function.update history e (some (msg, answer))) =
       Function.update (encodeHistory encode history) e (some (msg, answer.map (encode e))) := by
+  -- Pointwise, splitting on whether the epoch is the updated one.
   funext e'
   by_cases he : e' = e
   · subst he; simp [encodeHistory, Function.update]
@@ -96,6 +104,9 @@ theorem runWithSigningOracle_signingImpl [DecidableEq E] (encode : E → S → R
     wire.runWithSigningOracle sk oa (encodeHistory encode history) =
       (fun z => (z.1, encodeHistory encode z.2)) <$>
         alg.runWithSigningOracle sk (simulateQ (signingImpl encode) oa) history := by
+  -- Induction on the program. An ambient query passes through both sides; a signing query is
+  -- answered by the kernels of `wire` and `alg`, whose answers and new histories correspond by
+  -- `hsign` and `encodeHistory_update`.
   induction oa using OracleComp.inductionOn generalizing history with
   | pure a => simp [runWithSigningOracle, runWithSigningKernel]
   | query_bind t k ih =>
@@ -146,6 +157,8 @@ theorem strongValid_reduce [DecidableEq M] [DecidableEq S] [DecidableEq Raw]
     (h : wire.strongValid (encodePK pk, forgery, encodeHistory encode history) = true) :
     alg.strongValid (pk, (forgery.1, forgery.2.1, read forgery.1 forgery.2.2), history) =
       true := by
+  -- `hverify` reads the accepted wire signature back to one `alg` accepts, and it is fresh in
+  -- `history` because its encoding is fresh in the encoded history.
   obtain ⟨e, msg, raw⟩ := forgery
   simp only [strongValid, strongFresh, Bool.and_eq_true, decide_eq_true_eq] at h ⊢
   obtain ⟨hraw, hv⟩ := hverify pk e msg raw h.1
@@ -165,6 +178,8 @@ theorem strongUnforgeableAdvantage_le_reduce [DecidableEq E] [DecidableEq M] [De
     (adv : UnforgeableAdversary spec WPK E M Raw) :
     wire.strongUnforgeableAdvantage runtime adv ≤
       alg.strongUnforgeableAdvantage runtime (reduce encodePK encode read adv) := by
+  -- Both experiments are the same run (`hkeygen`, `runWithSigningOracle_signingImpl`), so the
+  -- wire win event is contained in the `alg` win event (`strongValid_reduce`).
   let run : OracleComp spec (PK × (Forgery E M Raw × History E M S)) := do
     let keys ← alg.keygen
     let z ← alg.runWithSigningOracle keys.2
@@ -199,6 +214,7 @@ the wire adversary's bound on signing queries. -/
 theorem signingQueryBound_reduce (encodePK : PK → WPK) (encode : E → S → Raw)
     (read : E → Raw → S) (adv : UnforgeableAdversary spec WPK E M Raw) {qs : ℕ}
     (h : SigningQueryBound qs adv) : SigningQueryBound qs (reduce encodePK encode read adv) := by
+  -- `signingImpl` answers each query with at most one query of the same kind.
   intro pk
   simp only [reduce]
   erw [isQueryBoundP_map_iff]
