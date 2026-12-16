@@ -632,6 +632,30 @@ example (S K F C : Type) [Field K] [Field F] [Algebra K F] {τ L m c : ℕ} (d :
 
 end MultiRound
 
+section SyncEncoding
+
+open OracleComp OracleSpec SyncSignatureAlg in
+-- A synchronized signature scheme on encodings of another's keys and signatures: the decoding
+-- adversary wins against the other scheme at least as often, with the same signing queries.
+example {ι : Type} {spec : OracleSpec ι} {M PK SK S E WPK Raw : Type} [DecidableEq E]
+    [DecidableEq M] [DecidableEq S] [DecidableEq Raw]
+    (alg : SyncSignatureAlg (OracleComp spec) M PK SK S E)
+    (wire : SyncSignatureAlg (OracleComp spec) M WPK SK Raw E)
+    (encodePK : PK → WPK) (encode : E → S → Raw) (read : E → Raw → S)
+    (hkeygen : wire.keygen = (fun keys => (encodePK keys.1, keys.2)) <$> alg.keygen)
+    (hsign : ∀ sk e msg, wire.sign sk e msg = Option.map (encode e) <$> alg.sign sk e msg)
+    (hverify : ∀ pk e msg raw, wire.verify (encodePK pk) e msg raw = true →
+      raw = encode e (read e raw) ∧ alg.verify pk e msg (read e raw) = true)
+    (runtime : ProbCompRuntime (OracleComp spec))
+    (adv : UnforgeableAdversary spec WPK E M Raw) :
+    wire.strongUnforgeableAdvantage runtime adv ≤
+      alg.strongUnforgeableAdvantage runtime
+        (Assay.SyncEncoding.reduce encodePK encode read adv) :=
+  Assay.SyncEncoding.strongUnforgeableAdvantage_le_reduce alg wire encodePK encode read hkeygen
+    hsign hverify runtime adv
+
+end SyncEncoding
+
 section Canonical
 
 open OracleSpec OracleComp SigmaProtocol

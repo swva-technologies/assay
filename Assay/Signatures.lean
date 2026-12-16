@@ -18,6 +18,7 @@ public import Assay.Signature
 public import Assay.MultiTarget
 public import Assay.MultiRound
 public import Assay.MultiRound.Vole
+public import Assay.SyncEncoding
 
 /-!
 # Group-action signatures
@@ -44,4 +45,7 @@ They are kept apart from `Assay.Reductions`, which builds without VCVio.
 * `Assay.MultiRound` — multi-round Fiat–Shamir signatures (the shape of
   VOLE-in-the-head and MPC-in-the-head schemes): forgery without signing
   queries bounded by key recovery through VCVio's straight-line extractor.
+* `Assay.SyncEncoding` — a synchronized (stateful) signature scheme on encodings of another's
+  keys and signatures: its strong unforgeability advantage is at most the other's, for the
+  adversary that decodes.
 -/

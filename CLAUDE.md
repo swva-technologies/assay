@@ -196,6 +196,7 @@ Assay/
   MultiTarget.lean                  Random self-reduction: two-key problem ≤ multi-target problem
   MultiRound.lean                   Multi-round Fiat–Shamir signatures: EUF-NMA and EUF-CMA ≤ key recovery + (q + rounds) · ε (+ simulation); chained hashing, both (+ collisions)
   MultiRound/Vole.lean              The generic VOLEitH proof as a 3-round KnowledgeExtractionFamily; its EUF-NMA bound
+  SyncEncoding.lean                 Stateful signatures on encodings of another's keys and signatures: strong unforgeability carries over
   SeedTree.lean                     GGM seed tree: rebuild from the published cover recovers the revealed leaves
   Problems.lean                     Import file of the problem library (requires VCVio)
   Problem/Basic.lean                Reduction by instance translation
