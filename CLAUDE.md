@@ -209,7 +209,7 @@ Assay/
   Problem/OneWay.lean               Key recovery for a keyed one-way function; VCVio's one-wayness experiment
   Kat.lean                          Import file of the known-answer-test harness (no Mathlib)
   Kat/Hex.lean                      Hexadecimal decoding and encoding, decode_encode
-  Kat/Bytes.lean                    ByteArray lemmas: folding ++, get! inside and after a prefix, suffixes
+  Kat/Bytes.lean                    ByteArray lemmas: folding ++, get! inside and after a prefix, suffixes, block slices
   Kat/Rsp.lean                      `.rsp` records, the signature-test fields, rendering
   Kat/Harness.lean                  NIST harness seeds and messages; randomness sources, draw_ofExpansion
   Kat/Scheme.lean                   SignatureScheme: sizes, randomness, keygen, sign, verify, rejection cases
