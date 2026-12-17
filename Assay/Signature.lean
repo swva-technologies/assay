@@ -55,6 +55,13 @@ read from a random oracle.
   are canonical forms: the full LESS shape. The reduction finds `i ≠ j` and
   `g` with `g • x_i` in the `H`-orbit of `x_j`.
 
+Each bound puts `ε' := max(0, ε - qS · (qS + qH) · β)` for the forger's advantage `ε`, and its
+forking factor `max(0, ε' / (qH + 1) - 1 / |C|)` for the challenge set `C`; subtraction in
+`ℝ≥0∞` stops at zero, so a bound says nothing when `ε` is at most the collision loss or
+`ε' / (qH + 1)` is at most `1 / |C|`. Each `*_unforgeableAdvantage_le` states the same bound
+solved for `ε`, with no truncation: `ε ≤ qS · (qS + qH) · β + (qH + 1) / |C| + √((qH + 1) · p)`
+for the reduction's success `p` (`le_add_add_rpow_of_forking`).
+
 **Status.** The bounds are proved. Reading them as *security* of the schemes
 needs the assumption that key recovery (for `s` keys, the multi-target
 problem) is hard for the key distribution; nothing here says that any
@@ -69,6 +76,40 @@ open ChallengeVerifyProtocol (parallelTranscript parallelSpecialSim restrictTran
 open scoped ENNReal
 
 namespace Assay
+
+/-- **A forking bound, solved for the advantage.** If `(a - L) · ((a - L) / q - h) ≤ P` in
+`ℝ≥0∞`, where the subtractions stop at zero, then `a ≤ L + q · h + √(q · P)`. This is the
+reading of the Pointcheval–Stern bounds below as an upper bound on a forger's advantage `a`,
+with collision loss `L`, `q = qH + 1` and challenge term `h`. -/
+theorem le_add_add_rpow_of_forking {a L h q P : ℝ≥0∞} (hq0 : q ≠ 0) (hq : q ≠ ⊤)
+    (hfork : (a - L) * ((a - L) / q - h) ≤ P) :
+    a ≤ L + q * h + (q * P) ^ (1 / 2 : ℝ) := by
+  -- Strategy: with `e = a - L` and `d = e - q h`, `e / q - h = d / q`, so
+  -- `d * d = q * (d * (d / q)) ≤ q * (e * (d / q)) ≤ q * P`, and `d ≤ √(q P)`.
+  have ha : a ≤ (a - L) + L := le_tsub_add
+  generalize a - L = e at hfork ha
+  have he : e ≤ (e - q * h) + q * h := le_tsub_add
+  generalize hd : e - q * h = d at he
+  have hqh : q * h / q = h := by
+    rw [mul_comm]; exact ENNReal.mul_div_cancel_right hq0 hq
+  have hdiv : e / q - h = d / q := by
+    rw [← hd, ENNReal.sub_div (fun _ _ => hq0), hqh]
+  have hdd : d * d ≤ q * P := by
+    have hde : d ≤ e := hd ▸ tsub_le_self
+    have h1 : d * (d / q) ≤ P := by
+      calc d * (d / q) ≤ e * (d / q) := by gcongr
+        _ ≤ P := hdiv ▸ hfork
+    calc d * d = q * (d * (d / q)) := by
+          rw [← mul_div_assoc, ENNReal.mul_div_cancel hq0 hq]
+      _ ≤ q * P := by gcongr
+  have hsqrt : d ≤ (q * P) ^ (1 / 2 : ℝ) := by
+    calc d = (d * d) ^ (1 / 2 : ℝ) := by
+          rw [← sq, ← ENNReal.rpow_natCast, ← ENNReal.rpow_mul]; norm_num
+      _ ≤ (q * P) ^ (1 / 2 : ℝ) := ENNReal.rpow_le_rpow hdd (by norm_num)
+  calc a ≤ e + L := ha
+    _ ≤ (d + q * h) + L := by gcongr
+    _ ≤ ((q * P) ^ (1 / 2 : ℝ) + q * h) + L := by gcongr
+    _ = L + q * h + (q * P) ^ (1 / 2 : ℝ) := by ring
 
 variable (G : Type) [Group G] [SampleableType G]
 attribute [local instance] groupInhabited
@@ -108,11 +149,14 @@ theorem challengeSpaceInv_fin_bool (t : ℕ) :
 
 /-- **EUF-CMA bound for the `t`-round group-action signature.** For an
 adversary with at most `qS` signing and `qH` hash queries and advantage `ε`,
-set `ε' := ε - qS · (qS + qH) · (k / |G|) ^ t`. Then
+set `ε' := max(0, ε - qS · (qS + qH) · (k / |G|) ^ t)`. Then
 
-  `ε' · (ε' / (qH + 1) - 2⁻ᵗ) ≤ Pr[the reduction finds g with g • x₀ = x₁]`,
+  `ε' · max(0, ε' / (qH + 1) - 2⁻ᵗ) ≤ Pr[the reduction finds g with g • x₀ = x₁]`.
 
-where `k` bounds every stabiliser and the reduction is VCVio's
+The subtractions are those of `ℝ≥0∞`, which stop at zero: when `ε` is at most the collision
+loss, or `ε' / (qH + 1)` at most the challenge term, the bound says nothing
+(`gaSignature_unforgeableAdvantage_le` states it without truncation). Here `k` bounds
+every stabiliser and the reduction is VCVio's
 `FiatShamir.cmaReduction` run with `parallelTranscript`. Proof: special
 soundness, perfect HVZK and predictability of `gaSigma`, carried through
 `SigmaProtocol.parallel`, fed into `FiatShamir.euf_cma_bound`. -/
@@ -142,6 +186,31 @@ theorem gaSignature_euf_cma_bound [Fintype G] (k : ℕ)
     (parallel_simCommitPredictability (gaSigma_simCommitPredictability G X k hk) t)
     adv qS qH hQ
   simpa only [mul_zero, zero_add, challengeSpaceInv_fin_bool] using hred
+
+/-- **The bound of `gaSignature_euf_cma_bound`, additively**: solved for the
+forger's advantage `ε` (`le_add_add_rpow_of_forking`), with no truncated subtraction,
+
+  `ε ≤ qS · (qS + qH) · (k / |G|) ^ t + (qH + 1) · h + √((qH + 1) · p)`,
+
+where `h` is the challenge term and `p` the reduction's success. When the collision loss
+exceeds `ε` this is still a true upper bound on `ε`, only a weak one. -/
+theorem gaSignature_unforgeableAdvantage_le [Fintype G] (k : ℕ)
+    (hk : ∀ x : X, Nat.card (MulAction.stabilizer G x) ≤ k)
+    (base : ProbComp X) (M : Type) [DecidableEq M] (t : ℕ)
+    (adv : SignatureAlg.UnforgeableAdversary (gaSignature G X base M t))
+    (qS qH : ℕ)
+    (hQ : ∀ pk, FiatShamir.signHashQueryBound (M := M) (Commit := Fin t → X)
+      (Chal := Fin t → Bool) (S' := (Fin t → X) × (Fin t → G)) (oa := adv.main pk) qS qH) :
+    SignatureAlg.unforgeableAdvantage
+        (FiatShamir.runtime (Commit := Fin t → X) (Chal := Fin t → Bool) M) adv ≤
+      (qS : ℝ≥0∞) * (qS + qH) * ((k : ℝ≥0∞) / Fintype.card G) ^ t +
+        (qH + 1 : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ t)⁻¹ +
+        ((qH + 1 : ℝ≥0∞) *
+      Pr{let b ← hardRelationExperiment (gaGenerable G X base)
+          (FiatShamir.cmaReduction (SigmaProtocol.parallel (gaSigma G X) t) (gaGenerable G X base) M
+            (parallelTranscript (gaSimTranscript G X) t) adv qH)}[b = true]) ^ (1 / 2 : ℝ) :=
+  le_add_add_rpow_of_forking (by positivity) (by simp)
+    (gaSignature_euf_cma_bound G X k hk base M t adv qS qH hQ)
 
 /-- The LESS-style group-action signature: `t` parallel rounds of `gaSigma`,
 with the challenge restricted to weight-`w` subsets of the rounds
@@ -213,6 +282,36 @@ theorem gaSignatureFixedWeight_euf_cma_bound [Fintype G] (k : ℕ)
     adv qS qH hQ
   simpa only [mul_zero, zero_add, challengeSpaceInv_fixedWeight] using hred
 
+/-- **The bound of `gaSignatureFixedWeight_euf_cma_bound`, additively**: solved for the
+forger's advantage `ε` (`le_add_add_rpow_of_forking`), with no truncated subtraction,
+
+  `ε ≤ qS · (qS + qH) · (k / |G|) ^ t + (qH + 1) · h + √((qH + 1) · p)`,
+
+where `h` is the challenge term and `p` the reduction's success. When the collision loss
+exceeds `ε` this is still a true upper bound on `ε`, only a weak one. -/
+theorem gaSignatureFixedWeight_unforgeableAdvantage_le [Fintype G] (k : ℕ)
+    (hk : ∀ x : X, Nat.card (MulAction.stabilizer G x) ≤ k)
+    (base : ProbComp X) (M : Type) [DecidableEq M] (t w : ℕ) [Fact (w ≤ t)]
+    (adv : SignatureAlg.UnforgeableAdversary (gaSignatureFixedWeight G X base M t w))
+    (qS qH : ℕ)
+    (hQ : ∀ pk, FiatShamir.signHashQueryBound (M := M) (Commit := Fin t → X)
+      (Chal := FixedWeight t w) (S' := (Fin t → X) × (Fin t → G)) (oa := adv.main pk) qS qH) :
+    SignatureAlg.unforgeableAdvantage
+        (FiatShamir.runtime (Commit := Fin t → X) (Chal := FixedWeight t w) M) adv ≤
+      (qS : ℝ≥0∞) * (qS + qH) * ((k : ℝ≥0∞) / Fintype.card G) ^ t +
+        (qH + 1 : ℝ≥0∞) * ((t.choose w : ℕ) : ℝ≥0∞)⁻¹ +
+        ((qH + 1 : ℝ≥0∞) *
+      Pr{let b ← hardRelationExperiment (gaGenerable G X base)
+          (FiatShamir.cmaReduction
+            ((SigmaProtocol.parallel (gaSigma G X) t).restrictChallenges
+              (FixedWeight.toBits (t := t) (w := w)))
+            (gaGenerable G X base) M
+            (restrictTranscript (parallelSpecialSim (gaSpecialSim G X) t)
+              (FixedWeight.toBits (t := t) (w := w)))
+            adv qH)}[b = true]) ^ (1 / 2 : ℝ) :=
+  le_add_add_rpow_of_forking (by positivity) (by simp)
+    (gaSignatureFixedWeight_euf_cma_bound G X k hk base M t w adv qS qH hQ)
+
 /-! ## Multi-key signatures -/
 
 section multiKey
@@ -244,9 +343,9 @@ theorem challengeSpaceInv_fin_fin (t : ℕ) :
 
 /-- **EUF-CMA bound for the `t`-round multi-key group-action signature.** For
 an adversary with at most `qS` signing and `qH` hash queries and advantage
-`ε`, set `ε' := ε - qS · (qS + qH) · (k / |G|) ^ t`. Then
+`ε`, set `ε' := max(0, ε - qS · (qS + qH) · (k / |G|) ^ t)`. Then
 
-  `ε' · (ε' / (qH + 1) - s⁻ᵗ) ≤ Pr[the reduction finds i ≠ j and an element
+  `ε' · max(0, ε' / (qH + 1) - s⁻ᵗ) ≤ Pr[the reduction finds i ≠ j and an element
   carrying x_i to x_j]`,
 
 the multi-target problem for the `s` generated keys. Special soundness gives
@@ -285,6 +384,33 @@ theorem mkSignature_euf_cma_bound [Fintype G] (k : ℕ)
         (mkSpecialSim_specialPredictability G X s k hk) t) id)
     adv qS qH hQ
   simpa only [mul_zero, zero_add, challengeSpaceInv_fin_fin] using hred
+
+/-- **The bound of `mkSignature_euf_cma_bound`, additively**: solved for the
+forger's advantage `ε` (`le_add_add_rpow_of_forking`), with no truncated subtraction,
+
+  `ε ≤ qS · (qS + qH) · (k / |G|) ^ t + (qH + 1) · h + √((qH + 1) · p)`,
+
+where `h` is the challenge term and `p` the reduction's success. When the collision loss
+exceeds `ε` this is still a true upper bound on `ε`, only a weak one. -/
+theorem mkSignature_unforgeableAdvantage_le [Fintype G] (k : ℕ)
+    (hk : ∀ x : X, Nat.card (MulAction.stabilizer G x) ≤ k)
+    (base : ProbComp X) (M : Type) [DecidableEq M] (t : ℕ)
+    (adv : SignatureAlg.UnforgeableAdversary (mkSignature G X s base M t))
+    (qS qH : ℕ)
+    (hQ : ∀ pk, FiatShamir.signHashQueryBound (M := M) (Commit := Fin t → X)
+      (Chal := Fin t → Fin s) (S' := (Fin t → X) × (Fin t → G)) (oa := adv.main pk) qS qH) :
+    SignatureAlg.unforgeableAdvantage
+        (FiatShamir.runtime (Commit := Fin t → X) (Chal := Fin t → Fin s) M) adv ≤
+      (qS : ℝ≥0∞) * (qS + qH) * ((k : ℝ≥0∞) / Fintype.card G) ^ t +
+        (qH + 1 : ℝ≥0∞) * ((s : ℝ≥0∞) ^ t)⁻¹ +
+        ((qH + 1 : ℝ≥0∞) *
+      Pr{let b ← hardRelationExperiment (mkGenerable G X s base)
+          (FiatShamir.cmaReduction (SigmaProtocol.parallel (mkSigma G X s) t)
+            (mkGenerable G X s base) M
+            (restrictTranscript (parallelSpecialSim (mkSpecialSim G X s) t) id)
+            adv qH)}[b = true]) ^ (1 / 2 : ℝ) :=
+  le_add_add_rpow_of_forking (by positivity) (by simp)
+    (mkSignature_euf_cma_bound G X s k hk base M t adv qS qH hQ)
 
 end multiKey
 
@@ -329,9 +455,9 @@ theorem challengeSpaceInv_sparseChallenge (t w : ℕ) :
   simp only [FiatShamir.challengeSpaceInv, SparseChallenge.card]
 
 /-- **EUF-CMA bound for the LESS-style signature** (`n + 1` keys, weight-`w`
-challenges over `t` rounds). With `ε' := ε - qS · (qS + qH) · (k / |G|) ^ t`,
+challenges over `t` rounds). With `ε' := max(0, ε - qS · (qS + qH) · (k / |G|) ^ t)`,
 
-  `ε' · (ε' / (qH + 1) - 1 / (C(t, w) · n ^ w)) ≤ Pr[the reduction solves
+  `ε' · max(0, ε' / (qH + 1) - 1 / (C(t, w) · n ^ w)) ≤ Pr[the reduction solves
   the multi-target problem for the n + 1 keys]`. -/
 theorem mkSignatureSparse_euf_cma_bound [Fintype G] (k : ℕ)
     (hk : ∀ x : X, Nat.card (MulAction.stabilizer G x) ≤ k)
@@ -378,6 +504,37 @@ theorem mkSignatureSparse_euf_cma_bound [Fintype G] (k : ℕ)
         (mkSpecialSim_specialPredictability G X (n + 1) k hk) t) _)
     adv qS qH hQ
   simpa only [mul_zero, zero_add, challengeSpaceInv_sparseChallenge] using hred
+
+/-- **The bound of `mkSignatureSparse_euf_cma_bound`, additively**: solved for the
+forger's advantage `ε` (`le_add_add_rpow_of_forking`), with no truncated subtraction,
+
+  `ε ≤ qS · (qS + qH) · (k / |G|) ^ t + (qH + 1) · h + √((qH + 1) · p)`,
+
+where `h` is the challenge term and `p` the reduction's success. When the collision loss
+exceeds `ε` this is still a true upper bound on `ε`, only a weak one. -/
+theorem mkSignatureSparse_unforgeableAdvantage_le [Fintype G] (k : ℕ)
+    (hk : ∀ x : X, Nat.card (MulAction.stabilizer G x) ≤ k)
+    (base : ProbComp X) (M : Type) [DecidableEq M] (t w : ℕ) [Fact (w ≤ t)]
+    (adv : SignatureAlg.UnforgeableAdversary (mkSignatureSparse G X n base M t w))
+    (qS qH : ℕ)
+    (hQ : ∀ pk, FiatShamir.signHashQueryBound (M := M) (Commit := Fin t → X)
+      (Chal := SparseChallenge t w n) (S' := (Fin t → X) × (Fin t → G))
+      (oa := adv.main pk) qS qH) :
+    SignatureAlg.unforgeableAdvantage
+        (FiatShamir.runtime (Commit := Fin t → X) (Chal := SparseChallenge t w n) M) adv ≤
+      (qS : ℝ≥0∞) * (qS + qH) * ((k : ℝ≥0∞) / Fintype.card G) ^ t +
+        (qH + 1 : ℝ≥0∞) * ((t.choose w * n ^ w : ℕ) : ℝ≥0∞)⁻¹ +
+        ((qH + 1 : ℝ≥0∞) *
+      Pr{let b ← hardRelationExperiment (mkGenerable G X (n + 1) base)
+          (FiatShamir.cmaReduction
+            ((SigmaProtocol.parallel (mkSigma G X (n + 1)) t).restrictChallenges
+              (SparseChallenge.toDigits (t := t) (w := w) (n := n)))
+            (mkGenerable G X (n + 1) base) M
+            (restrictTranscript (parallelSpecialSim (mkSpecialSim G X (n + 1)) t)
+              (SparseChallenge.toDigits (t := t) (w := w) (n := n)))
+            adv qH)}[b = true]) ^ (1 / 2 : ℝ) :=
+  le_add_add_rpow_of_forking (by positivity) (by simp)
+    (mkSignatureSparse_euf_cma_bound G X n k hk base M t w adv qS qH hQ)
 
 end sparse
 
@@ -453,6 +610,33 @@ theorem canonSignature_euf_cma_bound [Fintype G] (k : ℕ)
     adv qS qH hQ
   simpa only [mul_zero, zero_add, challengeSpaceInv_fin_bool] using hred
 
+/-- **The bound of `canonSignature_euf_cma_bound`, additively**: solved for the
+forger's advantage `ε` (`le_add_add_rpow_of_forking`), with no truncated subtraction,
+
+  `ε ≤ qS · (qS + qH) · (k / |G|) ^ t + (qH + 1) · h + √((qH + 1) · p)`,
+
+where `h` is the challenge term and `p` the reduction's success. When the collision loss
+exceeds `ε` this is still a true upper bound on `ε`, only a weak one. -/
+theorem canonSignature_unforgeableAdvantage_le [Fintype G] (k : ℕ)
+    (hk : ∀ x : X, Nat.card {g : G // g • x ∈ MulAction.orbit H x} ≤ k)
+    (base : ProbComp X) (M : Type) [DecidableEq M] (t : ℕ)
+    (adv : SignatureAlg.UnforgeableAdversary (canonSignature G X cf base M t))
+    (qS qH : ℕ)
+    (hQ : ∀ pk, FiatShamir.signHashQueryBound (M := M) (Commit := Fin t → X)
+      (Chal := Fin t → Bool) (S' := (Fin t → X) × (Fin t → G)) (oa := adv.main pk) qS qH) :
+    SignatureAlg.unforgeableAdvantage
+        (FiatShamir.runtime (Commit := Fin t → X) (Chal := Fin t → Bool) M) adv ≤
+      (qS : ℝ≥0∞) * (qS + qH) * ((k : ℝ≥0∞) / Fintype.card G) ^ t +
+        (qH + 1 : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ t)⁻¹ +
+        ((qH + 1 : ℝ≥0∞) *
+      Pr{let b ← hardRelationExperiment (canonGenerable G X cf base)
+          (FiatShamir.cmaReduction (SigmaProtocol.parallel (canonSigma G X cf) t)
+            (canonGenerable G X cf base) M
+            (parallelTranscript (canonSimTranscript G X cf) t) adv qH)}[b = true]) ^
+          (1 / 2 : ℝ) :=
+  le_add_add_rpow_of_forking (by positivity) (by simp)
+    (canonSignature_euf_cma_bound G X cf k hk base M t adv qS qH hQ)
+
 /-- The fixed-weight canonical-form signature: `t` parallel rounds of
 `canonSigma`, with the challenge restricted to weight-`w` subsets of the
 rounds. -/
@@ -512,6 +696,36 @@ theorem canonSignatureFixedWeight_euf_cma_bound [Fintype G] (k : ℕ)
         (canonSpecialSim_specialPredictability G X cf k hk) t) _)
     adv qS qH hQ
   simpa only [mul_zero, zero_add, challengeSpaceInv_fixedWeight] using hred
+
+/-- **The bound of `canonSignatureFixedWeight_euf_cma_bound`, additively**: solved for the
+forger's advantage `ε` (`le_add_add_rpow_of_forking`), with no truncated subtraction,
+
+  `ε ≤ qS · (qS + qH) · (k / |G|) ^ t + (qH + 1) · h + √((qH + 1) · p)`,
+
+where `h` is the challenge term and `p` the reduction's success. When the collision loss
+exceeds `ε` this is still a true upper bound on `ε`, only a weak one. -/
+theorem canonSignatureFixedWeight_unforgeableAdvantage_le [Fintype G] (k : ℕ)
+    (hk : ∀ x : X, Nat.card {g : G // g • x ∈ MulAction.orbit H x} ≤ k)
+    (base : ProbComp X) (M : Type) [DecidableEq M] (t w : ℕ) [Fact (w ≤ t)]
+    (adv : SignatureAlg.UnforgeableAdversary (canonSignatureFixedWeight G X cf base M t w))
+    (qS qH : ℕ)
+    (hQ : ∀ pk, FiatShamir.signHashQueryBound (M := M) (Commit := Fin t → X)
+      (Chal := FixedWeight t w) (S' := (Fin t → X) × (Fin t → G)) (oa := adv.main pk) qS qH) :
+    SignatureAlg.unforgeableAdvantage
+        (FiatShamir.runtime (Commit := Fin t → X) (Chal := FixedWeight t w) M) adv ≤
+      (qS : ℝ≥0∞) * (qS + qH) * ((k : ℝ≥0∞) / Fintype.card G) ^ t +
+        (qH + 1 : ℝ≥0∞) * ((t.choose w : ℕ) : ℝ≥0∞)⁻¹ +
+        ((qH + 1 : ℝ≥0∞) *
+      Pr{let b ← hardRelationExperiment (canonGenerable G X cf base)
+          (FiatShamir.cmaReduction
+            ((SigmaProtocol.parallel (canonSigma G X cf) t).restrictChallenges
+              (FixedWeight.toBits (t := t) (w := w)))
+            (canonGenerable G X cf base) M
+            (restrictTranscript (parallelSpecialSim (canonSpecialSim G X cf) t)
+              (FixedWeight.toBits (t := t) (w := w)))
+            adv qH)}[b = true]) ^ (1 / 2 : ℝ) :=
+  le_add_add_rpow_of_forking (by positivity) (by simp)
+    (canonSignatureFixedWeight_euf_cma_bound G X cf k hk base M t w adv qS qH hQ)
 
 end canonical
 
@@ -584,6 +798,33 @@ theorem mkCanonSignature_euf_cma_bound [Fintype G] (k : ℕ)
     adv qS qH hQ
   simpa only [mul_zero, zero_add, challengeSpaceInv_fin_fin] using hred
 
+/-- **The bound of `mkCanonSignature_euf_cma_bound`, additively**: solved for the
+forger's advantage `ε` (`le_add_add_rpow_of_forking`), with no truncated subtraction,
+
+  `ε ≤ qS · (qS + qH) · (k / |G|) ^ t + (qH + 1) · h + √((qH + 1) · p)`,
+
+where `h` is the challenge term and `p` the reduction's success. When the collision loss
+exceeds `ε` this is still a true upper bound on `ε`, only a weak one. -/
+theorem mkCanonSignature_unforgeableAdvantage_le [Fintype G] (k : ℕ)
+    (hk : ∀ x : X, Nat.card {g : G // g • x ∈ MulAction.orbit H x} ≤ k)
+    (base : ProbComp X) (M : Type) [DecidableEq M] (t : ℕ)
+    (adv : SignatureAlg.UnforgeableAdversary (mkCanonSignature G X cf s base M t))
+    (qS qH : ℕ)
+    (hQ : ∀ pk, FiatShamir.signHashQueryBound (M := M) (Commit := Fin t → X)
+      (Chal := Fin t → Fin s) (S' := (Fin t → X) × (Fin t → G)) (oa := adv.main pk) qS qH) :
+    SignatureAlg.unforgeableAdvantage
+        (FiatShamir.runtime (Commit := Fin t → X) (Chal := Fin t → Fin s) M) adv ≤
+      (qS : ℝ≥0∞) * (qS + qH) * ((k : ℝ≥0∞) / Fintype.card G) ^ t +
+        (qH + 1 : ℝ≥0∞) * ((s : ℝ≥0∞) ^ t)⁻¹ +
+        ((qH + 1 : ℝ≥0∞) *
+      Pr{let b ← hardRelationExperiment (mkCanonGenerable G X cf s base)
+          (FiatShamir.cmaReduction (SigmaProtocol.parallel (mkCanonSigma G X cf s) t)
+            (mkCanonGenerable G X cf s base) M
+            (restrictTranscript (parallelSpecialSim (mkCanonSpecialSim G X cf s) t) id)
+            adv qH)}[b = true]) ^ (1 / 2 : ℝ) :=
+  le_add_add_rpow_of_forking (by positivity) (by simp)
+    (mkCanonSignature_euf_cma_bound G X cf s k hk base M t adv qS qH hQ)
+
 end indices
 
 variable (n : ℕ) [NeZero n]
@@ -614,9 +855,9 @@ theorem mkCanonSignatureSparse_perfectlyComplete (base : ProbComp X) (M : Type) 
 
 /-- **EUF-CMA bound for the LESS-shaped signature** (`n + 1` canonical keys,
 weight-`w` challenges over `t` rounds, canonical commitments). With
-`ε' := ε - qS · (qS + qH) · (k / |G|) ^ t`,
+`ε' := max(0, ε - qS · (qS + qH) · (k / |G|) ^ t)`,
 
-  `ε' · (ε' / (qH + 1) - 1 / (C(t, w) · n ^ w)) ≤ Pr[the reduction solves
+  `ε' · max(0, ε' / (qH + 1) - 1 / (C(t, w) · n ^ w)) ≤ Pr[the reduction solves
   the multi-target problem modulo H for the n + 1 keys]`. -/
 theorem mkCanonSignatureSparse_euf_cma_bound [Fintype G] (k : ℕ)
     (hk : ∀ x : X, Nat.card {g : G // g • x ∈ MulAction.orbit H x} ≤ k)
@@ -662,6 +903,37 @@ theorem mkCanonSignatureSparse_euf_cma_bound [Fintype G] (k : ℕ)
         (mkCanonSpecialSim_specialPredictability G X cf (n + 1) k hk) t) _)
     adv qS qH hQ
   simpa only [mul_zero, zero_add, challengeSpaceInv_sparseChallenge] using hred
+
+/-- **The bound of `mkCanonSignatureSparse_euf_cma_bound`, additively**: solved for the
+forger's advantage `ε` (`le_add_add_rpow_of_forking`), with no truncated subtraction,
+
+  `ε ≤ qS · (qS + qH) · (k / |G|) ^ t + (qH + 1) · h + √((qH + 1) · p)`,
+
+where `h` is the challenge term and `p` the reduction's success. When the collision loss
+exceeds `ε` this is still a true upper bound on `ε`, only a weak one. -/
+theorem mkCanonSignatureSparse_unforgeableAdvantage_le [Fintype G] (k : ℕ)
+    (hk : ∀ x : X, Nat.card {g : G // g • x ∈ MulAction.orbit H x} ≤ k)
+    (base : ProbComp X) (M : Type) [DecidableEq M] (t w : ℕ) [Fact (w ≤ t)]
+    (adv : SignatureAlg.UnforgeableAdversary (mkCanonSignatureSparse G X cf n base M t w))
+    (qS qH : ℕ)
+    (hQ : ∀ pk, FiatShamir.signHashQueryBound (M := M) (Commit := Fin t → X)
+      (Chal := SparseChallenge t w n) (S' := (Fin t → X) × (Fin t → G))
+      (oa := adv.main pk) qS qH) :
+    SignatureAlg.unforgeableAdvantage
+        (FiatShamir.runtime (Commit := Fin t → X) (Chal := SparseChallenge t w n) M) adv ≤
+      (qS : ℝ≥0∞) * (qS + qH) * ((k : ℝ≥0∞) / Fintype.card G) ^ t +
+        (qH + 1 : ℝ≥0∞) * ((t.choose w * n ^ w : ℕ) : ℝ≥0∞)⁻¹ +
+        ((qH + 1 : ℝ≥0∞) *
+      Pr{let b ← hardRelationExperiment (mkCanonGenerable G X cf (n + 1) base)
+          (FiatShamir.cmaReduction
+            ((SigmaProtocol.parallel (mkCanonSigma G X cf (n + 1)) t).restrictChallenges
+              (SparseChallenge.toDigits (t := t) (w := w) (n := n)))
+            (mkCanonGenerable G X cf (n + 1) base) M
+            (restrictTranscript (parallelSpecialSim (mkCanonSpecialSim G X cf (n + 1)) t)
+              (SparseChallenge.toDigits (t := t) (w := w) (n := n)))
+            adv qH)}[b = true]) ^ (1 / 2 : ℝ) :=
+  le_add_add_rpow_of_forking (by positivity) (by simp)
+    (mkCanonSignatureSparse_euf_cma_bound G X cf n k hk base M t w adv qS qH hQ)
 
 end canonicalMultiKey
 

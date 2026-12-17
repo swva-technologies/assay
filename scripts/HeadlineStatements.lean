@@ -296,6 +296,30 @@ example [Fintype G] (k : ℕ)
         b = true] :=
   Assay.gaSignature_euf_cma_bound G X k hk base M t adv qS qH hQ
 
+example {a L h q P : ℝ≥0∞} (hq0 : q ≠ 0) (hq : q ≠ ⊤)
+    (hfork : (a - L) * ((a - L) / q - h) ≤ P) :
+    a ≤ L + q * h + (q * P) ^ (1 / 2 : ℝ) :=
+  Assay.le_add_add_rpow_of_forking hq0 hq hfork
+
+example [Fintype G] (k : ℕ)
+    (hk : ∀ x : X, Nat.card (MulAction.stabilizer G x) ≤ k)
+    (base : ProbComp X) (M : Type) [DecidableEq M] (t : ℕ)
+    (adv : SignatureAlg.UnforgeableAdversary (Assay.gaSignature G X base M t))
+    (qS qH : ℕ)
+    (hQ : ∀ pk, FiatShamir.signHashQueryBound (M := M) (Commit := Fin t → X)
+      (Chal := Fin t → Bool) (S' := (Fin t → X) × (Fin t → G)) (oa := adv.main pk) qS qH) :
+    SignatureAlg.unforgeableAdvantage
+        (FiatShamir.runtime (Commit := Fin t → X) (Chal := Fin t → Bool) M) adv ≤
+      (qS : ℝ≥0∞) * (qS + qH) * ((k : ℝ≥0∞) / Fintype.card G) ^ t +
+        (qH + 1 : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ t)⁻¹ +
+        ((qH + 1 : ℝ≥0∞) *
+          Pr{let b ← hardRelationExperiment (Assay.gaGenerable G X base)
+              (FiatShamir.cmaReduction (SigmaProtocol.parallel (Assay.gaSigma G X) t)
+                (Assay.gaGenerable G X base) M
+                (ChallengeVerifyProtocol.parallelTranscript (Assay.gaSimTranscript G X) t)
+                adv qH)}[b = true]) ^ (1 / 2 : ℝ) :=
+  Assay.gaSignature_unforgeableAdvantage_le G X k hk base M t adv qS qH hQ
+
 end Signatures
 
 -- Parallel repetition of an arbitrary Σ-protocol preserves all four properties

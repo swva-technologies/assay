@@ -127,6 +127,13 @@ For `[Group G] [SampleableType G] [MulAction G X] [DecidableEq X]`
 - `gaSignature base M t`: Fiat–Shamir of `SigmaProtocol.parallel (gaSigma G X) t`;
   `gaSignature_euf_cma_bound` is VCVio's `FiatShamir.euf_cma_bound` with
   `ζ_zk = 0`, `β = (k / |G|) ^ t` and challenge term `2⁻ᵗ`.
+  Its `ε' = max(0, ε - qS · (qS + qH) · β)` and forking factor
+  `max(0, ε' / (qH + 1) - 2⁻ᵗ)` are truncated subtractions in `ℝ≥0∞`, so it says
+  nothing when `ε` is at most the collision loss or `ε' / (qH + 1)` at most `2⁻ᵗ`;
+  `gaSignature_unforgeableAdvantage_le` states the same bound solved for `ε`,
+  `ε ≤ qS · (qS + qH) · β + (qH + 1) · 2⁻ᵗ + √((qH + 1) · p)`, through
+  `le_add_add_rpow_of_forking`, and every other group-action bound has such a
+  companion (`*_unforgeableAdvantage_le`, `*_unforgeableAdvantage_le_twoKey`).
 
 - special HVZK (VCVio, `CryptoFoundations/SigmaProtocol/SpecialHVZK.lean`):
   a simulator given the challenge reproduces the honest commitment and

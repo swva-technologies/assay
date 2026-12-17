@@ -313,6 +313,34 @@ theorem mkSignature_euf_cma_twoKey_bound [Fact (1 < s)] [Fintype G] (k : ℕ)
   (mkSignature_euf_cma_bound G X s k hk base M t adv qS qH hQ).trans
     (mkSelfReduction_bound G X s base _)
 
+/-- **The bound of `mkSignature_euf_cma_twoKey_bound`, additively**: solved for the
+forger's advantage `ε` (`le_add_add_rpow_of_forking`), with no truncated subtraction,
+
+  `ε ≤ qS · (qS + qH) · (k / |G|) ^ t + (qH + 1) · h + √((qH + 1) · p)`,
+
+where `h` is the challenge term and `p` twice the two-key reduction's success. When the
+collision loss exceeds `ε` this is still a true upper bound on `ε`, only a weak one. -/
+theorem mkSignature_unforgeableAdvantage_le_twoKey [Fact (1 < s)] [Fintype G] (k : ℕ)
+    (hk : ∀ x : X, Nat.card (MulAction.stabilizer G x) ≤ k)
+    (base : ProbComp X) (M : Type) [DecidableEq M] (t : ℕ)
+    (adv : SignatureAlg.UnforgeableAdversary (mkSignature G X s base M t))
+    (qS qH : ℕ)
+    (hQ : ∀ pk, FiatShamir.signHashQueryBound (M := M) (Commit := Fin t → X)
+      (Chal := Fin t → Fin s) (S' := (Fin t → X) × (Fin t → G)) (oa := adv.main pk) qS qH) :
+    SignatureAlg.unforgeableAdvantage
+        (FiatShamir.runtime (Commit := Fin t → X) (Chal := Fin t → Fin s) M) adv ≤
+      (qS : ℝ≥0∞) * (qS + qH) * ((k : ℝ≥0∞) / Fintype.card G) ^ t +
+        (qH + 1 : ℝ≥0∞) * ((s : ℝ≥0∞) ^ t)⁻¹ +
+        ((qH + 1 : ℝ≥0∞) *
+      (2 * Pr{let b ← (hardRelationExperiment (gaGenerable G X base)
+          (mkSelfReduction G X s
+            (FiatShamir.cmaReduction (SigmaProtocol.parallel (mkSigma G X s) t)
+              (mkGenerable G X s base) M
+              (restrictTranscript (parallelSpecialSim (mkSpecialSim G X s) t) id)
+              adv qH)))}[b = true])) ^ (1 / 2 : ℝ) :=
+  le_add_add_rpow_of_forking (by positivity) (by simp)
+    (mkSignature_euf_cma_twoKey_bound G X s k hk base M t adv qS qH hQ)
+
 /-- EUF-CMA of the fixed-weight `(n + 1)`-key signature `mkSignatureSparse`, bounded by the
 two-key problem of `gaGenerable` through `mkSelfReduction`, with a factor `2` over
 `mkSignatureSparse_euf_cma_bound`. -/
@@ -340,5 +368,37 @@ theorem mkSignatureSparse_euf_cma_twoKey_bound (n : ℕ) [NeZero n] [Fintype G] 
               adv qH)))}[b = true] :=
   (mkSignatureSparse_euf_cma_bound G X n k hk base M t w adv qS qH hQ).trans
     (mkSelfReduction_bound G X (n + 1) base _)
+
+/-- **The bound of `mkSignatureSparse_euf_cma_twoKey_bound`, additively**: solved for the
+forger's advantage `ε` (`le_add_add_rpow_of_forking`), with no truncated subtraction,
+
+  `ε ≤ qS · (qS + qH) · (k / |G|) ^ t + (qH + 1) · h + √((qH + 1) · p)`,
+
+where `h` is the challenge term and `p` twice the two-key reduction's success. When the
+collision loss exceeds `ε` this is still a true upper bound on `ε`, only a weak one. -/
+theorem mkSignatureSparse_unforgeableAdvantage_le_twoKey (n : ℕ) [NeZero n] [Fintype G] (k : ℕ)
+    (hk : ∀ x : X, Nat.card (MulAction.stabilizer G x) ≤ k)
+    (base : ProbComp X) (M : Type) [DecidableEq M] (t w : ℕ) [Fact (w ≤ t)]
+    (adv : SignatureAlg.UnforgeableAdversary (mkSignatureSparse G X n base M t w))
+    (qS qH : ℕ)
+    (hQ : ∀ pk, FiatShamir.signHashQueryBound (M := M) (Commit := Fin t → X)
+      (Chal := SparseChallenge t w n) (S' := (Fin t → X) × (Fin t → G))
+      (oa := adv.main pk) qS qH) :
+    SignatureAlg.unforgeableAdvantage
+        (FiatShamir.runtime (Commit := Fin t → X) (Chal := SparseChallenge t w n) M) adv ≤
+      (qS : ℝ≥0∞) * (qS + qH) * ((k : ℝ≥0∞) / Fintype.card G) ^ t +
+        (qH + 1 : ℝ≥0∞) * ((t.choose w * n ^ w : ℕ) : ℝ≥0∞)⁻¹ +
+        ((qH + 1 : ℝ≥0∞) *
+      (2 * Pr{let b ← (hardRelationExperiment (gaGenerable G X base)
+          (mkSelfReduction G X (n + 1)
+            (FiatShamir.cmaReduction
+              ((SigmaProtocol.parallel (mkSigma G X (n + 1)) t).restrictChallenges
+                (SparseChallenge.toDigits (t := t) (w := w) (n := n)))
+              (mkGenerable G X (n + 1) base) M
+              (restrictTranscript (parallelSpecialSim (mkSpecialSim G X (n + 1)) t)
+                (SparseChallenge.toDigits (t := t) (w := w) (n := n)))
+              adv qH)))}[b = true])) ^ (1 / 2 : ℝ) :=
+  le_add_add_rpow_of_forking (by positivity) (by simp)
+    (mkSignatureSparse_euf_cma_twoKey_bound G X n k hk base M t w adv qS qH hQ)
 
 end Assay
