@@ -116,7 +116,9 @@ $\varepsilon' = \varepsilon \mathbin{\dot{-}} q_S\zeta \mathbin{\dot{-}} q_S(q_S
   \;\le\; \Pr[\mathcal{B}^{\mathcal{A}} \text{ finds a witness}],
 \]
 where $C$ is the challenge set and $\mathcal{B}$ is an explicit reduction
-built from the forking lemma. The right-hand side names $\mathcal{B}$: an
+built from the forking lemma. Because the subtractions are truncated, the
+bound says nothing when $\varepsilon \le q_S\zeta + q_S(q_S + q_H)\beta$ or
+$\varepsilon'/(q_H + 1) \le 1/|C|$. The right-hand side names $\mathcal{B}$: an
 existential over reductions would hold vacuously, since an unbounded
 adversary type admits a witness-finding algorithm by choice.
 

@@ -81,6 +81,14 @@ explicit key-recovery algorithm, with challenge term `2⁻ᵗ` for `t` rounds.
 Citing it as *security* of a scheme needs the assumption that key recovery is
 hard for the key distribution.
 
+Each `*_euf_cma_bound` sets `ε' = max(0, ε − qS · (qS + qH) · β)` and has the forking factor
+`max(0, ε' / (qH + 1) − 1 / |C|)`: subtraction in `ℝ≥0∞` stops at zero, so the bound says
+nothing when the forger's advantage `ε` is at most the collision loss, or `ε' / (qH + 1)` at most
+the challenge term. Each has a companion `*_unforgeableAdvantage_le` (two-key ones
+`*_unforgeableAdvantage_le_twoKey`) with the same content solved for `ε` and no truncation:
+`ε ≤ qS · (qS + qH) · β + (qH + 1) / |C| + √((qH + 1) · p)`, `p` the reduction's success
+(`le_add_add_rpow_of_forking`).
+
 | Declaration | Module | Status |
 |-------------|--------|--------|
 | `Assay.gaSigma_perfectlyComplete` | `Sigma/Basic.lean` | Proved |
@@ -104,6 +112,7 @@ hard for the key distribution.
 | `Assay.mkCanonSigma_perfectlyComplete`, `mkCanonSigma_specialHVZK` (on honest witnesses `mkCanonHonest`), `mkCanonSigma_speciallySound` (into `mkCanonCollision`: `i ≠ j` and `g` with `g • x_i ∈ H • x_j`), `mkCanonSpecialSim_specialPredictability`, `mkCanonHonest_of_supportRel` (keys are canonical forms) | `Sigma/CanonicalMultiKey.lean` | Proved |
 | `Assay.mkCanonSignature_perfectlyComplete`, `mkCanonSignature_euf_cma_bound` (challenge term `s⁻ᵗ`), `mkCanonSignatureSparse_perfectlyComplete`, `mkCanonSignatureSparse_euf_cma_bound` (the LESS shape: `n + 1` canonical keys, canonical commitments, challenge term `1 / (C(t, w) · n ^ w)`) | `Signature.lean` | Proved (a bound on the multi-target problem modulo `H`) |
 | `Assay.mkSelfReduction_bound` (multi-target success ≤ 2 · two-key success of the named reduction `mkSelfReduction`) | `MultiTarget.lean` | Proved |
+| `Assay.le_add_add_rpow_of_forking` (`(a − L) · ((a − L) / q − h) ≤ P` in `ℝ≥0∞` implies `a ≤ L + q · h + √(q · P)`); `gaSignature_unforgeableAdvantage_le`, `gaSignatureFixedWeight_unforgeableAdvantage_le`, `mkSignature_unforgeableAdvantage_le`, `mkSignatureSparse_unforgeableAdvantage_le`, `canonSignature_unforgeableAdvantage_le`, `canonSignatureFixedWeight_unforgeableAdvantage_le`, `mkCanonSignature_unforgeableAdvantage_le`, `mkCanonSignatureSparse_unforgeableAdvantage_le` (each `*_euf_cma_bound` solved for the advantage, without truncation) | `Signature.lean` | Proved (bounds, as above) |
 | `Assay.mkSignature_euf_cma_twoKey_bound`, `mkSignatureSparse_euf_cma_twoKey_bound` (the multi-key bounds on the two-key problem of `gaGenerable`, factor `2`) | `MultiTarget.lean` | Proved (a bound on the two-key problem, as for `gaSignature`) |
 | `Assay.MultiRound.prEvent_nmaExperiment_le` (multi-round Fiat–Shamir signature on a protocol with round-by-round knowledge error `ε`: forgery without signing queries ≤ success of the named key-recovery solver `nmaKeyRecovery` + `(q + rounds) · ⨆ ε`, straight-line, by VCVio's `prEvent_fsExtractionRun_le_of_extensionalConditions`) | `MultiRound.lean` | Proved (a bound on key recovery; no signing queries) |
 | `Assay.MultiRound.unforgeableAdvantage_le` (the same signature, signed by a prover `P` on the generated witness, against chosen-message attacks in the random oracle model: advantage ≤ success of the named solver `nmaKeyRecovery r statement (fsNmaForger sim statement adv.main)` + `(qH + rounds) · ⨆ ε` + `qS · ζ + (qS · qH + C(qS, 2) · rounds) · rounds · β`, where `sim` simulates `P`'s transcripts within `ζ` on generated keys, `β` bounds the chance that a round's query of `P`'s transcript is a given point, and `statement pk` is injective; by VCVio's `unforgeableAdvantage_fsSignatureAlg_le`) | `MultiRound.lean` | Proved (a bound on key recovery under the simulation hypotheses) |
@@ -138,6 +147,7 @@ the assumption that the problem is hard on the stated distribution.
 | `Assay.ColumnsSeparated`, `column_monoRows`, `monoRows_injective` (when the columns of `M` are nonzero and pairwise non-proportional, `monoRows g M` determines `g`) | `Leakage.lean` | Proved (information-theoretic: the matrix fixes `g`; no algorithm is stated) |
 | `Assay.cipherRel`, `cipherOwfGenerable` (publish `(x, E k x)` for a key from the scheme's key distribution), `hardRelationExperiment_cipherOwfGenerable`, `prEvent_cipherOwfGenerable_pure` (with uniform keys, key recovery is VCVio's one-wayness experiment for `k ↦ E k x`) | `OneWay.lean` | Proved; `cipherOwfGenerable` is a definition |
 | `Assay.mkCanonSelfReduction`, `mkCanonSelfReduction_bound` (multi-target modulo `H` ≤ 2 · two-key modulo `H`), `mkCanonSignatureSparse_euf_cma_twoKey_bound` (the LESS shape on the one-key problem of `canonGenerable`) | `GroupAction.lean` | Proved (a bound on the one-key problem modulo `H`) |
+| `Assay.mkSignature_unforgeableAdvantage_le_twoKey`, `mkSignatureSparse_unforgeableAdvantage_le_twoKey` (`MultiTarget.lean`), `mkCanonSignatureSparse_unforgeableAdvantage_le_twoKey` (the two-key bounds solved for the advantage, without truncation) | `MultiTarget.lean`, `GroupAction.lean` | Proved (bounds, as above) |
 
 ## VOLE in the head (`Assay.Vole`, Mathlib only)
 
