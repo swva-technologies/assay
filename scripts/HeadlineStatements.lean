@@ -958,6 +958,48 @@ example {σ F : Type} [Field F] [Fintype F] [DecidableEq F] {f : MvPolynomial σ
       ∑ j ∈ Finset.range d, c j * Δ ^ j).card ≤ d :=
   Assay.Vole.card_check_le h hf c
 
+-- The algebra of `checkPoly`: sums, products at added bounds, raised bounds, constants,
+-- variables, homogeneous constraints.
+example {σ F : Type} [Field F] (f g : MvPolynomial σ F) (d : ℕ) (V w : σ → F) :
+    Assay.Vole.checkPoly (f + g) d V w =
+      Assay.Vole.checkPoly f d V w + Assay.Vole.checkPoly g d V w :=
+  Assay.Vole.checkPoly_add f g d V w
+
+example {σ F ι : Type} [Field F] (s : Finset ι) (f : ι → MvPolynomial σ F) (d : ℕ)
+    (V w : σ → F) :
+    Assay.Vole.checkPoly (∑ i ∈ s, f i) d V w = ∑ i ∈ s, Assay.Vole.checkPoly (f i) d V w :=
+  Assay.Vole.checkPoly_sum s f d V w
+
+example {σ F : Type} [Field F] {h : MvPolynomial σ F} {k D : ℕ} (hh : h.IsHomogeneous k)
+    (hk : k ≤ D) (V w : σ → F) :
+    Assay.Vole.checkPoly h D V w =
+      MvPolynomial.aeval (fun i => Assay.Vole.line (V i) (w i)) h * Polynomial.X ^ (D - k) :=
+  Assay.Vole.checkPoly_of_isHomogeneous hh hk V w
+
+example {σ F : Type} [Field F] {f g : MvPolynomial σ F} {d e : ℕ} (hf : f.totalDegree ≤ d)
+    (hg : g.totalDegree ≤ e) (V w : σ → F) :
+    Assay.Vole.checkPoly (f * g) (d + e) V w =
+      Assay.Vole.checkPoly f d V w * Assay.Vole.checkPoly g e V w :=
+  Assay.Vole.checkPoly_mul hf hg V w
+
+example {σ F : Type} [Field F] {f : MvPolynomial σ F} {d : ℕ} (hf : f.totalDegree ≤ d) (k : ℕ)
+    (V w : σ → F) :
+    Assay.Vole.checkPoly f (k + d) V w = Polynomial.X ^ k * Assay.Vole.checkPoly f d V w :=
+  Assay.Vole.checkPoly_raise hf k V w
+
+example {σ F : Type} [Field F] (c : F) (d : ℕ) (V w : σ → F) :
+    Assay.Vole.checkPoly (MvPolynomial.C c) d V w = Polynomial.C c * Polynomial.X ^ d :=
+  Assay.Vole.checkPoly_C c d V w
+
+example {σ F : Type} [Field F] (i : σ) (V w : σ → F) :
+    Assay.Vole.checkPoly (MvPolynomial.X i) 1 V w = Assay.Vole.line (V i) (w i) :=
+  Assay.Vole.checkPoly_X i V w
+
+example {σ F : Type} [Field F] {f : MvPolynomial σ F} (c : F) (d : ℕ) (V w : σ → F) :
+    Assay.Vole.checkPoly (MvPolynomial.C c * f) d V w =
+      Polynomial.C c * Assay.Vole.checkPoly f d V w :=
+  Assay.Vole.checkPoly_C_mul c d V w
+
 -- One round with a bad first challenge: `Pr[bad] + k / |β|`.
 example {α β : Type} [Fintype α] [Fintype β] (P : α × β → Prop) [DecidablePred P]
     (A : α → Prop) [DecidablePred A] {k : ℕ}
