@@ -848,6 +848,47 @@ example (m n : ℕ) [SampleableType {b : ByteArray // b.size = m + n}] (B : Set 
 
 end Sampling
 
+section ChallengeOracle
+
+open OracleComp OracleSpec
+open scoped ENNReal
+
+-- The challenge game on `D₀` is won at most the challenge advantage more often than on `D₁`.
+example {Z R : Type} (D₀ D₁ : Z → ProbComp R)
+    (adv : OracleComp (Assay.RandomOracle.ChalSpec Z R) Bool) :
+    Pr{let b ← Assay.RandomOracle.chalGame D₀ adv}[b = true] ≤
+      Pr{let b ← Assay.RandomOracle.chalGame D₁ adv}[b = true] +
+        Assay.RandomOracle.chalAdvantage D₀ D₁ adv :=
+  Assay.RandomOracle.prEvent_chalGame_le D₀ D₁ adv
+
+-- A relayed adversary has the same advantage against the families it relays to.
+example {Z R Z' R' : Type} (G₀ G₁ : Z' → ProbComp R') (D₀ D₁ : Z → ProbComp R)
+    (impl : Z → OracleComp (Assay.RandomOracle.ChalSpec Z' R') R)
+    (h₀ : ∀ z, simulateQ (Assay.RandomOracle.chalImpl G₀) (impl z) = D₀ z)
+    (h₁ : ∀ z, simulateQ (Assay.RandomOracle.chalImpl G₁) (impl z) = D₁ z)
+    (adv : OracleComp (Assay.RandomOracle.ChalSpec Z R) Bool) :
+    Assay.RandomOracle.chalAdvantage D₀ D₁ adv =
+      Assay.RandomOracle.chalAdvantage G₀ G₁
+        (simulateQ (Assay.RandomOracle.chalRelay impl) adv) :=
+  Assay.RandomOracle.chalAdvantage_eq_chalRelay G₀ G₁ D₀ D₁ impl h₀ h₁ adv
+
+-- Swapping a sampling signer's distribution costs the advantage of the named reduction.
+example {Z R ι M PK SK S T α : Type} [DecidableEq ι] {hs : OracleSpec ι}
+    [∀ t, SampleableType (hs.Range t)] (keygen : ProbComp (PK × SK))
+    (A : PK → SK → M → hs.QueryCache → ProbComp (Z × T))
+    (B : PK → SK → M → T → R → ProbComp (S × hs.QueryCache)) (D₀ D₁ : Z → ProbComp R)
+    (main : PK → OracleComp ((unifSpec + hs) + (M →ₒ S)) α)
+    (judge : PK → α → QueryLog (M →ₒ S) → OracleComp (unifSpec + hs) Bool) :
+    Pr{let b ← Assay.RandomOracle.signerGame keygen
+        (Assay.RandomOracle.samplingSigner A B D₀) main judge}[b = true] ≤
+      Pr{let b ← Assay.RandomOracle.signerGame keygen
+          (Assay.RandomOracle.samplingSigner A B D₁) main judge}[b = true] +
+        Assay.RandomOracle.chalAdvantage D₀ D₁
+          (Assay.RandomOracle.signerReduction keygen A B main judge) :=
+  Assay.RandomOracle.signerGame_le_chalAdvantage keygen A B D₀ D₁ main judge
+
+end ChallengeOracle
+
 section SyncEncoding
 
 open OracleComp OracleSpec SyncSignatureAlg in

@@ -206,6 +206,7 @@ Assay/
   RandomOracle/Overlay.lean         A programming signer: the overlay forger, plus the judge hitting a programmed input
   RandomOracle/CacheCollision.lean  Collisions among selected random-oracle answers: at most q² ε
   RandomOracle/Sampling.lean        Uniform samples in a set of byte strings; total variation after a common prefix
+  RandomOracle/ChallengeOracle.lean Multi-query challenge oracles; swapping a signer's sampled distribution costs one named reduction's advantage
   SyncEncoding.lean                 Stateful signatures on encodings of another's keys and signatures: strong unforgeability carries over
   SyncHierarchy.lean                Two-level stateful signatures (outer certifies inner keys): SUF-CMA ≤ outer + Σ over outer epochs of inner
   SeedTree.lean                     GGM seed tree: rebuild from the published cover recovers the revealed leaves
