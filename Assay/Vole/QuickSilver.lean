@@ -232,4 +232,89 @@ theorem card_check_le [Fintype F] [DecidableEq F] {f : MvPolynomial σ F} {d : �
   exact (card_le_card hsub).trans ((Multiset.toFinset_card_le _).trans
     ((card_roots' R).trans hRdeg))
 
+/-! ## The algebra of `checkPoly`
+
+The check polynomial of a circuit built from variables, constants, sums and products is computed
+operation by operation: it is additive, multiplicative at summed degree bounds, and raising the
+bound multiplies it by a power of `X`. -/
+
+/-- `checkPoly` is additive in the constraint. -/
+theorem checkPoly_add (f g : MvPolynomial σ F) (d : ℕ) (V w : σ → F) :
+    checkPoly (f + g) d V w = checkPoly f d V w + checkPoly g d V w := by
+  -- Homogeneous parts and substitution are linear.
+  simp only [checkPoly, map_add, add_mul, sum_add_distrib]
+
+/-- `checkPoly` of a finite sum is the sum. -/
+theorem checkPoly_sum {ι : Type*} (s : Finset ι) (f : ι → MvPolynomial σ F) (d : ℕ)
+    (V w : σ → F) :
+    checkPoly (∑ i ∈ s, f i) d V w = ∑ i ∈ s, checkPoly (f i) d V w := by
+  -- Induction on `s`, by `checkPoly_add`.
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp [checkPoly]
+  | insert a s ha ih => rw [sum_insert ha, sum_insert ha, checkPoly_add, ih]
+
+/-- A homogeneous constraint of degree `k ≤ D`: its polynomial is the constraint on the lines,
+raised by `X ^ (D - k)`. -/
+theorem checkPoly_of_isHomogeneous {h : MvPolynomial σ F} {k D : ℕ} (hh : h.IsHomogeneous k)
+    (hk : k ≤ D) (V w : σ → F) :
+    checkPoly h D V w = MvPolynomial.aeval (fun i => line (V i) (w i)) h * X ^ (D - k) := by
+  -- Only the part of degree `k` is nonzero.
+  rw [checkPoly, sum_eq_single k]
+  · rw [MvPolynomial.homogeneousComponent_eq_self hh]
+  · intro b _ hb
+    rw [MvPolynomial.homogeneousComponent_of_mem hh]; simp [hb]
+  · intro hk'; simp at hk'; omega
+
+/-- **`checkPoly` is multiplicative**: the product of constraints of degrees at most `d` and
+`e`, at bound `d + e`, gives the product of the polynomials. -/
+theorem checkPoly_mul {f g : MvPolynomial σ F} {d e : ℕ} (hf : f.totalDegree ≤ d)
+    (hg : g.totalDegree ≤ e) (V w : σ → F) :
+    checkPoly (f * g) (d + e) V w = checkPoly f d V w * checkPoly g e V w := by
+  -- Split both into homogeneous parts; the product of parts `a` and `b` is homogeneous of
+  -- degree `a + b`.
+  conv_lhs => rw [← sum_homogeneousComponent_of_le hf, ← sum_homogeneousComponent_of_le hg,
+    sum_mul_sum, checkPoly_sum]
+  rw [checkPoly, checkPoly, sum_mul_sum]
+  refine sum_congr rfl fun a ha => ?_
+  rw [checkPoly_sum]
+  refine sum_congr rfl fun b hb => ?_
+  have ha' : a ≤ d := Nat.lt_succ_iff.mp (mem_range.mp ha)
+  have hb' : b ≤ e := Nat.lt_succ_iff.mp (mem_range.mp hb)
+  rw [checkPoly_of_isHomogeneous ((MvPolynomial.homogeneousComponent_isHomogeneous a f).mul
+    (MvPolynomial.homogeneousComponent_isHomogeneous b g)) (by omega), map_mul,
+    show d + e - (a + b) = (d - a) + (e - b) by omega, pow_add]
+  ring
+
+/-- Raising the bound by `k` multiplies the polynomial by `X ^ k`. -/
+theorem checkPoly_raise {f : MvPolynomial σ F} {d : ℕ} (hf : f.totalDegree ≤ d) (k : ℕ)
+    (V w : σ → F) : checkPoly f (k + d) V w = X ^ k * checkPoly f d V w := by
+  -- `f = 1 * f`, and the constant `1` at bound `k` is `X ^ k`.
+  have h1 : checkPoly (1 * f) (k + d) V w = checkPoly 1 k V w * checkPoly f d V w :=
+    checkPoly_mul (by simp) hf V w
+  rw [one_mul] at h1
+  rw [h1, checkPoly_of_isHomogeneous (MvPolynomial.isHomogeneous_one σ F) (Nat.zero_le k)]
+  simp
+
+/-- A constant `c` at bound `d` gives `c X ^ d`. -/
+theorem checkPoly_C (c : F) (d : ℕ) (V w : σ → F) :
+    checkPoly (MvPolynomial.C c) d V w = C c * X ^ d := by
+  -- A constant is homogeneous of degree zero.
+  rw [checkPoly_of_isHomogeneous (MvPolynomial.isHomogeneous_C σ c) (Nat.zero_le d)]
+  simp
+
+/-- A variable at bound one gives its line. -/
+theorem checkPoly_X (i : σ) (V w : σ → F) :
+    checkPoly (MvPolynomial.X i) 1 V w = line (V i) (w i) := by
+  -- A variable is homogeneous of degree one.
+  rw [checkPoly_of_isHomogeneous (MvPolynomial.isHomogeneous_X F i) le_rfl]
+  simp
+
+/-- `checkPoly` commutes with scaling by a constant. -/
+theorem checkPoly_C_mul {f : MvPolynomial σ F} (c : F) (d : ℕ) (V w : σ → F) :
+    checkPoly (MvPolynomial.C c * f) d V w = C c * checkPoly f d V w := by
+  -- Each homogeneous part is scaled by `c`.
+  simp only [checkPoly, MvPolynomial.homogeneousComponent_C_mul, map_mul, MvPolynomial.aeval_C,
+    Polynomial.algebraMap_eq, mul_sum, mul_assoc]
+
 end Assay.Vole
