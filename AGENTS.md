@@ -197,6 +197,9 @@ Assay/
   MultiRound.lean                   Multi-round Fiat–Shamir signatures: EUF-NMA and EUF-CMA ≤ key recovery + (q + rounds) · ε (+ simulation); chained hashing, both (+ collisions)
   MultiRound/Vole.lean              The generic VOLEitH proof as a 3-round KnowledgeExtractionFamily; its EUF-NMA bound
   MultiRound/ResponseVole.lean      The same on a committed response function (no ideal VOLE); its EUF-NMA bound
+  MultiRound/Padding.lean           Padded prover messages: same round-by-round errors, the challenge still determined
+  RandomOracle/ExtraQueries.lean    Extra queries to a lazy random oracle leave the output's law unchanged; their count
+  RandomOracle/Routing.lean         A reduction answering through a mirror and a target oracle is a traced random oracle
   SyncEncoding.lean                 Stateful signatures on encodings of another's keys and signatures: strong unforgeability carries over
   SyncHierarchy.lean                Two-level stateful signatures (outer certifies inner keys): SUF-CMA ≤ outer + Σ over outer epochs of inner
   SeedTree.lean                     GGM seed tree: rebuild from the published cover recovers the revealed leaves
@@ -211,7 +214,7 @@ Assay/
   Problem/OneWay.lean               Key recovery for a keyed one-way function; VCVio's one-wayness experiment
   Kat.lean                          Import file of the known-answer-test harness (no Mathlib)
   Kat/Hex.lean                      Hexadecimal decoding and encoding, decode_encode
-  Kat/Bytes.lean                    ByteArray lemmas: folding ++, get! inside and after a prefix, suffixes, block slices, blocks of a concatenation
+  Kat/Bytes.lean                    ByteArray lemmas: folding ++, get! inside and after a prefix, suffixes, block slices, blocks of a concatenation, slices of a concatenation
   Kat/Rsp.lean                      `.rsp` records, the signature-test fields, rendering
   Kat/Harness.lean                  NIST harness seeds and messages; randomness sources, draw_ofExpansion
   Kat/Scheme.lean                   SignatureScheme: sizes, randomness, keygen, sign, verify, rejection cases

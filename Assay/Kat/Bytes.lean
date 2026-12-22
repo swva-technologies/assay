@@ -53,6 +53,18 @@ theorem get!_append_left (a b : ByteArray) (k : Nat) (hk : k < a.size) :
 theorem extract_append_size_size (a b : ByteArray) : (a ++ b).extract a.size (a ++ b).size = b :=
   ByteArray.extract_append_eq_right rfl (by simp [ByteArray.size_append])
 
+/-- A slice that ends inside a prefix `a` of `a ++ b` is a slice of `a`. -/
+theorem extract_append_of_le (a b : ByteArray) {i j : Nat} (h : j ≤ a.size) :
+    (a ++ b).extract i j = a.extract i j := by
+  rw [ByteArray.extract_append, Nat.sub_eq_zero_of_le h]
+  ext1
+  simp
+
+/-- The slice of `a ++ b ++ c` after `a`, of the length of `b`, is `b`. -/
+theorem extract_append_append_mid (a b c : ByteArray) {i j : Nat} (hi : i = a.size)
+    (hj : j = a.size + b.size) : (a ++ b ++ c).extract i j = b := by
+  rw [extract_append_of_le _ _ (by simp [hj]), ByteArray.extract_append_eq_right hi hj]
+
 /-- Inside the array, `get!` is the checked read. -/
 theorem get!_eq_getElem (b : ByteArray) (k : Nat) (h : k < b.size) : b.get! k = b[k] := by
   obtain ⟨arr⟩ := b

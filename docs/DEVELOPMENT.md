@@ -578,6 +578,20 @@ steps, stated once.
   `r₀ s^(c-1-j) + r₁ t^(c-1-j)` comes from a key `(r₀, r₁, s, t)` (`twoPointBatch`,
   `batchesNonzero_twoPointBatch`, about a `c / |F|` share; with an injective second-point map,
   `batchesNonzero_twoPointBatch_of_injective`, about `1/|F| + c²/(|F| |T|)`).
+- **Reducing byte-level hash functions to the protocol's oracle** (`MultiRound/Padding.lean`,
+  `RandomOracle/ExtraQueries.lean`, `RandomOracle/Routing.lean`). A scheme's verifier hashes
+  byte strings with several hash functions; the bounds above are for the protocol's chained
+  oracle. A reduction answers the forger's hash queries itself (`routeImpl`): it mirrors its
+  answers and, at a fresh query that carries a round's message, asks the protocol's oracle at a
+  point it builds from its state, and reads the answer back through a bijection. Every such
+  point determines the query it was asked for, so it is fresh, and the run is a random-oracle
+  run of the byte-level hash functions (`evalDist_routeImpl_run`). Two encodings of one message
+  must reach distinct points, so each round's message is padded with the bytes of its hash input
+  (`KnowledgeExtractionFamily.pad`, which keeps the round-by-round errors). An extractor that
+  needs hash values the forger has not asked for gets them by extra queries before the query
+  that needs them (`withExtra`), which change no output's law
+  (`evalDist_run'_simulateQ_withExtra`) and multiply the query count by a constant
+  (`isQueryBoundP_simulateQ_withExtra`).
   `responseGames` packages this as a `KnowledgeExtractionFamily 3`, so the multi-round
   Fiat–Shamir bounds apply (`prEvent_nmaExperiment_response_le`). The `|X|³` factor needs a hash
   that catches nonzero vectors with about `|F|^-m` exceptions: the polynomial hash with
