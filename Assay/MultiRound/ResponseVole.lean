@@ -16,7 +16,9 @@ opening a binding commitment can be made to at each verifier key `x`, with `Δ =
 committed values need not be bits, nor the openings affine in `Δ`: the hash check makes them so.
 
 * **Round 0.** The prover sends `R`; the verifier draws the hash key `h`.
-* **Round 1.** The prover sends `(ũ, ṽ)`; the verifier draws `γ`.
+* **Round 1.** The prover sends `(ũ, ṽ)`; the verifier draws a batching key `b`, and the
+  constraints are batched by the vector `bat b` (uniform vectors, or a hash such as FAEST's ZK
+  hash, `Assay.Vole.twoPointBatch`).
 * **Round 2.** The prover sends the QuickSilver coefficients; the verifier draws `x` and accepts
   when `Assay.Vole.ResponseAccepts` holds, with the statement's masks `mask s`.
 
@@ -26,7 +28,8 @@ round 0, a hash with no bad triple in the graph of `R`; after round 1, also a ba
 that does not vanish on the line's witness; after round 2, a rejected transcript. The errors:
 
 * round 0: `|X|³ n₀ / |C|`, for a hash family with `Assay.Vole.CatchesNonzero F hash n₀`;
-* round 1: `|F|^(c-1) / |F|^c`;
+* round 1: `n_b / |B|`, for batching vectors with `Assay.Vole.BatchesNonzero bat n_b`
+  (`|F|^(c-1) / |F|^c` for uniform vectors, `Assay.Vole.batchesNonzero_id`);
 * round 2: `d / |X|`, for injective `ι`.
 
 ## Main definitions
@@ -47,7 +50,7 @@ open scoped ENNReal
 
 namespace Assay.MultiRound
 
-variable (S F : Type) [Field F] (L m c d : ℕ) (X C : Type)
+variable (S F : Type) [Field F] (L m c d : ℕ) (X C B : Type)
 
 /-- The prover's message of each round: the committed response, the hashed values, the
 QuickSilver coefficients. -/
@@ -56,125 +59,127 @@ def responseMessage : ℕ → Type
   | 1 => (Fin m → F) × (Fin m → F)
   | _ => Fin d → F
 
-/-- The verifier's challenge of each round: the hash key, the batching vector, the key `x`. -/
+/-- The verifier's challenge of each round: the hash key, the batching key, the key `x`. -/
 def responseChallenge : ℕ → Type
   | 0 => C
-  | 1 => Fin c → F
+  | 1 => B
   | _ => X
 
 /-- The context after `n` rounds: the statement, then each round's message and challenge. -/
 def responseContext : ℕ → Type
   | 0 => S
-  | n + 1 => responseContext n × responseMessage F L m d X n × responseChallenge F c X C n
+  | n + 1 => responseContext n × responseMessage F L m d X n × responseChallenge X C B n
 
-variable {S F L m c d X C}
+variable {S F L m c d X C B}
 
 /-- The statement of a context. -/
-def responseStatement : (n : ℕ) → responseContext S F L m c d X C n → S
+def responseStatement : (n : ℕ) → responseContext S F L m d X C B n → S
   | 0, s => s
   | n + 1, ctx => responseStatement n ctx.1
 
-variable [Fintype X] (hash : C → Fin m → Fin L → F) (f : S → Fin c → MvPolynomial (Fin L) F)
+variable [Fintype X] (hash : C → Fin m → Fin L → F) (bat : B → Fin c → F)
+  (f : S → Fin c → MvPolynomial (Fin L) F)
   (mask : S → Fin (d - 1) → Fin L → F) (ι : X → F)
 
 /-- The verifier accepts a complete transcript. -/
-def responseAccepts (ctx : responseContext S F L m c d X C 3) : Prop :=
-  ResponseAccepts (f ctx.1.1.1) (hash ctx.1.1.2.2) ctx.1.2.2 (mask ctx.1.1.1) ctx.1.1.2.1
+def responseAccepts (ctx : responseContext S F L m d X C B 3) : Prop :=
+  ResponseAccepts (f ctx.1.1.1) (hash ctx.1.1.2.2) (bat ctx.1.2.2) (mask ctx.1.1.1) ctx.1.1.2.1
     ctx.1.2.1.1 ctx.1.2.1.2 ctx.2.1 ι ctx.2.2
 
 /-- The witness of a context after round 1: the line through the openings that pass the hash
 check. -/
-noncomputable def responseWitness (ctx : responseContext S F L m c d X C 1)
+noncomputable def responseWitness (ctx : responseContext S F L m d X C B 1)
     (msg : (Fin m → F) × (Fin m → F)) : Fin L → F :=
   (responseLine ι ctx.2.1 (hash ctx.2.2) msg.1 msg.2).1
 
 /-- The doomed contexts. -/
-def responseDoomed : (n : ℕ) → responseContext S F L m c d X C n → Prop
+def responseDoomed : (n : ℕ) → responseContext S F L m d X C B n → Prop
   | 0, _ => True
   | 1, ctx => ¬ HashCollinear (hash ctx.2.2) (responseGraph ι ctx.2.1)
   | 2, ctx => ¬ HashCollinear (hash ctx.1.2.2) (responseGraph ι ctx.1.2.1) ∧
-      MvPolynomial.eval (responseWitness hash ι ctx.1 ctx.2.1) (batch (f ctx.1.1) ctx.2.2) ≠ 0
-  | 3, ctx => ¬ responseAccepts hash f mask ι ctx
+      MvPolynomial.eval (responseWitness hash ι ctx.1 ctx.2.1) (batch (f ctx.1.1) (bat ctx.2.2)) ≠ 0
+  | 3, ctx => ¬ responseAccepts hash bat f mask ι ctx
   | _ + 4, _ => True
 
 /-- The extractor: nothing before the hashed values; then the line's witness. -/
-noncomputable def responseExtract : (n : ℕ) → responseContext S F L m c d X C n →
+noncomputable def responseExtract : (n : ℕ) → responseContext S F L m d X C B n →
     responseMessage F L m d X n → Fin L → F
   | 0, _, _ => 0
   | 1, ctx, msg => responseWitness hash ι ctx msg
   | 2, ctx, _ => responseWitness hash ι ctx.1 ctx.2.1
   | _ + 3, _, _ => 0
 
-/-- The round-by-round knowledge errors: the bad hash keys, the `γ` that cancel a violated
-constraint, the keys that pass QuickSilver, each as a fraction of the challenge space. -/
-noncomputable def responseError (F : Type) [Fintype F] (X C : Type) [Fintype X] [Fintype C]
-    (n0 c d : ℕ) (round : Fin 3) : ℝ≥0∞ :=
+/-- The round-by-round knowledge errors: the bad hash keys, the batching keys that cancel a
+violated constraint, the keys that pass QuickSilver, each as a fraction of the challenge space. -/
+noncomputable def responseError (X C B : Type) [Fintype X] [Fintype C] [Fintype B]
+    (n0 nb d : ℕ) (round : Fin 3) : ℝ≥0∞ :=
   match round with
   | 0 => (Fintype.card X ^ 3 * n0 : ℕ) / (Fintype.card C : ℝ≥0∞)
-  | 1 => (Fintype.card F ^ (c - 1) : ℕ) / (Fintype.card (Fin c → F) : ℝ≥0∞)
+  | 1 => (nb : ℝ≥0∞) / (Fintype.card B : ℝ≥0∞)
   | 2 => (d : ℝ≥0∞) / (Fintype.card X : ℝ≥0∞)
 
-variable [SampleableType C] [SampleableType F] [SampleableType X]
+variable [SampleableType C] [SampleableType B] [SampleableType X]
 
 variable (d) in
 /-- **The VOLE-in-the-head proof on a committed response, as a knowledge-extraction family.** -/
 noncomputable def responseGames : KnowledgeExtractionFamily 3 where
   Statement := S
   Witness := Fin L → F
-  Context := fun stage => responseContext S F L m c d X C stage
+  Context := fun stage => responseContext S F L m d X C B stage
   Message := fun round => responseMessage F L m d X round
-  Challenge := fun round => responseChallenge F c X C round
+  Challenge := fun round => responseChallenge X C B round
   FinalMessage := Unit
   challengeSampleable := fun round =>
     match round with
     | 0 => (inferInstance : SampleableType C)
-    | 1 => (inferInstance : SampleableType (Fin c → F))
+    | 1 => (inferInstance : SampleableType B)
     | 2 => (inferInstance : SampleableType X)
   statement := fun stage => responseStatement stage
   initialContext := fun s => s
   extend := fun _ ctx message challenge => (ctx, message, challenge)
   statement_initial := fun _ => rfl
   statement_extend := fun _ _ _ _ => rfl
-  doomed := fun stage => responseDoomed hash f mask ι stage
+  doomed := fun stage => responseDoomed hash bat f mask ι stage
   extract := fun round => responseExtract hash ι round
   relation := fun s w => Satisfies (K := F) (f s) w
-  rejects := fun ctx _ => ¬ responseAccepts hash f mask ι ctx
+  rejects := fun ctx _ => ¬ responseAccepts hash bat f mask ι ctx
 
 /-- **The extended context determines the challenge**: the transcript records it. -/
 theorem responseGames_extend_injective (round : Fin 3)
-    (ctx ctx' : (responseGames d hash f mask ι).Context round.castSucc)
-    (msg msg' : (responseGames d hash f mask ι).Message round)
-    (ch ch' : (responseGames d hash f mask ι).Challenge round)
-    (h : (responseGames d hash f mask ι).extend round ctx msg ch =
-      (responseGames d hash f mask ι).extend round ctx' msg' ch') :
+    (ctx ctx' : (responseGames d hash bat f mask ι).Context round.castSucc)
+    (msg msg' : (responseGames d hash bat f mask ι).Message round)
+    (ch ch' : (responseGames d hash bat f mask ι).Challenge round)
+    (h : (responseGames d hash bat f mask ι).extend round ctx msg ch =
+      (responseGames d hash bat f mask ι).extend round ctx' msg' ch') :
     ch = ch' :=
   (Prod.mk.inj (Prod.mk.inj h).2).2
 
 instance responseGames_inhabitedMessage (round : Fin 3) :
-    Inhabited ((responseGames d hash f mask ι).Message round) :=
+    Inhabited ((responseGames d hash bat f mask ι).Message round) :=
   match round with
   | 0 => ⟨fun _ => none⟩
   | 1 => ⟨((0 : Fin m → F), (0 : Fin m → F))⟩
   | 2 => ⟨(0 : Fin d → F)⟩
 
-instance responseGames_inhabitedWitness : Inhabited (responseGames d hash f mask ι).Witness :=
+instance responseGames_inhabitedWitness : Inhabited (responseGames d hash bat f mask ι).Witness :=
   ⟨(0 : Fin L → F)⟩
 
-noncomputable instance responseGames_inhabitedChallenge [Nonempty C] [Nonempty X]
-    (round : Fin 3) : Inhabited ((responseGames d hash f mask ι).Challenge round) :=
+noncomputable instance responseGames_inhabitedChallenge [Nonempty C] [Nonempty B] [Nonempty X]
+    (round : Fin 3) : Inhabited ((responseGames d hash bat f mask ι).Challenge round) :=
   match round with
   | 0 => ⟨(inferInstance : Nonempty C).some⟩
-  | 1 => ⟨(0 : Fin c → F)⟩
+  | 1 => ⟨(inferInstance : Nonempty B).some⟩
   | 2 => ⟨(inferInstance : Nonempty X).some⟩
 
 /-- **Round-by-round knowledge of the proof on a committed response.** With constraints of
 degree at most `d`, an injective key map `ι` and a hash family that catches nonzero vectors with
 `n₀` exceptions, the protocol meets the extensional conditions of round-by-round knowledge with
 the errors `responseError`. -/
-theorem responseGames_extensionalConditions [Fintype F] [DecidableEq F] [Fintype C] {n0 : ℕ}
-    (hhash : CatchesNonzero F hash n0) (hf : ∀ s j, (f s j).totalDegree ≤ d)
+theorem responseGames_extensionalConditions [Fintype F] [DecidableEq F] [Fintype C] [Fintype B]
+    {n0 nb : ℕ} (hhash : CatchesNonzero F hash n0) (hbat : BatchesNonzero bat nb)
+    (hf : ∀ s j, (f s j).totalDegree ≤ d)
     (hι : Function.Injective ι) :
-    (responseGames d hash f mask ι).ExtensionalConditions (responseError F X C n0 c d) := by
+    (responseGames d hash bat f mask ι).ExtensionalConditions (responseError X C B n0 nb d) := by
   -- Initial: every statement is doomed. Terminal: a doomed transcript is rejected. Extraction:
   -- round 0 escapes through a bad hash key, round 1 through a `γ` that cancels the line's
   -- violated constraint, round 2 through a key that passes QuickSilver on the line.
@@ -198,20 +203,20 @@ theorem responseGames_extensionalConditions [Fintype F] [DecidableEq F] [Fintype
     obtain ⟨s, R, H⟩ := ctx
     change ¬ HashCollinear (hash H) (responseGraph ι R) at hdoom
     change ¬ Satisfies (K := F) (f s) (responseWitness hash ι (s, R, H) msg) at hrel
-    change Pr{let γ ← ($ᵗ (Fin c → F) : ProbComp _)}[
+    change Pr{let b ← ($ᵗ B : ProbComp _)}[
       ¬ (¬ HashCollinear (hash H) (responseGraph ι R) ∧
-        MvPolynomial.eval (responseWitness hash ι (s, R, H) msg) (batch (f s) γ) ≠ 0)] ≤ _
+        MvPolynomial.eval (responseWitness hash ι (s, R, H) msg) (batch (f s) (bat b)) ≠ 0)] ≤ _
     refine (prEvent_uniformSample_le_of_card_le _ ?_).trans le_rfl
     intro _
-    refine (Finset.card_le_card fun γ hγ => ?_).trans (card_batch_eq_zero_le (K := F) hrel)
+    refine (Finset.card_le_card fun b hγ => ?_).trans (card_batch_key_eq_zero_le (K := F) hbat hrel)
     simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hγ ⊢
     by_contra h
     exact hγ ⟨hdoom, by simpa using h⟩
   · -- Round 2: the key passes QuickSilver on the line.
-    obtain ⟨⟨s, R, H⟩, ⟨ut, vt⟩, γ⟩ := ctx
+    obtain ⟨⟨s, R, H⟩, ⟨ut, vt⟩, b⟩ := ctx
     obtain ⟨hA, hγ⟩ := hdoom
     change Pr{let x ← ($ᵗ X : ProbComp _)}[
-      ¬ ¬ ResponseAccepts (f s) (hash H) γ (mask s) R ut vt msg ι x] ≤ _
+      ¬ ¬ ResponseAccepts (f s) (hash H) (bat b) (mask s) R ut vt msg ι x] ≤ _
     refine (prEvent_uniformSample_le_of_card_le _ ?_).trans le_rfl
     intro _
     refine (Finset.card_le_card fun x hx => ?_).trans
@@ -226,22 +231,22 @@ theorem responseGames_extensionalConditions [Fintype F] [DecidableEq F] [Fintype
 `statement pk message` hold only for witnesses of `r pk`, forgery without signing queries by a
 forger making at most `q` random-oracle queries is at most the success of the named
 key-recovery solver plus `(q + 3) · ⨆ responseError`. -/
-theorem prEvent_nmaExperiment_response_le [Fintype F] [DecidableEq F] [Fintype C] {n0 : ℕ}
-    (hhash : CatchesNonzero F hash n0)
-    [DecidableEq (responseGames d hash f mask ι).FSQuery]
-    [∀ context message, Decidable ((responseGames d hash f mask ι).rejects context message)]
+theorem prEvent_nmaExperiment_response_le [Fintype F] [DecidableEq F] [Fintype C] [Fintype B]
+    {n0 nb : ℕ} (hhash : CatchesNonzero F hash n0) (hbat : BatchesNonzero bat nb)
+    [DecidableEq (responseGames d hash bat f mask ι).FSQuery]
+    [∀ context message, Decidable ((responseGames d hash bat f mask ι).rejects context message)]
     (hf : ∀ s j, (f s j).totalDegree ≤ d) (hι : Function.Injective ι)
     {PK M : Type} {r : PK → (Fin L → F) → Bool}
     (hr : GenerableRelation PK (Fin L → F) r) (statement : PK → M → S)
     (hrel : ∀ pk message w, Satisfies (K := F) (f (statement pk message)) w → r pk w = true)
-    (forger : PK → OracleComp (unifSpec + (responseGames d hash f mask ι).fsSpec)
-      (M × (responseGames d hash f mask ι).FSProof)) {q : ℕ}
+    (forger : PK → OracleComp (unifSpec + (responseGames d hash bat f mask ι).fsSpec)
+      (M × (responseGames d hash bat f mask ι).FSProof)) {q : ℕ}
     (hq : ∀ pk, IsQueryBoundP (forger pk) (fun t => t.isRight = true) q) :
-    Pr{let b ← nmaExperiment (responseGames d hash f mask ι) hr statement forger}[b = true] ≤
+    Pr{let b ← nmaExperiment (responseGames d hash bat f mask ι) hr statement forger}[b = true] ≤
       Pr{let b ← hardRelationExperiment hr
-          (nmaKeyRecovery (responseGames d hash f mask ι) r statement forger)}[b = true] +
-        ((q + 3 : ℕ) : ℝ≥0∞) * ⨆ round, responseError F X C n0 c d round :=
-  prEvent_nmaExperiment_le (responseGames d hash f mask ι) hr statement hrel
-    (responseGames_extensionalConditions hash f mask ι hhash hf hι) forger hq
+          (nmaKeyRecovery (responseGames d hash bat f mask ι) r statement forger)}[b = true] +
+        ((q + 3 : ℕ) : ℝ≥0∞) * ⨆ round, responseError X C B n0 nb d round :=
+  prEvent_nmaExperiment_le (responseGames d hash bat f mask ι) hr statement hrel
+    (responseGames_extensionalConditions hash bat f mask ι hhash hbat hf hι) forger hq
 
 end Assay.MultiRound

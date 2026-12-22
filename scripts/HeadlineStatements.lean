@@ -655,15 +655,22 @@ example (S K F C : Type) [Field K] [Field F] [Algebra K F] {τ L m c : ℕ} (d :
   Assay.MultiRound.voleGames_extensionalConditions hash f mask ι hhash hf hι hkey hk0 hk
 
 -- Round-by-round knowledge of the VOLE-in-the-head proof on a committed response function.
-example {S F X C : Type} [Field F] {L m c d : ℕ} [Fintype F] [DecidableEq F] [Fintype X]
-    [Fintype C] [SampleableType C] [SampleableType F] [SampleableType X]
-    (hash : C → Fin m → Fin L → F) (f : S → Fin c → MvPolynomial (Fin L) F)
-    (mask : S → Fin (d - 1) → Fin L → F) (ι : X → F) {n0 : ℕ}
-    (hhash : Assay.Vole.CatchesNonzero F hash n0) (hf : ∀ s j, (f s j).totalDegree ≤ d)
+example {S F X C B : Type} [Field F] {L m c d : ℕ} [Fintype F] [DecidableEq F] [Fintype X]
+    [Fintype C] [Fintype B] [SampleableType C] [SampleableType B] [SampleableType X]
+    (hash : C → Fin m → Fin L → F) (bat : B → Fin c → F)
+    (f : S → Fin c → MvPolynomial (Fin L) F) (mask : S → Fin (d - 1) → Fin L → F) (ι : X → F)
+    {n0 nb : ℕ} (hhash : Assay.Vole.CatchesNonzero F hash n0)
+    (hbat : Assay.Vole.BatchesNonzero bat nb) (hf : ∀ s j, (f s j).totalDegree ≤ d)
     (hι : Function.Injective ι) :
-    (Assay.MultiRound.responseGames d hash f mask ι).ExtensionalConditions
-      (Assay.MultiRound.responseError F X C n0 c d) :=
-  Assay.MultiRound.responseGames_extensionalConditions hash f mask ι hhash hf hι
+    (Assay.MultiRound.responseGames d hash bat f mask ι).ExtensionalConditions
+      (Assay.MultiRound.responseError X C B n0 nb d) :=
+  Assay.MultiRound.responseGames_extensionalConditions hash bat f mask ι hhash hbat hf hι
+
+-- FAEST's ZK hash batches constraints: a nonzero vector is cancelled by few keys.
+example {F T : Type} [Field F] [Fintype F] [DecidableEq F] [Fintype T] {c : ℕ} (ιT : T → F) :
+    Assay.Vole.BatchesNonzero (Assay.Vole.twoPointBatch (c := c) ιT)
+      ((c - 1) * Fintype.card F ^ 2 * Fintype.card T + Fintype.card F ^ 2 * Fintype.card T) :=
+  Assay.Vole.batchesNonzero_twoPointBatch ιT
 
 end MultiRound
 
