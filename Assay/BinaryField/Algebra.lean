@@ -30,6 +30,7 @@ multiplication by `x^k`, `Assay.clmul` is the product of polynomials, and
 * `Assay.toPoly_clmul`, `Assay.BinaryField.toPoly_reduce`, `Assay.BinaryField.toPoly_mul`: the
   carry-less product is the product of polynomials, reduction is `%ₘ modulus`, and the field
   product is their composite.
+* `Assay.adjoinRoot_add_self`: every element of a quotient of `F_2[x]` is its own negative.
 * `Assay.BinaryField.elem_xor`, `Assay.BinaryField.elem_mul`: read in
   `AdjoinRoot modulus`, XOR is addition and `Assay.BinaryField.mul` is multiplication;
   `Assay.BinaryField.elem_foldl_xor` turns an XOR fold into a sum.
@@ -229,6 +230,12 @@ theorem lt_two_pow_iff_degree_lt (a k : ℕ) : a < 2 ^ k ↔ (toPoly a).degree <
   cases hb : a.testBit i
   · rfl
   · rw [hb] at this; exact absurd this (by decide)
+
+/-- Every element of a quotient of `F_2[x]` is its own negative: `x + x = 0`. -/
+theorem adjoinRoot_add_self {f : (ZMod 2)[X]} (x : AdjoinRoot f) : x + x = 0 := by
+  -- Through a representative: `g + g = 0` in `F_2[x]`.
+  induction x using AdjoinRoot.induction_on with
+  | ih g => rw [← map_add, CharTwo.add_self_eq_zero, map_zero]
 
 namespace BinaryField
 

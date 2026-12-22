@@ -14,9 +14,9 @@ import Mathlib.Algebra.Order.BigOperators.Group.Finset
 # Words and arrays in executable bit code
 
 Lemmas about the core data that executable models of bit-oriented references use: XOR and
-shifts of `UInt64` words, reading the low bit of a word, and arrays built by folds (appending one
-array per step, pushing one value per step) or changed by `Array.modify`. Scheme models use them
-to prove what their word-level helpers compute.
+shifts of `UInt64` words, reading the low bit of a word, loops in `Id`, and arrays built by
+folds (appending one array per step, pushing one value per step) or changed by
+`Array.modify`. Scheme models use them to prove what their word-level helpers compute.
 
 ## Main results
 
@@ -26,6 +26,8 @@ to prove what their word-level helpers compute.
 * `Assay.toUInt64_xor` — the low word of a XOR of naturals.
 * `Assay.size_foldl_append`, `getElem!_foldl_append` — arrays appended one after the other.
 * `Assay.foldl_push_append`, `getElem!_modify_eq_ite`, `list_sum_map_range`, `id_map_eq_pure`.
+* `Assay.forIn_list_rel`, `forIn_range_rel` — loops in `Id` keep a relation between their
+  states when their bodies do, so two runs of one loop on related states stay related.
 -/
 
 @[expose] public section
@@ -135,5 +137,44 @@ theorem foldl_push_append {α β : Type*} (f : ℕ → α) (g : ℕ → Array β
   | cons x l ih =>
     simp only [List.foldl_cons, ih, List.map_cons, Prod.mk.injEq, and_true]
     apply Array.toList_inj.1; simp
+
+/-- Two `ForInStep`s of the same kind whose values are related. -/
+def ForInStep.Rel {α β : Type} (R : α → β → Prop) : ForInStep α → ForInStep β → Prop
+  | .yield a, .yield b => R a b
+  | .done a, .done b => R a b
+  | _, _ => False
+
+/-- Loops in `Id` keep a relation between their states when their bodies do. -/
+theorem forIn_list_rel {α β : Type} (R : α → β → Prop) (l : List ℕ) (a : α) (b : β)
+    (f : ℕ → α → Id (ForInStep α)) (g : ℕ → β → Id (ForInStep β)) (hab : R a b)
+    (hfg : ∀ i ∈ l, ∀ x y, R x y → ForInStep.Rel R (f i x).run (g i y).run) :
+    R (forIn l a f).run (forIn l b g).run := by
+  -- One step at a time: each body yields or stops on both sides at once.
+  induction l generalizing a b with
+  | nil => simpa using hab
+  | cons i l ih =>
+    simp only [List.forIn_cons]
+    have h := hfg i (by simp) a b hab
+    change R (match (f i a).run with
+        | ForInStep.done b => pure b
+        | ForInStep.yield b => forIn l b f).run
+      (match (g i b).run with
+        | ForInStep.done b => pure b
+        | ForInStep.yield b => forIn l b g).run
+    revert h
+    rcases (f i a).run with x | x <;> rcases (g i b).run with y | y <;>
+      simp only [ForInStep.Rel, false_imp_iff]
+    · exact id
+    · exact fun hxy => ih x y hxy fun j hj => hfg j (List.mem_cons_of_mem _ hj)
+
+/-- Loops over a range in `Id` keep a relation between their states when their bodies do. -/
+theorem forIn_range_rel {α β : Type} (R : α → β → Prop) (n : ℕ) (a : α) (b : β)
+    (f : ℕ → α → Id (ForInStep α)) (g : ℕ → β → Id (ForInStep β)) (hab : R a b)
+    (hfg : ∀ i < n, ∀ x y, R x y → ForInStep.Rel R (f i x).run (g i y).run) :
+    R (forIn [:n] a f).run (forIn [:n] b g).run := by
+  -- A range is the list `range' 0 n`.
+  simp only [Std.Legacy.Range.forIn_eq_forIn_range']
+  exact forIn_list_rel R _ a b f g hab fun i hi x y hxy =>
+    hfg i (by simp [List.mem_range'] at hi; omega) x y hxy
 
 end Assay
