@@ -27,6 +27,7 @@ public import Assay.RandomOracle.Salt
 public import Assay.RandomOracle.SignerHop
 public import Assay.RandomOracle.Overlay
 public import Assay.RandomOracle.CacheCollision
+public import Assay.RandomOracle.Sampling
 public import Assay.SyncEncoding
 public import Assay.SyncHierarchy
 
