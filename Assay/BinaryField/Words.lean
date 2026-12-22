@@ -32,7 +32,7 @@ Scheme models use them to prove what their word-level helpers compute.
 * `Assay.forIn_list_rel`, `forIn_range_rel`, `forIn_range_from_rel` — loops in `Id` keep a
   relation between their states when their bodies do, so two runs of one loop on related states
   stay related.
-* `Assay.foldl_congr_mem`, `foldl_and_iff`, `foldl_xor_init`, `foldl_xor_lt` — folds over lists.
+* `Assay.foldl_and_iff`, `foldl_xor_init`, `foldl_xor_lt` — folds over lists.
 * `Assay.getElem!_map_eq`, `getElem!_extract_eq`, `getElem!_append_eq`, `getElem!_push_lt`,
   `getElem!_eq_of_ext`, `eq_of_words`, `extract_append_mid` — arrays read by index.
 * `Assay.concatBlocks` — the concatenation of equal-length blocks, with its size
@@ -205,14 +205,6 @@ theorem id_pure_eq {α : Type} (x : α) : (pure x : Id α) = x := rfl
 
 /-! ## Conditionals and folds over lists -/
 
-/-- Two folds agree when their step functions agree on the list's elements. -/
-theorem foldl_congr_mem {α β : Type} {f g : α → β → α} :
-    ∀ (l : List β) (init : α), (∀ b ∈ l, ∀ a, f a b = g a b) → l.foldl f init = l.foldl g init
-  | [], _, _ => rfl
-  | b :: l, init, h => by
-    rw [List.foldl_cons, List.foldl_cons, h b (by simp) init]
-    exact foldl_congr_mem l _ fun b' hb' a => h b' (by simp [hb']) a
-
 /-- A fold that conjoins two conditions on each element holds exactly when the start holds and
 every element meets both. -/
 theorem foldl_and_iff {α : Type} (A B : α → Prop) (l : List α) (z : Prop) :
@@ -257,9 +249,6 @@ theorem uint8_and_one_ne_zero (y : UInt8) : (y &&& 1 != 0) = decide (y.toNat % 2
       have := congrArg UInt8.toNat h0; simp_all
     simp [this, h]
 
-/-- A byte lies below 256. -/
-theorem uint8_toNat_lt_256 (b : UInt8) : b.toNat < 256 := b.toNat_lt
-
 /-- XOR cancellation: `b ⊕ ((a ⊕ b ⊕ c) ⊕ c) = a`. -/
 theorem uint8_xor_xor_cancel_mid (a b c : UInt8) : b ^^^ ((a ^^^ b ^^^ c) ^^^ c) = a := by
   rw [UInt8.xor_assoc (a ^^^ b), UInt8.xor_self, UInt8.xor_zero, ← UInt8.xor_assoc,
@@ -301,12 +290,6 @@ theorem getElem!_extract_eq {α : Type} [Inhabited α] (a : Array α) (b e i : �
     split_ifs with h2
     · rw [getElem!_neg _ _ (by omega)]
     · rfl
-
-/-- `getD` with default `0` is `getElem!`. -/
-theorem getD_zero_eq (a : Array ℕ) (i : ℕ) : a.getD i 0 = a[i]! := by
-  by_cases h : i < a.size
-  · rw [getElem!_pos a i h]; simp [Array.getD, h]
-  · rw [getElem!_neg a i h]; simp [Array.getD, h]
 
 /-- An entry of an append, in range or not. -/
 theorem getElem!_append_eq {α : Type} [Inhabited α] (a b : Array α) (i : ℕ) :
