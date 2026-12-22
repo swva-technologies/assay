@@ -679,6 +679,37 @@ example {F T : Type} [Field F] [Fintype F] [DecidableEq F] [Fintype T] {c : ℕ}
       (Fintype.card F ^ 2 * Fintype.card T + c * (c - 1) * Fintype.card F ^ 2) :=
   Assay.Vole.batchesNonzero_twoPointBatch_of_injective hιT
 
+-- Padding the prover's messages keeps the round-by-round errors.
+example {rounds : ℕ} (games : KnowledgeExtractionFamily rounds) (Aux : Fin rounds → Type)
+    {error : Fin rounds → ℝ≥0∞} (h : games.ExtensionalConditions error) :
+    (games.pad Aux).ExtensionalConditions error :=
+  games.extensionalConditions_pad Aux h
+
+-- Extra queries to a lazy random oracle leave the output's law unchanged.
+example {ι : Type} [DecidableEq ι] {spec : OracleSpec.{0, 0} ι}
+    [∀ t, SampleableType (spec.Range t)] {α : Type} [MeasurableSpace α]
+    (extra : (t : (unifSpec + spec).Domain) → OracleComp (unifSpec + spec) Unit)
+    (oa : OracleComp (unifSpec + spec) α) (cache : spec.QueryCache) :
+    𝒟[(simulateQ spec.romImpl (simulateQ (Assay.RandomOracle.withExtra extra) oa)).run' cache] =
+      𝒟[(simulateQ spec.romImpl oa).run' cache] :=
+  Assay.RandomOracle.evalDist_run'_simulateQ_withExtra extra oa cache
+
+-- A router whose target points decode to their queries is a traced random oracle.
+example {ι ι' τ : Type} [DecidableEq ι] [DecidableEq ι'] {hs : OracleSpec.{0, 0} ι}
+    {ht : OracleSpec.{0, 0} ι'} [∀ t, SampleableType (hs.Range t)]
+    [∀ t, SampleableType (ht.Range t)]
+    (route : Assay.RandomOracle.Mirror hs × τ → (t : ι) →
+      Option (Σ t' : ι', ht.Range t' ≃ hs.Range t))
+    (record : Assay.RandomOracle.Mirror hs × τ → ι → ι' → τ) (decode : ι' → ι)
+    (hdec : ∀ s t t' e, route s t = some ⟨t', e⟩ → decode t' = t) {α : Type}
+    (oa : OracleComp (unifSpec + hs) α) (s₀ : Assay.RandomOracle.Mirror hs × τ)
+    (c₀ : ht.QueryCache) (h₀ : Assay.RandomOracle.RouteInv decode (s₀, c₀)) :
+    (fun z => (z.1.1, z.1.2.1)) <$>
+        (simulateQ ht.romImpl
+          ((simulateQ (Assay.RandomOracle.routeImpl route record) oa).run s₀)).run c₀ =ᵈ
+      (simulateQ (tracedOracleImpl hs) oa).run s₀.1 :=
+  Assay.RandomOracle.evalDist_routeImpl_run route record decode hdec oa s₀ c₀ h₀
+
 end MultiRound
 
 section SyncEncoding

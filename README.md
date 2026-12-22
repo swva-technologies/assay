@@ -118,6 +118,7 @@ Assay/
 ├── MultiTarget.lean                       Multi-target to two-key self-reduction
 ├── SeedTree.lean                          GGM seed tree
 ├── MultiRound.lean, MultiRound/           Multi-round Fiat–Shamir, VOLEitH family
+├── RandomOracle/                          Extra queries and routing in the random-oracle model
 ├── SyncEncoding.lean, SyncHierarchy.lean  Stateful signatures
 ├── Problem/                               The problem library
 ├── Vole/                                  VOLE in the head                         (Mathlib only)
