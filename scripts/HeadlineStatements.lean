@@ -1000,6 +1000,22 @@ example {σ F : Type} [Field F] {f : MvPolynomial σ F} (c : F) (d : ℕ) (V w :
       Polynomial.C c * Assay.Vole.checkPoly f d V w :=
   Assay.Vole.checkPoly_C_mul c d V w
 
+-- The verifier's value: raising the bound multiplies by `Δ^k`; renaming reads the keys through it.
+example {σ F : Type} [Field F] {f : MvPolynomial σ F} {d : ℕ} (hf : f.totalDegree ≤ d) (k : ℕ)
+    (Q : σ → F) (Δ : F) :
+    Assay.Vole.checkValue f (k + d) Q Δ = Δ ^ k * Assay.Vole.checkValue f d Q Δ :=
+  Assay.Vole.checkValue_raise hf k Q Δ
+
+example {σ τ F : Type} [Field F] (e : σ → τ) (f : MvPolynomial σ F) (d : ℕ) (Q : τ → F) (Δ : F) :
+    Assay.Vole.checkValue (MvPolynomial.rename e f) d Q Δ = Assay.Vole.checkValue f d (Q ∘ e) Δ :=
+  Assay.Vole.checkValue_rename e f d Q Δ
+
+example {F : Type} [Field F] {c L : ℕ} (f : Fin c → MvPolynomial (Fin L) F) (γ : Fin c → F)
+    (d : ℕ) (Q : Fin L → F) (Δ : F) :
+    Assay.Vole.checkValue (Assay.Vole.batch f γ) d Q Δ =
+      ∑ k, γ k * Assay.Vole.checkValue (f k) d Q Δ :=
+  Assay.Vole.checkValue_batch f γ d Q Δ
+
 -- One round with a bad first challenge: `Pr[bad] + k / |β|`.
 example {α β : Type} [Fintype α] [Fintype β] (P : α × β → Prop) [DecidablePred P]
     (A : α → Prop) [DecidablePred A] {k : ℕ}
@@ -1188,6 +1204,11 @@ example (F : Assay.BinaryField) (hF : F.WellFormed) (n : ℕ) (s xs : Array ℕ)
     F.elem (F.hornerFold n s xs k)[j]! =
       ∑ i ∈ Finset.range (k + 1), F.elem xs[i]! * F.elem s[j]! ^ (k - i) :=
   F.hornerFold_spec hF n s xs k hj
+
+-- The Horner loop stays below `2^bits` on inputs below `2^bits`.
+example (F : Assay.BinaryField) (hF : F.WellFormed) (n : ℕ) (s xs : Array ℕ)
+    (hxs : ∀ i : ℕ, xs[i]! < 2 ^ F.bits) (k j : ℕ) : (F.hornerFold n s xs k)[j]! < 2 ^ F.bits :=
+  F.hornerFold_lt hF n s xs hxs k j
 
 -- Byte strings of length `n` are the numbers below `2^(8n)`, little-endian.
 example (n : ℕ) : {b : ByteArray // b.size = n} ≃ Fin (2 ^ (8 * n)) := Assay.byteStringEquivFin n

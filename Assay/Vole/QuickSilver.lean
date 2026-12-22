@@ -317,4 +317,44 @@ theorem checkPoly_C_mul {f : MvPolynomial σ F} (c : F) (d : ℕ) (V w : σ → 
   simp only [checkPoly, MvPolynomial.homogeneousComponent_C_mul, map_mul, MvPolynomial.aeval_C,
     Polynomial.algebraMap_eq, mul_sum, mul_assoc]
 
+/-! ### The verifier's value, operation by operation -/
+
+/-- The verifier's value on keys `Q` is the check polynomial with tags `Q` and zero values,
+at `Δ`. -/
+theorem checkValue_eq_eval_checkPoly (f : MvPolynomial σ F) (d : ℕ) (Q : σ → F) (Δ : F) :
+    checkValue f d Q Δ = (checkPoly f d Q 0).eval Δ := by
+  -- `eval_checkPoly` with zero values.
+  simp [eval_checkPoly]
+
+/-- The verifier's value is additive in the constraint. -/
+theorem checkValue_add (f g : MvPolynomial σ F) (d : ℕ) (Q : σ → F) (Δ : F) :
+    checkValue (f + g) d Q Δ = checkValue f d Q Δ + checkValue g d Q Δ := by
+  -- Through `checkPoly_add`.
+  simp only [checkValue_eq_eval_checkPoly, checkPoly_add, eval_add]
+
+/-- The verifier's value of a finite sum of constraints is the sum. -/
+theorem checkValue_sum {ι : Type*} (s : Finset ι) (f : ι → MvPolynomial σ F) (d : ℕ)
+    (Q : σ → F) (Δ : F) :
+    checkValue (∑ i ∈ s, f i) d Q Δ = ∑ i ∈ s, checkValue (f i) d Q Δ := by
+  -- Through `checkPoly_sum`.
+  simp only [checkValue_eq_eval_checkPoly, checkPoly_sum, eval_finsetSum]
+
+/-- The verifier's value commutes with scaling by a constant. -/
+theorem checkValue_C_mul (f : MvPolynomial σ F) (c : F) (d : ℕ) (Q : σ → F) (Δ : F) :
+    checkValue (MvPolynomial.C c * f) d Q Δ = c * checkValue f d Q Δ := by
+  -- Through `checkPoly_C_mul`.
+  simp only [checkValue_eq_eval_checkPoly, checkPoly_C_mul, eval_mul, eval_C]
+
+/-- Raising the bound by `k` multiplies the verifier's value by `Δ ^ k`. -/
+theorem checkValue_raise {f : MvPolynomial σ F} {d : ℕ} (hf : f.totalDegree ≤ d) (k : ℕ)
+    (Q : σ → F) (Δ : F) : checkValue f (k + d) Q Δ = Δ ^ k * checkValue f d Q Δ := by
+  -- Through `checkPoly_raise`.
+  simp only [checkValue_eq_eval_checkPoly, checkPoly_raise hf, eval_mul, eval_pow, eval_X]
+
+/-- Renaming the variables of a constraint reads the keys through the renaming. -/
+theorem checkValue_rename {τ : Type*} (e : σ → τ) (f : MvPolynomial σ F) (d : ℕ) (Q : τ → F)
+    (Δ : F) : checkValue (MvPolynomial.rename e f) d Q Δ = checkValue f d (Q ∘ e) Δ := by
+  -- Renaming commutes with taking homogeneous parts and with evaluation.
+  simp only [checkValue, ← MvPolynomial.rename_homogeneousComponent, MvPolynomial.eval_rename]
+
 end Assay.Vole
