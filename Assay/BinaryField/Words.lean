@@ -205,14 +205,6 @@ theorem id_pure_eq {α : Type} (x : α) : (pure x : Id α) = x := rfl
 
 /-! ## Conditionals and folds over lists -/
 
-/-- An `if` whose condition holds is its first branch. -/
-theorem ite_pos_eq {α : Type} {c : Prop} [Decidable c] (h : c) (a b : α) :
-    (if c then a else b) = a := by simp [h]
-
-/-- An `if` whose condition fails is its second branch. -/
-theorem ite_neg_eq {α : Type} {c : Prop} [Decidable c] (h : ¬c) (a b : α) :
-    (if c then a else b) = b := by simp [h]
-
 /-- Two folds agree when their step functions agree on the list's elements. -/
 theorem foldl_congr_mem {α β : Type} {f g : α → β → α} :
     ∀ (l : List β) (init : α), (∀ b ∈ l, ∀ a, f a b = g a b) → l.foldl f init = l.foldl g init
