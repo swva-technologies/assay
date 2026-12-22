@@ -565,8 +565,8 @@ steps, stated once.
   `V + u Δ`. A real commitment binds the prover only to a partial response function
   `R : X → Option (Fin L → F)`, the opening at each key `x` (`Δ = ι x`), whatever its shape.
   After the hash check, unless the hash key is bad (`|X|³ n₀` of them), the openings that pass
-  lie on the line `responseLine`, whose `u` is the witness (`eq_responseLine`); a false `u`
-  survives the batching for a small share of keys and then at most `d` keys
+  lie on the line `responseLine`, whose `u`, shifted by the prover's correction `δ` (sent with
+  `ũ`, `ṽ`; FAEST's `d`), is the witness (`eq_responseLine`); a false witness survives the batching for a small share of keys and then at most `d` keys
   (`card_responseAccepts_le`). The batching vector is drawn from a family `bat : B → Fin c → F`
   that cancels each nonzero vector for at most `n_b` keys (`BatchesNonzero`): uniform vectors
   (`batchesNonzero_id`, `n_b = |F|^(c-1)`) or FAEST's ZK hash, whose vector

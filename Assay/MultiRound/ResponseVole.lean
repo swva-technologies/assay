@@ -16,14 +16,15 @@ opening a binding commitment can be made to at each verifier key `x`, with `Δ =
 committed values need not be bits, nor the openings affine in `Δ`: the hash check makes them so.
 
 * **Round 0.** The prover sends `R`; the verifier draws the hash key `h`.
-* **Round 1.** The prover sends `(ũ, ṽ)`; the verifier draws a batching key `b`, and the
+* **Round 1.** The prover sends `(ũ, ṽ)` and a correction `δ` (FAEST's `d = w - u`, which
+  moves the committed values to the witness); the verifier draws a batching key `b`, and the
   constraints are batched by the vector `bat b` (uniform vectors, or a hash such as FAEST's ZK
   hash, `Assay.Vole.twoPointBatch`).
 * **Round 2.** The prover sends the QuickSilver coefficients; the verifier draws `x` and accepts
   when `Assay.Vole.ResponseAccepts` holds, with the statement's masks `mask s`.
 
 The witness extracted after round 1 is the line `Assay.Vole.responseLine` through the openings
-that pass the hash check, and the relation is `Satisfies (K := F) f`. The doomed contexts: after
+that pass the hash check, shifted by `δ`, and the relation is `Satisfies (K := F) f`. The doomed contexts: after
 round 0, a hash with no bad triple in the graph of `R`; after round 1, also a batched constraint
 that does not vanish on the line's witness; after round 2, a rejected transcript. The errors:
 
@@ -56,7 +57,7 @@ variable (S F : Type) [Field F] (L m c d : ℕ) (X C B : Type)
 QuickSilver coefficients. -/
 def responseMessage : ℕ → Type
   | 0 => X → Option (Fin L → F)
-  | 1 => (Fin m → F) × (Fin m → F)
+  | 1 => (Fin m → F) × (Fin m → F) × (Fin L → F)
   | _ => Fin d → F
 
 /-- The verifier's challenge of each round: the hash key, the batching key, the key `x`. -/
@@ -84,13 +85,13 @@ variable [Fintype X] (hash : C → Fin m → Fin L → F) (bat : B → Fin c →
 /-- The verifier accepts a complete transcript. -/
 def responseAccepts (ctx : responseContext S F L m d X C B 3) : Prop :=
   ResponseAccepts (f ctx.1.1.1) (hash ctx.1.1.2.2) (bat ctx.1.2.2) (mask ctx.1.1.1) ctx.1.1.2.1
-    ctx.1.2.1.1 ctx.1.2.1.2 ctx.2.1 ι ctx.2.2
+    ctx.1.2.1.1 ctx.1.2.1.2.1 ctx.1.2.1.2.2 ctx.2.1 ι ctx.2.2
 
 /-- The witness of a context after round 1: the line through the openings that pass the hash
-check. -/
+check, shifted by the prover's correction. -/
 noncomputable def responseWitness (ctx : responseContext S F L m d X C B 1)
-    (msg : (Fin m → F) × (Fin m → F)) : Fin L → F :=
-  (responseLine ι ctx.2.1 (hash ctx.2.2) msg.1 msg.2).1
+    (msg : (Fin m → F) × (Fin m → F) × (Fin L → F)) : Fin L → F :=
+  (responseLine ι ctx.2.1 (hash ctx.2.2) msg.1 msg.2.1).1 + msg.2.2
 
 /-- The doomed contexts. -/
 def responseDoomed : (n : ℕ) → responseContext S F L m d X C B n → Prop
@@ -158,7 +159,7 @@ instance responseGames_inhabitedMessage (round : Fin 3) :
     Inhabited ((responseGames d hash bat f mask ι).Message round) :=
   match round with
   | 0 => ⟨fun _ => none⟩
-  | 1 => ⟨((0 : Fin m → F), (0 : Fin m → F))⟩
+  | 1 => ⟨((0 : Fin m → F), (0 : Fin m → F), (0 : Fin L → F))⟩
   | 2 => ⟨(0 : Fin d → F)⟩
 
 instance responseGames_inhabitedWitness : Inhabited (responseGames d hash bat f mask ι).Witness :=
@@ -213,14 +214,14 @@ theorem responseGames_extensionalConditions [Fintype F] [DecidableEq F] [Fintype
     by_contra h
     exact hγ ⟨hdoom, by simpa using h⟩
   · -- Round 2: the key passes QuickSilver on the line.
-    obtain ⟨⟨s, R, H⟩, ⟨ut, vt⟩, b⟩ := ctx
+    obtain ⟨⟨s, R, H⟩, ⟨ut, vt, δ⟩, b⟩ := ctx
     obtain ⟨hA, hγ⟩ := hdoom
     change Pr{let x ← ($ᵗ X : ProbComp _)}[
-      ¬ ¬ ResponseAccepts (f s) (hash H) (bat b) (mask s) R ut vt msg ι x] ≤ _
+      ¬ ¬ ResponseAccepts (f s) (hash H) (bat b) (mask s) R ut vt δ msg ι x] ≤ _
     refine (prEvent_uniformSample_le_of_card_le _ ?_).trans le_rfl
     intro _
     refine (Finset.card_le_card fun x hx => ?_).trans
-      (card_responseAccepts_le (hf s) (mask s) hι hA ut vt hγ msg)
+      (card_responseAccepts_le (hf s) (mask s) hι hA ut vt δ hγ msg)
     classical
     simp only [Finset.mem_filter, Finset.mem_univ, true_and, not_not] at hx ⊢
     exact hx
