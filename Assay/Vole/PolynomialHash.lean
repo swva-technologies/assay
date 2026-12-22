@@ -49,7 +49,8 @@ masks), and it keeps nonzero bits nonzero (`hashF_packLift_ne_zero`).
   over the bits' field keeps nonzero bits nonzero, as `catchesNonzero_mul` needs.
 * `Assay.Vole.batchesNonzero_twoPointBatch` — the batching vector of FAEST's ZK hash,
   `r₀ s^(c-1-j) + r₁ t^(c-1-j)` (`twoPointBatch`), cancels a nonzero vector for at most
-  `(c - 1) |F|² |T| + |F|² |T|` of the `|F|³ |T|` keys `(r₀, r₁, s, t)`.
+  `(c - 1) |F|² |T| + |F|² |T|` of the `|F|³ |T|` keys `(r₀, r₁, s, t)`; with an injective
+  `ιT`, for at most `|F|² |T| + c (c - 1) |F|²` (`batchesNonzero_twoPointBatch_of_injective`).
 -/
 
 @[expose] public section
@@ -467,5 +468,81 @@ theorem batchesNonzero_twoPointBatch {c : ℕ} {T : Type*} [Fintype T] (ιT : T 
       _ = (c - 1) * Fintype.card F ^ 2 * Fintype.card T := by ring
   · exact card_image_le.trans
       (by rw [card_univ, Fintype.card_prod, Fintype.card_prod]; ring_nf; rfl)
+
+/-- **The ZK hash's batching vectors cancel few vectors, counting both points**: for an
+injective `ιT`, a nonzero `v` is cancelled by at most `|F|² |T| + c (c - 1) |F|²` keys
+`(r₀, r₁, s, t)`, among `|F|³ |T|`: either `r₁` is fixed by `(r₀, s, t)`, or `ιT t` is one of
+the at most `c - 1` roots of `P` and then `r₀ = 0` or `s` is a root too. As a share, about
+`|F|^-1 + c² / (|F| |T|)`. -/
+theorem batchesNonzero_twoPointBatch_of_injective {c : ℕ} {T : Type*} [Fintype T] {ιT : T → F}
+    (hιT : Function.Injective ιT) :
+    BatchesNonzero (twoPointBatch (c := c) ιT)
+      (Fintype.card F ^ 2 * Fintype.card T + c * (c - 1) * Fintype.card F ^ 2) := by
+  classical
+  intro v hv
+  obtain ⟨i, hi⟩ : ∃ i, v i ≠ 0 := by
+    by_contra h
+    push Not at h
+    exact hv (funext h)
+  -- The batched value is `r₀ P(s) + r₁ P(ιT t)`, with `P = hornerValue v` (no mask entries).
+  let x : Fin (c + 0) → F := v
+  have hval : ∀ k : F × F × F × T, ∑ j, twoPointBatch ιT k j * v j =
+      k.1 * hornerValue x k.2.2.1 + k.2.1 * hornerValue x (ιT k.2.2.2) := by
+    intro k
+    simp only [twoPointBatch, hornerValue, add_mul, Finset.sum_add_distrib, Finset.mul_sum]
+    congr 1 <;> exact Finset.sum_congr rfl fun j _ => by
+      rw [show x (Fin.castAdd 0 j) = v j from rfl]; ring
+  have hP := hornerPoly_ne_zero (x := x) (i := i) (by simpa [x] using hi)
+  set roots := univ.filter fun s : F => hornerValue x s = 0 with hroots
+  have hcard : roots.card ≤ c - 1 := by
+    calc roots.card ≤ (hornerPoly x).roots.toFinset.card := by
+          refine Finset.card_le_card fun s hs => ?_
+          simp only [hroots, mem_filter, mem_univ, true_and] at hs
+          simp [Multiset.mem_toFinset, mem_roots hP, IsRoot, eval_hornerPoly, hs]
+      _ ≤ Multiset.card (hornerPoly x).roots := Multiset.toFinset_card_le _
+      _ ≤ (hornerPoly x).natDegree := card_roots' _
+      _ ≤ c - 1 := natDegree_hornerPoly_le x
+  set rootsT := univ.filter fun t : T => hornerValue x (ιT t) = 0 with hrootsT
+  have hcardT : rootsT.card ≤ c - 1 := by
+    refine le_trans ?_ hcard
+    rw [← Finset.card_image_of_injective _ hιT]
+    refine Finset.card_le_card fun s hs => ?_
+    obtain ⟨t, ht, rfl⟩ := mem_image.1 hs
+    simpa [hroots, hrootsT] using ht
+  -- The `r₁` that `(r₀, s, t)` with `P(ιT t) ≠ 0` forces.
+  let r1Of : F × F × T → F := fun y => -(y.1 * hornerValue x y.2.1) / hornerValue x (ιT y.2.2)
+  have hsub : (univ.filter fun k : F × F × F × T => ∑ j, twoPointBatch ιT k j * v j = 0) ⊆
+      ((univ : Finset (F × F × T)).image fun y => (y.1, r1Of y, y.2.1, y.2.2)) ∪
+        (({0} ×ˢ (univ ×ˢ (univ ×ˢ rootsT))) ∪ (univ ×ˢ (univ ×ˢ (roots ×ˢ rootsT)))) := by
+    intro k hk
+    simp only [mem_filter, mem_univ, true_and, hval] at hk
+    obtain ⟨r0, r1, s0, t⟩ := k
+    by_cases ht : hornerValue x (ιT t) = 0
+    · refine mem_union_right _ ?_
+      simp only [ht, mul_zero, add_zero, mul_eq_zero] at hk
+      rcases hk with h0 | h0
+      · exact mem_union_left _ (by simp [hrootsT, ht, h0])
+      · exact mem_union_right _ (by simp [hrootsT, hroots, ht, h0])
+    · refine mem_union_left _ (mem_image.2 ⟨(r0, s0, t), mem_univ _, ?_⟩)
+      simp only [Prod.mk.injEq, true_and, and_true]
+      rw [show r1Of (r0, s0, t) = -(r0 * hornerValue x s0) / hornerValue x (ιT t) from rfl,
+        div_eq_iff ht]
+      linear_combination -hk
+  refine (Finset.card_le_card hsub).trans ((card_union_le _ _).trans (add_le_add ?_ ?_))
+  · exact card_image_le.trans
+      (by rw [card_univ, Fintype.card_prod, Fintype.card_prod]; ring_nf; rfl)
+  · refine (card_union_le _ _).trans ?_
+    simp only [card_product, card_univ, card_singleton]
+    calc 1 * (Fintype.card F * (Fintype.card F * rootsT.card)) +
+          Fintype.card F * (Fintype.card F * (roots.card * rootsT.card))
+        ≤ 1 * (Fintype.card F * (Fintype.card F * (c - 1))) +
+          Fintype.card F * (Fintype.card F * ((c - 1) * (c - 1))) := by gcongr
+      _ ≤ c * (c - 1) * Fintype.card F ^ 2 := by
+        rcases Nat.eq_zero_or_pos c with rfl | hc
+        · simp
+        · obtain ⟨c', rfl⟩ : ∃ c', c = c' + 1 := ⟨c - 1, by omega⟩
+          simp only [Nat.add_sub_cancel]
+          ring_nf
+          rfl
 
 end Assay.Vole

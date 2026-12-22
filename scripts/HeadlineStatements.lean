@@ -672,6 +672,13 @@ example {F T : Type} [Field F] [Fintype F] [DecidableEq F] [Fintype T] {c : ℕ}
       ((c - 1) * Fintype.card F ^ 2 * Fintype.card T + Fintype.card F ^ 2 * Fintype.card T) :=
   Assay.Vole.batchesNonzero_twoPointBatch ιT
 
+-- Counting both points, for an injective second-point map.
+example {F T : Type} [Field F] [Fintype F] [DecidableEq F] [Fintype T] {c : ℕ} {ιT : T → F}
+    (hιT : Function.Injective ιT) :
+    Assay.Vole.BatchesNonzero (Assay.Vole.twoPointBatch (c := c) ιT)
+      (Fintype.card F ^ 2 * Fintype.card T + c * (c - 1) * Fintype.card F ^ 2) :=
+  Assay.Vole.batchesNonzero_twoPointBatch_of_injective hιT
+
 end MultiRound
 
 section SyncEncoding

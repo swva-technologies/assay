@@ -571,7 +571,8 @@ steps, stated once.
   that cancels each nonzero vector for at most `n_b` keys (`BatchesNonzero`): uniform vectors
   (`batchesNonzero_id`, `n_b = |F|^(c-1)`) or FAEST's ZK hash, whose vector
   `r₀ s^(c-1-j) + r₁ t^(c-1-j)` comes from a key `(r₀, r₁, s, t)` (`twoPointBatch`,
-  `batchesNonzero_twoPointBatch`, about a `c / |F|` share).
+  `batchesNonzero_twoPointBatch`, about a `c / |F|` share; with an injective second-point map,
+  `batchesNonzero_twoPointBatch_of_injective`, about `1/|F| + c²/(|F| |T|)`).
   `responseGames` packages this as a `KnowledgeExtractionFamily 3`, so the multi-round
   Fiat–Shamir bounds apply (`prEvent_nmaExperiment_response_le`). The `|X|³` factor needs a hash
   that catches nonzero vectors with about `|F|^-m` exceptions: the polynomial hash with
