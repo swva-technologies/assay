@@ -712,6 +712,111 @@ example {ι ι' τ : Type} [DecidableEq ι] [DecidableEq ι'] {hs : OracleSpec.{
 
 end MultiRound
 
+section ChosenMessage
+
+open OracleComp OracleSpec
+open scoped ENNReal
+
+-- The chosen-message advantage is the stateful experiment with the scheme's own signer.
+example {ι : Type} [DecidableEq ι] {hs : OracleSpec.{0, 0} ι} [∀ t, SampleableType (hs.Range t)]
+    {M PK SK S : Type} [DecidableEq M]
+    (alg : SignatureAlg (OracleComp (unifSpec + hs)) M PK SK S) (keygen : ProbComp (PK × SK))
+    (hkeygen : alg.keygen = liftM keygen) (adv : SignatureAlg.UnforgeableAdversary alg) :
+    SignatureAlg.unforgeableAdvantage (ProbCompRuntime.rom hs) adv =
+      𝒟[Assay.RandomOracle.cmaExperiment keygen alg.verify
+        (Assay.RandomOracle.realSigner alg.sign) adv.main] {true} :=
+  Assay.RandomOracle.unforgeableAdvantage_eq_cmaExperiment alg keygen hkeygen adv
+
+-- Signers close in total variation, up to a cost per cache entry, give close experiments.
+example {ι : Type} [DecidableEq ι] {hs : OracleSpec.{0, 0} ι} [∀ t, SampleableType (hs.Range t)]
+    {M PK SK S : Type} [DecidableEq M] (keygen : ProbComp (PK × SK))
+    (verify : PK → M → S → OracleComp (unifSpec + hs) Bool)
+    (signer₁ signer₂ : PK → SK → M → hs.QueryCache → ProbComp (S × hs.QueryCache))
+    {ζ β g : ℝ≥0∞} (R : hs.QueryCache → ℝ≥0∞) (hR0 : R ∅ = 0)
+    (hRgrow : ∀ c t u, R (c.cacheQuery t u) ≤ R c + 1)
+    (hclose : ∀ pk sk, (pk, sk) ∈ support keygen → ∀ msg c,
+      letI : MeasurableSpace (S × hs.QueryCache) := ⊤;
+      measureETVDist (signer₁ pk sk msg c) (signer₂ pk sk msg c) ≤ ζ + R c * β)
+    (hgrow : ∀ pk sk, (pk, sk) ∈ support keygen → ∀ msg c,
+      ∀ z ∈ support (signer₁ pk sk msg c), R z.2 ≤ R c + g)
+    (main : PK → OracleComp ((unifSpec + hs) + (M →ₒ S)) (M × S)) {qS qH : ℕ}
+    (hS : ∀ pk, (main pk).IsQueryBoundP
+      (fun t => Assay.RandomOracle.cmaSignQuery hs M S t = true) qS)
+    (hH : ∀ pk, (main pk).IsQueryBoundP
+      (fun t => Assay.RandomOracle.cmaHashQuery hs M S t = true) qH) :
+    𝒟[Assay.RandomOracle.cmaExperiment keygen verify signer₂ main] {true} ≤
+        𝒟[Assay.RandomOracle.cmaExperiment keygen verify signer₁ main] {true} +
+          (qS * ζ + (qS * qH + qS.choose 2 * g) * β) ∧
+      𝒟[Assay.RandomOracle.cmaExperiment keygen verify signer₁ main] {true} ≤
+        𝒟[Assay.RandomOracle.cmaExperiment keygen verify signer₂ main] {true} +
+          (qS * ζ + (qS * qH + qS.choose 2 * g) * β) :=
+  Assay.RandomOracle.cmaExperiment_le_of_signer_close keygen verify signer₁ signer₂ R hR0 hRgrow
+    hclose hgrow main hS hH
+
+-- Fresh salts: a scheme drawing a uniform salt per signing is close to the signer whose salted
+-- oracle is private and fresh.
+example {ι : Type} [DecidableEq ι] {hs : OracleSpec.{0, 0} ι} [∀ t, SampleableType (hs.Range t)]
+    {R V : Type} [SampleableType R] (c : Assay.RandomOracle.SaltCode V)
+    {M PK SK Sig : Type} [DecidableEq M] {N : ℕ} [Inhabited Sig] [SampleableType V] [Fintype V]
+    (keygen : ProbComp (PK × SK))
+    (verify : PK → M → Sig → OracleComp (unifSpec + Assay.RandomOracle.saltedSpec hs R) Bool)
+    {sign saltedSign : PK → SK → M → OracleComp (unifSpec + Assay.RandomOracle.saltedSpec hs R) Sig}
+    (hsign : ∀ pk sk msg, sign pk sk msg =
+      (liftM ($ᵗ V : ProbComp V) : OracleComp (unifSpec + Assay.RandomOracle.saltedSpec hs R) V) >>=
+        fun v => Assay.RandomOracle.fixedSaltSign c saltedSign v pk sk msg)
+    (main : PK → OracleComp ((unifSpec + Assay.RandomOracle.saltedSpec hs R) + (M →ₒ Sig)) (M × Sig))
+    (hbound : ∀ pk, IsQueryBoundP (main pk)
+      (fun t => Assay.RandomOracle.isSignQuery hs R M Sig t = true) N)
+    {qH qV : ℕ}
+    (hmain : ∀ pk, IsQueryBoundP (main pk)
+      (fun t => Assay.RandomOracle.isSaltedCmaQuery hs R M Sig t = true) qH)
+    (hverify : ∀ pk msg σ, IsQueryBoundP (verify pk msg σ)
+      (fun t => Assay.RandomOracle.isSaltedPubQuery hs R t = true) qV) :
+    𝒟[Assay.RandomOracle.cmaExperiment keygen verify (Assay.RandomOracle.realSigner sign) main]
+        {true} ≤
+      𝒟[Assay.RandomOracle.cmaExperiment keygen verify
+          (Assay.RandomOracle.freshSaltSigner saltedSign) main] {true} +
+        (qH + qV : ℕ) * (2 * N / Fintype.card V) + N.choose 2 / Fintype.card V :=
+  Assay.RandomOracle.cmaExperiment_le_freshSaltSigner c keygen verify hsign main hbound hmain
+    hverify
+
+-- A programming signer: the game is the overlay forger's, plus the judge hitting a programmed
+-- input.
+example {ι₁ ι₂ : Type} {hs₁ : OracleSpec.{0, 0} ι₁} {hs₂ : OracleSpec.{0, 0} ι₂} {M S : Type}
+    [DecidableEq ι₁] [DecidableEq ι₂] [∀ t, SampleableType (hs₁.Range t)]
+    [∀ t, SampleableType (hs₂.Range t)] [DecidableEq M]
+    {PK SK α : Type} (keygen : ProbComp (PK × SK))
+    (sim : PK → M → OracleComp (Assay.RandomOracle.SimSpec hs₁ hs₂) S)
+    (main : PK → OracleComp ((unifSpec + (hs₁ + hs₂)) + (M →ₒ S)) α)
+    (judge : PK → α → QueryLog (M →ₒ S) → OracleComp (unifSpec + hs₁) Bool) :
+    Pr{let b ← Assay.RandomOracle.signerGame (hs := hs₁ + hs₂) keygen
+        (fun pk _ => Assay.RandomOracle.progSigner (sim pk)) main
+        (fun pk a log => simulateQ (Assay.RandomOracle.liftLeft hs₂) (judge pk a log))}[
+          b = true] ≤
+      Pr{let b ← keygen >>= fun x => (simulateQ hs₁.romImpl (do
+          let w ← Assay.RandomOracle.overlayForger (sim x.1) (main x.1)
+          judge x.1 w.1 w.2.2)).run' ∅}[b = true] +
+      Pr{let z ← keygen >>= fun x =>
+          (simulateQ hs₁.romImpl
+            (Assay.RandomOracle.overlayJudged (sim x.1) (main x.1) (judge x.1))).run ∅}[
+            z.1.1.1 = true ∧ ∃ t, z.1.1.2 t ≠ none ∧ z.1.2.1.1 t ≠ none] :=
+  Assay.RandomOracle.signerGame_progSigner_le keygen sim main judge
+
+-- A collision among the selected queries of a lazy random oracle has probability at most q² ε.
+example {ι N : Type} {spec : OracleSpec.{0, 0} ι} [DecidableEq N] [DecidableEq ι]
+    [∀ t, SampleableType (spec.Range t)]
+    (graph : ι → Bool) (nodeOut : (t : ι) → spec.Range t → N)
+    (ε : ℝ≥0∞) (hε : ε ≠ ⊤)
+    (hspread : ∀ t, graph t = true → ∀ W : Finset N,
+      Pr{let y ← ($ᵗ spec.Range t : ProbComp (spec.Range t))}[nodeOut t y ∈ W] ≤ W.card * ε)
+    {α : Type} (oa : OracleComp (unifSpec + spec) α) {q : ℕ}
+    (hq : IsQueryBoundP oa (fun t => Sum.elim (fun _ => false) graph t = true) q) :
+    Pr{let z ← (simulateQ spec.romImpl oa).run ∅}[
+        Assay.RandomOracle.NodeCollision graph nodeOut z.2] ≤ (q : ℝ≥0∞) ^ 2 * ε :=
+  Assay.RandomOracle.prEvent_nodeCollision_le graph nodeOut ε hε hspread oa hq
+
+end ChosenMessage
+
 section SyncEncoding
 
 open OracleComp OracleSpec SyncSignatureAlg in

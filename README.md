@@ -47,7 +47,7 @@ public.
 |------|--------|------------------|
 | Isomorphism reductions | `Assay.Reductions` | GI ≤ tensor isomorphism (Grochow–Qiao) and GI ≤ permutation and monomial code equivalence (Petrank–Roth style), both directions, as uniform projections; builds without VCVio |
 | Group-action signatures | `Assay.Signatures` | Σ-protocols on group actions, parallel and multi-key repetition, canonical-form commitments, Fiat–Shamir with EUF-CMA bounds (the LESS shape), the GGM seed tree |
-| Multi-round Fiat–Shamir | `Assay.MultiRound` | EUF-NMA and EUF-CMA of VOLE- and MPC-in-the-head signatures in the random-oracle model, with prefix or chained hashing |
+| Multi-round Fiat–Shamir | `Assay.MultiRound`, `Assay.RandomOracle` | EUF-NMA and EUF-CMA of VOLE- and MPC-in-the-head signatures in the random-oracle model, with prefix or chained hashing; game hops for a byte-level scheme's chosen-message game |
 | VOLE in the head | `Assay.Vole` | VOLE from seed-tree leaves, the VOLE correlation, consistency hashes, QuickSilver, and a generic VOLEitH proof of polynomial constraints |
 | Problem library | `Assay.Problems` | Each scheme's assumption as a search problem on its key distribution (MCE, SD, regular SD, keyed OWF), reductions between them, random self-reducibility |
 | Stateful signatures | `Assay.SyncEncoding`, `Assay.SyncHierarchy` | Strong unforgeability through byte encodings and two-level (HSS-shaped) hierarchies |
@@ -71,6 +71,7 @@ Zero `sorry`, zero custom axioms: every declaration depends only on `propext`,
 | Multi-round Fiat–Shamir in the ROM: EUF-NMA and EUF-CMA, prefix and chained hashing | `MultiRound.prEvent_nmaExperiment_le`, `MultiRound.unforgeableAdvantage_fsChainSignatureAlg_le` | Proved under assumption: key recovery is hard, and the signing simulator is `ζ`-close |
 | VOLE in the head: correlation, hashes, QuickSilver soundness, generic VOLEitH proof as a round-by-round knowledge family | `Vole.voleQ_eq`, `Vole.card_check_le`, `prEvent_nmaExperiment_vole_le`, `prEvent_nmaExperiment_response_le` | Proved; the protocol bounds hold in the ideal-VOLE model or on a committed response, under the key-recovery assumption |
 | Problem library: SD ≤ regular SD (SDitH Thm 5.1, systematic and truncated forms), self-reductions, weak keys, leakage | `sdReduction_bound`, `sdReduction_systematic_bound`, `truncReduction_bound`, `mkCanonSelfReduction_bound` | Proved; no problem is assumed hard |
+| Chosen-message game hops in the ROM: fresh salts, signers close in total variation, programming signers via an overlay forger, collisions among answers | `RandomOracle.cmaExperiment_le_freshSaltSigner`, `RandomOracle.cmaExperiment_le_of_signer_close`, `RandomOracle.signerGame_progSigner_le`, `RandomOracle.prEvent_nodeCollision_le` | Proved |
 | Stateful signatures on encodings and in two-level hierarchies | `SyncEncoding.strongUnforgeableAdvantage_le_reduce`, `SyncHierarchy.strongUnforgeableAdvantage_le` | Proved |
 | Binary fields, GGM seed tree, security-level check, harness encodings | `nonempty_algEquiv_galoisField`, `SeedTree.seedAt_eq_descend_of_cover`, `Bound.value_le_of_meets`, `Hex.decode_encode` | Proved |
 
@@ -118,7 +119,7 @@ Assay/
 ├── MultiTarget.lean                       Multi-target to two-key self-reduction
 ├── SeedTree.lean                          GGM seed tree
 ├── MultiRound.lean, MultiRound/           Multi-round Fiat–Shamir, VOLEitH family
-├── RandomOracle/                          Extra queries and routing in the random-oracle model
+├── RandomOracle/                          Extra queries, routing, chosen-message game hops
 ├── SyncEncoding.lean, SyncHierarchy.lean  Stateful signatures
 ├── Problem/                               The problem library
 ├── Vole/                                  VOLE in the head                         (Mathlib only)

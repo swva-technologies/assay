@@ -22,6 +22,11 @@ public import Assay.MultiRound.ResponseVole
 public import Assay.MultiRound.Padding
 public import Assay.RandomOracle.ExtraQueries
 public import Assay.RandomOracle.Routing
+public import Assay.RandomOracle.ChosenMessage
+public import Assay.RandomOracle.Salt
+public import Assay.RandomOracle.SignerHop
+public import Assay.RandomOracle.Overlay
+public import Assay.RandomOracle.CacheCollision
 public import Assay.SyncEncoding
 public import Assay.SyncHierarchy
 

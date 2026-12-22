@@ -601,6 +601,21 @@ steps, stated once.
   commitment binds to such an `R`. For a leaf commitment `u · s + x` keyed by a random `u`, at most
   `|R|²` keys let two inputs with different seeds `s` share a commitment
   (`card_affineHash_collision_le`).
+- **Chosen-message game hops for a byte-level scheme** (`RandomOracle/ChosenMessage.lean`,
+  `RandomOracle/Salt.lean`, `RandomOracle/SignerHop.lean`, `RandomOracle/Overlay.lean`,
+  `RandomOracle/CacheCollision.lean`). The chosen-message experiment is one stateful run
+  (`cmaExperiment`): hash queries from the random oracle's cache, signing queries by a signer on
+  that cache (`unforgeableAdvantage_eq_cmaExperiment` for the scheme's own signer). Three hops
+  bring a scheme's signer down to a simulator that never sees the secret key. A uniform salt per
+  signature makes the salted oracle private and fresh
+  (`cmaExperiment_le_freshSaltSigner`). Signers close in total variation, up to a cost per
+  cache entry, give close experiments (`cmaExperiment_le_of_signer_close`), which programs the
+  challenges. A simulator that programs the random oracle (`progSigner`) is run by the forger
+  against its own overlay of programmed points (`overlayForger`): the game is that forger's
+  no-message game, plus the chance that the judge accepts after asking a programmed input
+  (`signerGame_progSigner_le`). A scheme bounds that chance by a collision among the answers on
+  the way to the programmed point (`prEvent_nodeCollision_le`, at most `q² ε`). The step from
+  the scheme's signer to the simulator (zero knowledge) is the scheme's to prove or assume.
 
 A scheme fits the generic proof by giving its field, its blocks `ι` (the leaf labels read
 through its basis) and its constraint polynomials, and by proving that its reference

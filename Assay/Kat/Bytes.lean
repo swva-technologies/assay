@@ -13,8 +13,9 @@ module
 
 Facts about `ByteArray` concatenation that Lean's core library does not state, for proofs
 that read fields back out of a scheme's byte encodings: folding `++` from an accumulator,
-reading a byte (`get!`) inside or after a prefix, the suffix of a concatenation, and a slice of
-equal-length blocks as the concatenation of its blocks.
+reading a byte (`get!`) inside or after a prefix, the suffix of a concatenation, a slice of
+equal-length blocks as the concatenation of its blocks, and cancelling a prefix or a suffix of
+known length.
 -/
 
 @[expose] public section
@@ -138,5 +139,25 @@ theorem getElem?_flatMap_range {α : Type} (g : Nat → List α) :
     · rw [List.getElem?_append_right (by rw [length_flatMap_range]; omega),
         length_flatMap_range]
       simp
+
+/-- Two byte strings with suffixes of equal length agree when their concatenations do. -/
+theorem append_inj_of_size_eq_right {a b c d : ByteArray} (h : a ++ b = c ++ d)
+    (hs : b.size = d.size) : a = c ∧ b = d := by
+  have h' : a.data.toList ++ b.data.toList = c.data.toList ++ d.data.toList := by
+    have := congrArg (fun x : ByteArray => x.data.toList) h
+    simp only [ByteArray.data_append, Array.toList_append] at this
+    exact this
+  obtain ⟨h1, h2⟩ := List.append_inj' h' (by rw [Array.length_toList, Array.length_toList]; exact hs)
+  exact ⟨ByteArray.ext (Array.toList_inj.mp h1), ByteArray.ext (Array.toList_inj.mp h2)⟩
+
+/-- Two byte strings with prefixes of equal length agree when their concatenations do. -/
+theorem append_inj_of_size_eq_left {a b c d : ByteArray} (h : a ++ b = c ++ d)
+    (hs : a.size = c.size) : a = c ∧ b = d := by
+  have h' : a.data.toList ++ b.data.toList = c.data.toList ++ d.data.toList := by
+    have := congrArg (fun x : ByteArray => x.data.toList) h
+    simp only [ByteArray.data_append, Array.toList_append] at this
+    exact this
+  obtain ⟨h1, h2⟩ := List.append_inj h' (by rw [Array.length_toList, Array.length_toList]; exact hs)
+  exact ⟨ByteArray.ext (Array.toList_inj.mp h1), ByteArray.ext (Array.toList_inj.mp h2)⟩
 
 end Assay.Kat.Bytes
