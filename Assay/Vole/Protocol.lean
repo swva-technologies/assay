@@ -112,6 +112,13 @@ noncomputable def batch (f : Fin c → MvPolynomial (Fin L) F) (γ : Fin c → F
     MvPolynomial (Fin L) F :=
   ∑ k, MvPolynomial.C (γ k) * f k
 
+/-- The verifier's value of the batched constraint is the batch of the constraints' values. -/
+theorem checkValue_batch (f : Fin c → MvPolynomial (Fin L) F) (γ : Fin c → F) (d : ℕ)
+    (Q : Fin L → F) (Δ : F) :
+    checkValue (batch f γ) d Q Δ = ∑ k, γ k * checkValue (f k) d Q Δ := by
+  -- `checkValue` is linear.
+  simp only [batch, checkValue_sum, checkValue_C_mul]
+
 /-- The bits `w`, read in `F`, satisfy every constraint. -/
 def Satisfies (f : Fin c → MvPolynomial (Fin L) F) (w : Fin L → K) : Prop :=
   ∀ k, MvPolynomial.eval (fun i => algebraMap K F (w i)) (f k) = 0

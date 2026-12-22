@@ -74,6 +74,26 @@ theorem hornerFold_spec (F : BinaryField) (hF : F.WellFormed) (n : Nat) (s xs : 
     rw [mem_range] at hi
     rw [mul_assoc, ← pow_succ, show k + 1 - i = k - i + 1 by omega]
 
+/-- **The Horner loop stays in the field's range**: on inputs below `2 ^ bits`, every lane
+holds a value below `2 ^ bits`. -/
+theorem hornerFold_lt (F : BinaryField) (hF : F.WellFormed) (n : Nat) (s xs : Array Nat)
+    (hxs : ∀ i : Nat, xs[i]! < 2 ^ F.bits) (k j : Nat) : (hornerFold F n s xs k)[j]! < 2 ^ F.bits := by
+  -- Each lane starts at `x_0` and each step is a product plus an input; missing entries are 0.
+  have hpos : (0 : ℕ) < 2 ^ F.bits := Nat.two_pow_pos _
+  induction k generalizing j with
+  | zero =>
+    by_cases hj : j < n
+    · simp [hornerFold, hj, hxs 0]
+    · simp [hornerFold, hj, hpos]
+  | succ k ih =>
+    rw [hornerFold, List.range'_concat, List.foldl_append, List.foldl_cons, List.foldl_nil,
+      ← hornerFold, hornerStep]
+    by_cases hj : j < n
+    · rw [getElem!_pos _ j (by simpa using hj), Array.getElem_map, Array.getElem_range]
+      exact Nat.xor_lt_two_pow (F.mul_lt hF _ _) (hxs _)
+    · rw [getElem!_neg _ j (by simpa using hj)]
+      exact hpos
+
 end BinaryField
 
 end Assay

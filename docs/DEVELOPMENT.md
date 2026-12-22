@@ -503,6 +503,11 @@ steps, stated once.
   soundness: if `f (w) ≠ 0`, whatever `d` coefficients the prover sends, at most `d` values
   of `Δ` pass (`card_check_le`). QuickSilver's sign convention is `Q = V + w Δ`; the
   correlation of `key_eq` is the same with global key `-Δ`.
+  The verifier's value is linear in the constraint (`checkValue_sum`, `checkValue_C_mul`,
+  `checkValue_batch`), raising its bound by `k` multiplies it by `Δ^k` (`checkValue_raise`), and
+  renaming a constraint's variables reads the keys through the renaming (`checkValue_rename`):
+  a scheme's verifier that evaluates each constraint at its own degree and on its own wires
+  computes the value of the batched system at the common degree.
 - **Halving** (`Vole/Halving.lean`). References that label leaf `x` by the bits of `x` compute
   the rows by halving: at each level they add neighbouring strings, and row `v j` is the sum
   of the odd neighbours at level `j`. After `j` levels entry `idx` is the sum of the block of
@@ -624,7 +629,8 @@ with: AES's `F_{2^8}` and the `F_{2^λ}` of FAEST and SDitH. Elements are natura
 - **Horner's rule** (`BinaryField/Horner.lean`): `hornerFold F n s xs k` evaluates, in lanes
   `0, …, n - 1` at once, the polynomial with coefficients `x_0, …, x_k` (leading first) at the
   lane's point `s_j`, as universal hashes compute it; `hornerFold_spec` says lane `j` holds
-  `Σ_{i ≤ k} x_i s_j^(k-i)`.
+  `Σ_{i ≤ k} x_i s_j^(k-i)`, and on inputs below `2^bits` every lane stays below `2^bits`
+  (`hornerFold_lt`).
 - **Byte encodings** (`BinaryField/Bytes.lean`): bit `i` of `ofLE b` is bit `i % 8` of byte
   `i / 8`, so `ofLE b < 2^(8 · size)`; on strings of length `n`, `ofLE` and `toLE · n` are inverse
   bijections with the numbers below `2^(8n)` (`byteStringEquivFin`), and a string of length
