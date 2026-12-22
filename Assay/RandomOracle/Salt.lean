@@ -24,6 +24,11 @@ As long as no adversary query hits `pre ++ ρ` for a salt drawn during signing, 
 collide, the salted hashes of a signing are fresh random values, independent of the adversary's
 view. The statement goes through VCVio's hidden-seed lemma: the `i`-th signing's salted query at
 `pre` is the derivation `(i, pre)`, encoded at `pre ++ ρᵢ`.
+
+The salt is secret: `saltedSign` does not receive it, so a signature carries the salted
+oracle's answers but never `ρ` itself (FAEST's `ρ` is of this kind). A signer that publishes its
+salt is outside this module: once `ρ` is public the adversary can ask `pre ++ ρ` for any prefix it
+knows, so freshness would have to come from an unpredictable prefix instead.
 -/
 
 @[expose] public section
@@ -284,7 +289,8 @@ noncomputable def saltProgram [Inhabited Sig] (keygen : ProbComp (PK × SK))
     (verify keys.1 z.1.1 z.1.2)
   return (!z.2.2.wasQueried z.1.1 && verified)
 
-/-- The scheme's signer with the salt fixed to `v`. -/
+/-- The scheme's signer with the salt fixed to `v`. The salt reaches only the salted oracle's
+queries, not `saltedSign`, so it never appears in a signature. -/
 def fixedSaltSign (saltedSign : PK → SK → M → OracleComp (unifSpec + saltedSpec hs R) Sig) (v : V)
     (pk : PK) (sk : SK) (msg : M) : OracleComp (unifSpec + saltedSpec hs R) Sig :=
   simulateQ (appendSalt (c.toBytes v)) (saltedSign pk sk msg)
