@@ -603,7 +603,7 @@ steps, stated once.
   (`card_affineHash_collision_le`).
 - **Chosen-message game hops for a byte-level scheme** (`RandomOracle/ChosenMessage.lean`,
   `RandomOracle/Salt.lean`, `RandomOracle/SignerHop.lean`, `RandomOracle/Overlay.lean`,
-  `RandomOracle/CacheCollision.lean`). The chosen-message experiment is one stateful run
+  `RandomOracle/CacheCollision.lean`, `RandomOracle/Sampling.lean`). The chosen-message experiment is one stateful run
   (`cmaExperiment`): hash queries from the random oracle's cache, signing queries by a signer on
   that cache (`unforgeableAdvantage_eq_cmaExperiment` for the scheme's own signer). Three hops
   bring a scheme's signer down to a simulator that never sees the secret key. A uniform salt per

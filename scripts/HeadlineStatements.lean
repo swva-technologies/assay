@@ -817,6 +817,37 @@ example {ι N : Type} {spec : OracleSpec.{0, 0} ι} [DecidableEq N] [DecidableEq
 
 end ChosenMessage
 
+section Sampling
+
+open OracleComp MeasureTheory
+open scoped ENNReal
+
+-- After a common prefix, a bound on the continuations over its support bounds the distance.
+example {α β : Type} [MeasurableSpace β] (oa : ProbComp α) (f g : α → ProbComp β) {δ : ℝ≥0∞}
+    (h : ∀ a ∈ support oa, measureETVDist (f a) (g a) ≤ δ) :
+    measureETVDist (oa >>= f) (oa >>= g) ≤ δ :=
+  Assay.RandomOracle.measureETVDist_bind_le_of_mem_support oa f g h
+
+-- The same off an event, plus the event's probability.
+example {α β : Type} [MeasurableSpace β] (oa : ProbComp α) (f g : α → ProbComp β)
+    (E : α → Prop) {δ : ℝ≥0∞} (h : ∀ a ∈ support oa, ¬ E a → measureETVDist (f a) (g a) ≤ δ) :
+    measureETVDist (oa >>= f) (oa >>= g) ≤ Pr{let a ← oa}[E a] + δ :=
+  Assay.RandomOracle.measureETVDist_bind_le_prEvent_add oa f g E h
+
+-- A uniform value read injectively as bytes lies in `B` with probability at most `|B| / |V|`.
+example {V : Type} [Fintype V] [SampleableType V] (f : V → ByteArray)
+    (hf : Function.Injective f) (B : Set ByteArray) :
+    Pr{let v ← ($ᵗ V)}[f v ∈ B] ≤ (B.encard : ℝ≥0∞) / Fintype.card V :=
+  Assay.RandomOracle.prEvent_uniform_mem_le f hf B
+
+-- The last `n` bytes of a uniform byte string lie in `B` with probability at most `|B| / 2^(8n)`.
+example (m n : ℕ) [SampleableType {b : ByteArray // b.size = m + n}] (B : Set ByteArray) :
+    Pr{let v ← ($ᵗ {b : ByteArray // b.size = m + n})}[v.1.extract m (m + n) ∈ B] ≤
+      (B.encard : ℝ≥0∞) / 2 ^ (8 * n) :=
+  Assay.RandomOracle.prEvent_uniform_suffix_mem_le m n B
+
+end Sampling
+
 section SyncEncoding
 
 open OracleComp OracleSpec SyncSignatureAlg in

@@ -13,7 +13,7 @@ module
 
 Facts about `ByteArray` concatenation that Lean's core library does not state, for proofs
 that read fields back out of a scheme's byte encodings: folding `++` from an accumulator,
-reading a byte (`get!`) inside or after a prefix, the suffix of a concatenation, a slice of
+reading a byte (`get!`) inside or after a prefix, the prefix or suffix of a concatenation, a slice of
 equal-length blocks as the concatenation of its blocks, and cancelling a prefix or a suffix of
 known length.
 -/
@@ -60,6 +60,21 @@ theorem extract_append_of_le (a b : ByteArray) {i j : Nat} (h : j ≤ a.size) :
   rw [ByteArray.extract_append, Nat.sub_eq_zero_of_le h]
   ext1
   simp
+
+/-- The first `L` bytes of `a ++ b`, for `a` of length `L`, are `a`. -/
+theorem extract_prefix_of_size (a b : ByteArray) {L : Nat} (ha : a.size = L) :
+    (a ++ b).extract 0 L = a := by
+  subst ha
+  rw [extract_append_of_le _ _ (Nat.le_refl _), ByteArray.extract_zero_size]
+
+/-- The last `n` bytes of `a ++ b`, for `b` of length `n`, are `b`. -/
+theorem extract_suffix_of_size (a b : ByteArray) {n : Nat} (hb : b.size = n) :
+    (a ++ b).extract ((a ++ b).size - n) (a ++ b).size = b := by
+  have : (a ++ b).size - n = a.size := by
+    rw [ByteArray.size_append, hb]
+    omega
+  rw [this]
+  exact extract_append_size_size a b
 
 /-- The slice of `a ++ b ++ c` after `a`, of the length of `b`, is `b`. -/
 theorem extract_append_append_mid (a b c : ByteArray) {i j : Nat} (hi : i = a.size)
