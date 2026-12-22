@@ -566,7 +566,12 @@ steps, stated once.
   `R : X → Option (Fin L → F)`, the opening at each key `x` (`Δ = ι x`), whatever its shape.
   After the hash check, unless the hash key is bad (`|X|³ n₀` of them), the openings that pass
   lie on the line `responseLine`, whose `u` is the witness (`eq_responseLine`); a false `u`
-  survives `γ` for an `|F|^-1` share and then at most `d` keys (`card_responseAccepts_le`).
+  survives the batching for a small share of keys and then at most `d` keys
+  (`card_responseAccepts_le`). The batching vector is drawn from a family `bat : B → Fin c → F`
+  that cancels each nonzero vector for at most `n_b` keys (`BatchesNonzero`): uniform vectors
+  (`batchesNonzero_id`, `n_b = |F|^(c-1)`) or FAEST's ZK hash, whose vector
+  `r₀ s^(c-1-j) + r₁ t^(c-1-j)` comes from a key `(r₀, r₁, s, t)` (`twoPointBatch`,
+  `batchesNonzero_twoPointBatch`, about a `c / |F|` share).
   `responseGames` packages this as a `KnowledgeExtractionFamily 3`, so the multi-round
   Fiat–Shamir bounds apply (`prEvent_nmaExperiment_response_le`). The `|X|³` factor needs a hash
   that catches nonzero vectors with about `|F|^-m` exceptions: the polynomial hash with

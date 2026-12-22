@@ -58,7 +58,8 @@ knowledge instance for Fiat–Shamir is `Assay.MultiRound.Vole`.
 ## Main definitions
 
 * `Assay.Vole.blockKeys`, `keySum`, `liftBits`, `hashF`, `Consistent`, `Separates`, `batch`,
-  `Satisfies`, `HashPasses`, `QsPasses`, `Accepts`, `maskPoly`, `CatchesNonzero`, `matrixHash`.
+  `Satisfies`, `HashPasses`, `QsPasses`, `Accepts`, `maskPoly`, `CatchesNonzero`, `matrixHash`,
+  `BatchesNonzero`.
 
 ## Main results
 
@@ -68,7 +69,8 @@ knowledge instance for Fiat–Shamir is `Assay.MultiRound.Vole`.
   systematic matrices over the bits catch nonzero bits.
 * `Assay.Vole.card_sum_smul_eq_mul_le` — a nonzero combination of blocks of different sizes.
 * `Assay.Vole.card_not_separates_le`, `card_hashPasses_le`, `card_batch_eq_zero_le`,
-  `card_qsPasses_le` — the counts of accepting challenges, round by round.
+  `card_qsPasses_le` — the counts of accepting challenges, round by round;
+  `card_batch_key_eq_zero_le` for batching vectors drawn from a family (`BatchesNonzero`).
 -/
 
 @[expose] public section
@@ -429,6 +431,42 @@ theorem card_batch_eq_zero_le {f : Fin c → MvPolynomial (Fin L) F} {w : Fin L 
   have := card_linearForm_eq_le (X := F) id Function.injective_id
     (fun k => MvPolynomial.eval (fun i => algebraMap K F (w i)) (f k)) hk 0
   simpa only [eval_batch, id] using this
+
+omit [Fintype F] in
+/-- A family of batching vectors `bat b`, `b : B`, cancels each nonzero vector for at most `n`
+keys: for `v ≠ 0`, at most `n` of the `b` have `Σ_k bat b k · v k = 0`. Uniform vectors do, with
+`n = |F|^(c-1)` (`batchesNonzero_id`); so does a hash that draws its vector from a short key,
+as FAEST's ZK hash does (`Assay.Vole.batchesNonzero_twoPointBatch`). -/
+def BatchesNonzero {B : Type*} [Fintype B] (bat : B → Fin c → F) (n : ℕ) :
+    Prop :=
+  ∀ v : Fin c → F, v ≠ 0 → (univ.filter fun b => ∑ k, bat b k * v k = 0).card ≤ n
+
+/-- Uniform batching vectors cancel a nonzero vector for `|F|^(c-1)` of the `|F|^c` keys. -/
+theorem batchesNonzero_id :
+    BatchesNonzero (id : (Fin c → F) → Fin c → F) (Fintype.card F ^ (c - 1)) := by
+  -- A nonzero vector gives a linear form in the batching vector with a nonzero coefficient.
+  classical
+  intro v hv
+  obtain ⟨k, hk⟩ : ∃ k, v k ≠ 0 := by
+    by_contra h
+    push Not at h
+    exact hv (funext h)
+  have := card_linearForm_eq_le (X := F) id Function.injective_id v hk 0
+  simpa only [id] using this
+
+omit [Fintype F] in
+/-- **Round two, a violated constraint, batched by a family.** If the bits `w` violate a
+constraint and the family `bat` cancels nonzero vectors for at most `n` keys, at most `n` keys
+make the batched constraint vanish at `w`. -/
+theorem card_batch_key_eq_zero_le {B : Type*} [Fintype B] {bat : B → Fin c → F} {n : ℕ}
+    (hbat : BatchesNonzero bat n) {f : Fin c → MvPolynomial (Fin L) F} {w : Fin L → K}
+    (hw : ¬ Satisfies f w) :
+    (univ.filter fun b =>
+      MvPolynomial.eval (fun i => algebraMap K F (w i)) (batch f (bat b)) = 0).card ≤ n := by
+  -- The batched value is `Σ_k bat b k · f_k (w)`, and the vector `f_k (w)` is nonzero.
+  have hv : (fun k => MvPolynomial.eval (fun i => algebraMap K F (w i)) (f k)) ≠ 0 :=
+    fun h => hw fun k => congrFun h k
+  simpa only [eval_batch] using hbat _ hv
 
 open Polynomial in
 /-- **Round three, consistent bits.** For consistent bits whose batched constraint does not
