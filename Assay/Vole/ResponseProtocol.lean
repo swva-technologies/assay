@@ -119,13 +119,16 @@ end Graph
 section Accepts
 
 /-- The verifier accepts the response `R` at `x`: an opening `q` exists, passes the hash check
-`A q = ṽ + Δ ũ`, and passes QuickSilver at degree `d` on the batched constraint, with the masks
-`Σ_j (M q)_j Δ^j`, against the prover's coefficients `a`; here `Δ = ι x`. -/
+`A q = ṽ + Δ ũ`, and its keys shifted by the prover's correction, `q + Δ δ`, pass QuickSilver
+at degree `d` on the batched constraint, with the masks `Σ_j (M (q + Δ δ))_j Δ^j`, against the
+prover's coefficients `a`; here `Δ = ι x`. The correction moves the committed values `u` to the
+witness `u + δ` (FAEST's `d`, sent after the hash key); `δ = 0` checks the committed values. -/
 def ResponseAccepts {d : ℕ} (f : Fin c → MvPolynomial (Fin L) F) (A : Fin m → Fin L → F)
     (γ : Fin c → F) (M : Fin (d - 1) → Fin L → F) (R : X → Option (Fin L → F))
-    (ut vt : Fin m → F) (a : Fin d → F) (ι : X → F) (x : X) : Prop :=
+    (ut vt : Fin m → F) (δ : Fin L → F) (a : Fin d → F) (ι : X → F) (x : X) : Prop :=
   ∃ q, R x = some q ∧ hashF A q = vt + ι x • ut ∧
-    checkValue (batch f γ) d q (ι x) + ∑ j, hashF M q j * ι x ^ (j : ℕ) =
+    checkValue (batch f γ) d (fun i => q i + δ i * ι x) (ι x) +
+        ∑ j, hashF M (fun i => q i + δ i * ι x) j * ι x ^ (j : ℕ) =
       ∑ j, a j * ι x ^ (j : ℕ)
 
 open Polynomial in
@@ -156,15 +159,16 @@ theorem card_lineQsPasses_le [Fintype X] [Fintype F] [DecidableEq F] {d : ℕ}
   ring
 
 open Classical in
-/-- **Round three.** Unless the hash has a bad triple in the graph, if the line's witness `u`
-does not make the batched constraint vanish, at most `d` keys are accepted. -/
+/-- **Round three.** Unless the hash has a bad triple in the graph, if the line's witness `u`,
+shifted by the correction `δ`, does not make the batched constraint vanish, at most `d` keys are
+accepted. -/
 theorem card_responseAccepts_le [Fintype X] [Fintype F] [DecidableEq F] {d : ℕ}
     {f : Fin c → MvPolynomial (Fin L) F} (hf : ∀ k, (f k).totalDegree ≤ d)
     {A : Fin m → Fin L → F} {γ : Fin c → F} (M : Fin (d - 1) → Fin L → F)
     {R : X → Option (Fin L → F)} {ι : X → F} (hι : Function.Injective ι)
-    (hA : ¬ HashCollinear A (responseGraph ι R)) (ut vt : Fin m → F)
-    (hγ : MvPolynomial.eval (responseLine ι R A ut vt).1 (batch f γ) ≠ 0) (a : Fin d → F) :
-    (univ.filter fun x => ResponseAccepts f A γ M R ut vt a ι x).card ≤ d := by
+    (hA : ¬ HashCollinear A (responseGraph ι R)) (ut vt : Fin m → F) (δ : Fin L → F)
+    (hγ : MvPolynomial.eval ((responseLine ι R A ut vt).1 + δ) (batch f γ) ≠ 0) (a : Fin d → F) :
+    (univ.filter fun x => ResponseAccepts f A γ M R ut vt δ a ι x).card ≤ d := by
   -- An accepted opening passes the hash check, so it is on the line; then QuickSilver on the
   -- line.
   classical
@@ -173,22 +177,26 @@ theorem card_responseAccepts_le [Fintype X] [Fintype F] [DecidableEq F] {d : ℕ
   simp only [mem_filter, mem_univ, true_and] at hx ⊢
   obtain ⟨q, hq, hpass, hqs⟩ := hx
   have hline := eq_responseLine hι hA ut vt hq hpass
-  have hq' : q = fun i => (responseLine ι R A ut vt).2 i + (responseLine ι R A ut vt).1 i * ι x := by
+  have hq' : (fun i => q i + δ i * ι x) = fun i => (responseLine ι R A ut vt).2 i +
+      ((responseLine ι R A ut vt).1 + δ) i * ι x := by
     rw [hline]
     funext i
-    simp [mul_comm]
+    simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul]
+    ring
   rw [hq'] at hqs
   exact hqs
 
 open Polynomial in
-/-- **Completeness.** A VOLE commitment `R x = V + Δ w` with `w` satisfying the constraints
-(of degree at most `d`), with the honest answers `ũ = A w`, `ṽ = A V` and the `d` lower
-coefficients of the QuickSilver polynomial plus the masks, is accepted at every key. -/
+/-- **Completeness.** A VOLE commitment `R x = V + Δ u` to values `u`, corrected by
+`δ = w - u` to a witness `w` satisfying the constraints (of degree at most `d`), with the honest
+answers `ũ = A u`, `ṽ = A V` and the `d` lower coefficients of the QuickSilver polynomial plus
+the masks, is accepted at every key. -/
 theorem responseAccepts_honest {d : ℕ} (f : Fin c → MvPolynomial (Fin L) F)
     (hf : ∀ k, (f k).totalDegree ≤ d) (A : Fin m → Fin L → F) (γ : Fin c → F)
     (M : Fin (d - 1) → Fin L → F) {w : Fin L → F} (hsat : Satisfies (K := F) f w)
-    (V : Fin L → F) (ι : X → F) (x : X) :
-    ResponseAccepts f A γ M (fun x => some (fun i => V i + w i * ι x)) (hashF A w) (hashF A V)
+    (u V : Fin L → F) (ι : X → F) (x : X) :
+    ResponseAccepts f A γ M (fun x => some (fun i => V i + u i * ι x)) (hashF A u) (hashF A V)
+      (w - u)
       (fun j : Fin d => (checkPoly (batch f γ) d V w).coeff j + (maskPoly M V w).coeff j) ι x := by
   -- The ideal-VOLE completeness `accepts_honest` with one repetition of `w`.
   have h := accepts_honest (τ := 1) (K := F) (X := fun _ => X) f hf A γ M (u := fun _ => w)
@@ -198,12 +206,19 @@ theorem responseAccepts_honest {d : ℕ} (f : Fin c → MvPolynomial (Fin L) F)
     funext i
     simp [blockKeys, keyBlocks]
   have hsum : keySum (fun _ : Fin 1 => ι) (fun _ => x) = ι x := by simp [keySum, keyBlocks]
-  obtain ⟨hhash, hqs⟩ := h
+  have hshift : (fun i => V i + u i * ι x + (w - u) i * ι x) = fun i => V i + w i * ι x := by
+    funext i
+    simp only [Pi.sub_apply]
+    ring
+  obtain ⟨-, hqs⟩ := h
   refine ⟨_, rfl, funext fun r => ?_, ?_⟩
-  · have := hhash r
-    rw [hkeys, hsum] at this
-    simpa [liftBits_self, mul_comm] using this
-  · simpa only [QsPasses, hkeys, hsum, liftBits_self, Algebra.algebraMap_self, RingHom.id_apply]
+  · simp only [hashF, Pi.add_apply, Pi.smul_apply, smul_eq_mul, mul_add,
+      Finset.sum_add_distrib, Finset.mul_sum]
+    congr 1
+    refine Finset.sum_congr rfl fun i _ => ?_
+    ring
+  · rw [hshift]
+    simpa only [QsPasses, hkeys, hsum, liftBits_self, Algebra.algebraMap_self, RingHom.id_apply]
       using hqs
 
 end Accepts
