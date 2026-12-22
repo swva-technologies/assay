@@ -38,6 +38,8 @@ log_elapsed() {
 
 ELAN_HOME_DEFAULT="${HOME}/.elan"
 ELAN_HOME_DIR="${ELAN_HOME:-$ELAN_HOME_DEFAULT}"
+# elan and its proxies, which this script runs, must use the same directory.
+export ELAN_HOME="${ELAN_HOME_DIR}"
 ELAN_ENV_FILE="${ELAN_HOME_DIR}/env"
 LEAN_TOOLCHAIN_FILE="${ROOT_DIR}/lean-toolchain"
 ELAN_INSTALLER_URL="https://raw.githubusercontent.com/leanprover/elan/36ddaff586712bd1b667caf5ee2a55137eb5a89a/elan-init.sh"
@@ -73,8 +75,9 @@ fi
 TOOLCHAIN_ORG="$(echo "${TOOLCHAIN}" | cut -d/ -f1)"
 TOOLCHAIN_REPO="$(echo "${TOOLCHAIN}" | cut -d/ -f2 | cut -d: -f1)"
 TOOLCHAIN_TAG="$(echo "${TOOLCHAIN}" | cut -d: -f2)"
-# elan normalises "org/repo:tag" -> "org-repo-tag" for directory names.
-TOOLCHAIN_DIR_NAME="$(echo "${TOOLCHAIN}" | sed 's|/|-|g; s|:|-|g')"
+# elan's directory name for "org/repo:tag" is "org--repo---tag". Using the same name lets
+# elan and this script find each other's installations.
+TOOLCHAIN_DIR_NAME="$(echo "${TOOLCHAIN}" | sed 's|/|--|g; s|:|---|g')"
 
 # -------- Parse Mathlib revision for SHA-pinned cache URLs --------
 # Pin cache URLs to the exact Mathlib commit locked in lake-manifest.json,
@@ -631,6 +634,20 @@ esac
 ENVEOF
 }
 
+# -------- elan settings --------
+# settings.toml holds the user's default toolchain and directory overrides, which belong to
+# every project on the machine. Set a default only when elan had no settings before this run.
+ELAN_SETTINGS_PREEXISTING=0
+if [ -f "${ELAN_HOME_DIR}/settings.toml" ]; then
+  ELAN_SETTINGS_PREEXISTING=1
+fi
+
+set_default_toolchain_if_new() {
+  if [ "${ELAN_SETTINGS_PREEXISTING}" -eq 0 ] && command -v elan >/dev/null 2>&1; then
+    elan default "${TOOLCHAIN}" >/dev/null 2>&1 || true
+  fi
+}
+
 # -------- Manual curl-based install --------
 manual_curl_install() {
   log_elapsed "manual curl-based install starting"
@@ -646,15 +663,23 @@ manual_curl_install() {
 
   ensure_elan_env_file
 
-  cat > "${ELAN_HOME_DIR}/settings.toml" << SETTINGSEOF
-version = "12"
-default_toolchain = "${TOOLCHAIN_DIR_NAME}"
-SETTINGSEOF
-
-  # Download elan binary in background
-  local elan_bg_pid=""
+  # Earlier versions of this script linked lean and lake straight into one toolchain. Remove
+  # such links, so that installing elan's proxies does not write through them.
   if [ ! -x "${elan_bin_dir}/elan" ]; then
-    (
+    local link
+    for link in lean lake leanc leanmake; do
+      if [ -L "${elan_bin_dir}/${link}" ]; then
+        rm -f "${elan_bin_dir}/${link}"
+      fi
+    done
+  fi
+
+  # Download elan and run its installer, which adds `elan` and the proxies that select the
+  # toolchain each project's lean-toolchain names. It installs no toolchain. It must finish
+  # before the toolchain is extracted below: the installer deletes directories under
+  # toolchains/ named in an obsolete format, and the archive's own directory looks like one.
+  if [ ! -x "${elan_bin_dir}/elan" ]; then
+    if (
       local arch_name expected_sha
       case "$(uname -m)" in
         x86_64|amd64)
@@ -667,24 +692,30 @@ SETTINGSEOF
           ;;
         *) exit 1 ;;
       esac
-      local elan_tar
-      elan_tar="$(mktemp)"
+      local elan_tar elan_tmp
+      elan_tmp="$(mktemp -d)"
+      trap 'rm -rf "${elan_tmp}"' EXIT
+      elan_tar="${elan_tmp}/elan.tar.gz"
       curl -fsSL "https://github.com/leanprover/elan/releases/download/${ELAN_BINARY_VERSION}/elan-${arch_name}.tar.gz" -o "${elan_tar}"
       local actual_sha
       actual_sha="$(compute_sha256 "${elan_tar}")"
       if [ "${actual_sha}" != "${expected_sha}" ]; then
         echo "error: elan binary checksum verification failed" >&2
-        rm -f "${elan_tar}"
         exit 1
       fi
-      tar -xzf "${elan_tar}" -C "${elan_bin_dir}/" \
-        && chmod +x "${elan_bin_dir}/elan-init"
-      rm -f "${elan_tar}"
-    ) &
-    elan_bg_pid=$!
+      tar -xzf "${elan_tar}" -C "${elan_tmp}/"
+      chmod +x "${elan_tmp}/elan-init"
+      "${elan_tmp}/elan-init" -y --no-modify-path \
+        --default-toolchain none >/dev/null
+      [ -x "${elan_bin_dir}/elan" ]
+    ); then
+      log_elapsed "elan installed (SHA-256 verified)"
+    else
+      log_elapsed "warning: elan installation failed; toolchain symlinks will be used instead"
+    fi
   fi
 
-  # Install Lean toolchain (foreground — critical path)
+  # Install Lean toolchain
   if [ ! -d "${toolchain_dir}/bin" ]; then
     log_elapsed "downloading Lean toolchain ${TOOLCHAIN}"
 
@@ -726,29 +757,16 @@ SETTINGSEOF
     log_elapsed "Lean toolchain already present at ${toolchain_dir}"
   fi
 
-  # Wait for elan background download
-  if [ -n "${elan_bg_pid}" ]; then
-    if wait "${elan_bg_pid}" 2>/dev/null; then
-      log_elapsed "elan binary download complete (SHA-256 verified)"
-    else
-      log_elapsed "warning: elan binary download failed; toolchain symlinks will be used instead"
-    fi
-  fi
-
-  # Create direct symlinks so lean/lake/leanc are on PATH immediately
+  # Without elan's proxies, link lean/lake/leanc straight to this toolchain
   for bin in lean lake leanc leanmake; do
     if [ -x "${toolchain_dir}/bin/${bin}" ] && [ ! -e "${elan_bin_dir}/${bin}" ]; then
       ln -sf "${toolchain_dir}/bin/${bin}" "${elan_bin_dir}/${bin}"
     fi
   done
 
-  # Register toolchain with elan via symlink
   # shellcheck disable=SC1090
   source "${ELAN_ENV_FILE}"
-  if command -v elan >/dev/null 2>&1; then
-    elan toolchain link "${TOOLCHAIN}" "${toolchain_dir}" 2>/dev/null || true
-    elan default "${TOOLCHAIN}" 2>/dev/null || true
-  fi
+  set_default_toolchain_if_new
 
   mkdir -p "${ELAN_HOME_DIR}/update-hashes"
   echo "manual-install" > "${ELAN_HOME_DIR}/update-hashes/${TOOLCHAIN_DIR_NAME}"
@@ -794,7 +812,7 @@ if [ ! -x "${local_tc_dir}/bin/lean" ]; then
     if command -v elan >/dev/null 2>&1 && [ ! -d "${local_tc_dir}/bin" ]; then
       elan toolchain install "${TOOLCHAIN}" 2>/dev/null || true
     fi
-    elan default "${TOOLCHAIN}" 2>/dev/null || true
+    set_default_toolchain_if_new
     TOOLCHAIN_FRESHLY_INSTALLED=1
   fi
 else
@@ -851,7 +869,7 @@ if [ "${TOOLCHAIN_FRESHLY_INSTALLED}" -eq 1 ]; then
 fi
 
 log_elapsed "Lean environment is ready"
-log_elapsed "lake version: $(lake --version)"
+log_elapsed "lake version: $(cd "${ROOT_DIR}" && lake --version)"
 
 configure_lake_cache || true
 
