@@ -18,8 +18,8 @@ import Mathlib.Tactic.Linarith
 Lemmas about the core data that executable models of bit-oriented references use: XOR and
 shifts of `UInt64` words and of bytes, reading the low bit of a word, loops in `Id`, folds over
 lists, arrays read by index, and arrays built by folds (appending one array per step, pushing
-one value per step), changed by `Array.modify` or concatenated from equal-length blocks. Scheme models use them to prove what their
-word-level helpers compute.
+one value per step), changed by `Array.modify` or concatenated from equal-length blocks.
+Scheme models use them to prove what their word-level helpers compute.
 
 ## Main results
 
@@ -242,10 +242,6 @@ theorem foldl_xor_lt {N : ℕ} (g : ℕ → ℕ) (hg : ∀ i, g i < 2 ^ N) :
     ∀ (l : List ℕ) (a : ℕ), a < 2 ^ N → l.foldl (fun acc i => acc ^^^ g i) a < 2 ^ N
   | [], _, ha => ha
   | i :: l, _, ha => foldl_xor_lt g hg l _ (Nat.xor_lt_two_pow ha (hg i))
-
-/-- XOR with the same number twice cancels. -/
-theorem nat_xor_xor_cancel_left (x y : ℕ) : x ^^^ (x ^^^ y) = y := by
-  rw [← Nat.xor_assoc, Nat.xor_self, Nat.zero_xor]
 
 /-- The XOR of two bits is a bit. -/
 theorem bit_xor_le {a b : ℕ} (ha : a ≤ 1) (hb : b ≤ 1) : a ^^^ b ≤ 1 := by
