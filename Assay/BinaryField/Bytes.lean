@@ -25,6 +25,7 @@ elements and challenges from bytes.
 ## Main results
 
 * `Assay.testBit_ofLE`, `Assay.ofLE_lt` — the bits of a string's value; its bound.
+* `Assay.ofLE_mod_two_pow` — the value modulo `2^(8k)` is the value of the first `k` bytes.
 * `Assay.toLE_spec`, `Assay.size_toLE` — the bytes of `toLE x len`.
 * `Assay.ofLE_toLE`, `Assay.toLE_ofLE` — the two maps are inverse on fixed lengths.
 * `Assay.byteArray_get!_extract`, `Assay.byteArray_ext_get!` — slices, and equality byte by byte.
@@ -249,5 +250,22 @@ def byteStringAppendEquiv (m n : ℕ) :
     simp only [Prod.mk.injEq, Subtype.mk.injEq]
     exact ⟨ByteArray.extract_append_eq_left ha.symm,
       ByteArray.extract_append_eq_right ha.symm (by rw [ha, hc])⟩
+
+/-- A byte string's little-endian value below `2^(8k)` is that of its first `k` bytes. -/
+theorem ofLE_mod_two_pow (b : ByteArray) (k : ℕ) :
+    Assay.ofLE b % 2 ^ (8 * k) = Assay.ofLE (b.extract 0 k) := by
+  apply Nat.eq_of_testBit_eq
+  intro i
+  rw [Nat.testBit_mod_two_pow, Assay.testBit_ofLE, Assay.testBit_ofLE]
+  by_cases hi : i < 8 * k
+  · have hik : i / 8 < k := by omega
+    by_cases hs : i / 8 < b.size
+    · rw [Assay.byteArray_get!_extract b (s := 0) (e := k) (j := i / 8) (by omega)]
+      simp [hi]
+    · rw [Assay.byteArray_get!_of_le b (by omega), Assay.byteArray_get!_of_le]
+      · simp
+      · simp only [ByteArray.size_extract]; omega
+  · rw [Assay.byteArray_get!_of_le (b.extract 0 k) (by simp only [ByteArray.size_extract]; omega)]
+    simp [hi]
 
 end Assay

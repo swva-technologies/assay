@@ -32,7 +32,14 @@ Scheme models use them to prove what their word-level helpers compute.
 * `Assay.forIn_list_rel`, `forIn_range_rel`, `forIn_range_from_rel` — loops in `Id` keep a
   relation between their states when their bodies do, so two runs of one loop on related states
   stay related.
-* `Assay.foldl_and_iff`, `foldl_xor_init`, `foldl_xor_lt` — folds over lists.
+* `Assay.foldl_and_iff`, `foldl_xor_init`, `foldl_xor_lt`, `foldl_xor_lt_of_mem`,
+  `foldl_xor_split`, `foldl_xor_ite`, `foldl_bxor`, `foldl_xor_testBit`,
+  `foldl_bxor_eq_of_nodup`, `foldl_two_pow_induction`, `foldl_check` — folds over lists.
+* `Assay.testBit_foldl_setBits`, `lt_two_pow_of_testBit`, `or_shiftLeft_eq_xor`,
+  `xor_self_eq_zero_of` — bits of naturals.
+* `Assay.set!_or_eq_modify`, `and_testBit_getElem!`, `foldl_range_getElem!`,
+  `foldl_range_array_getElem!`, `foldl_push₂_getElem!`, `toList_eq_map_range` — arrays and the
+  folds that build or read them.
 * `Assay.getElem!_map_eq`, `getElem!_extract_eq`, `getElem!_append_eq`, `getElem!_push_lt`,
   `getElem!_eq_of_ext`, `eq_of_words`, `extract_append_mid` — arrays read by index.
 * `Assay.concatBlocks` — the concatenation of equal-length blocks, with its size
@@ -494,5 +501,212 @@ theorem getElem!_set!_of_eq {α : Type} [Inhabited α] {s : Array α} {c : ℕ} 
       exact h
   · rw [Array.getElem!_set!_ne _ _ _ _ (Ne.symm hcj)]
     exact h
+
+/-! ## Folds of bits and arrays -/
+
+/-- Setting entry `k` to itself or `v` is modifying it by `· ||| v`. -/
+theorem set!_or_eq_modify (a : Array ℕ) (k v : ℕ) :
+    a.set! k (a[k]! ||| v) = a.modify k (· ||| v) := by
+  unfold Array.modify Array.modifyM
+  by_cases h : k < a.size
+  · simp [h, Array.set!, Array.setIfInBounds]
+  · simp [h, Array.set!, Array.setIfInBounds]
+
+/-- Bit `g` of the number that sets bit `i < n` where `P i` holds is `g < n ∧ P g`. -/
+theorem testBit_foldl_setBits (P : ℕ → Bool) (n g : ℕ) :
+    ((List.range n).foldl (fun acc i => if P i then acc ||| 1 <<< i else acc) 0).testBit g =
+      (decide (g < n) && P g) := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [List.range_succ, List.foldl_append, List.foldl_cons, List.foldl_nil]
+    split_ifs with h
+    · rw [Nat.testBit_or, ih, Nat.testBit_shiftLeft]
+      by_cases hj : g = n
+      · subst hj; simp [h]
+      · rcases Nat.lt_or_gt_of_ne hj with hlt | hgt
+        · have h1 : ¬ n ≤ g := by omega
+          have h2 : g < n + 1 := by omega
+          simp [hlt, h1, h2]
+        · have h1 : ¬ g < n := by omega
+          have h2 : ¬ g < n + 1 := by omega
+          have h3 : Nat.testBit 1 (g - n) = false :=
+            Nat.testBit_lt_two_pow (lt_of_lt_of_le (by decide : 1 < 2 ^ 1)
+              (Nat.pow_le_pow_right (by omega) (by omega)))
+          simp [h1, h2, h3]
+    · rw [ih]
+      by_cases hj : g = n
+      · subst hj; simp [h]
+      · have : (decide (g < n + 1)) = decide (g < n) := by
+          by_cases hj' : g < n <;> simp [hj'] <;> omega
+        rw [this]
+
+/-- A fold that conjoins tests along the iterates of `g`: the conjunction of the tests at the
+iterates, and the last iterate. -/
+theorem foldl_check (f : ℕ → ℕ → Bool) (g : ℕ → ℕ) (n : ℕ) (b : Bool) (c : ℕ) :
+    (List.range n).foldl (fun (s : Bool × ℕ) i => (s.1 && f i s.2, g s.2)) (b, c) =
+      (b && (List.range n).all fun i => f i (g^[i] c), g^[n] c) := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [List.range_succ, List.foldl_append, ih, List.foldl_cons, List.foldl_nil, List.all_append,
+      Function.iterate_succ_apply']
+    simp [Bool.and_assoc]
+
+/-- A fold over the indices of a list, reading its entries, is the fold over the list. -/
+theorem foldl_range_getElem! {α : Type} (F : α → ℕ → α) (l : List ℕ) (init : α) :
+    (List.range l.length).foldl (fun s k => F s l[k]!) init = l.foldl F init := by
+  induction l using List.reverseRecOn generalizing init with
+  | nil => simp
+  | append_singleton l x ih =>
+    rw [List.length_append, List.length_singleton, List.range_succ, List.foldl_append,
+      List.foldl_append]
+    rw [List.foldl_ext (fun s k => F s (l ++ [x])[k]!) (fun s k => F s l[k]!) init
+      (fun s k hk => by
+        rw [List.mem_range] at hk
+        simp [List.getElem!_eq_getElem?_getD, List.getElem?_append_left hk])]
+    rw [ih]
+    simp [List.getElem!_eq_getElem?_getD]
+
+/-- A fold over the indices of an array, reading its entries, is the fold over the array. -/
+theorem foldl_range_array_getElem! {α : Type} (F : α → ℕ → α) (arr : Array ℕ) (init : α) :
+    (List.range arr.size).foldl (fun s k => F s arr[k]!) init = arr.foldl F init := by
+  rw [← Array.foldl_toList, ← Array.length_toList]
+  rw [← foldl_range_getElem! F arr.toList init]
+  apply List.foldl_ext
+  intro s k hk
+  simp [Array.getElem!_eq_getD, List.getElem!_eq_getElem?_getD, Array.getD_eq_getD_getElem?]
+
+/-- Below `2^off`, or-ing a block shifted to `off` is an exclusive or. -/
+theorem or_shiftLeft_eq_xor {v off : ℕ} (hv : v < 2 ^ off) (y : ℕ) :
+    v ||| (y <<< off) = v ^^^ (y <<< off) := by
+  apply Nat.eq_of_testBit_eq
+  intro i
+  rw [Nat.testBit_or, Nat.testBit_xor, Nat.testBit_shiftLeft]
+  by_cases hi : off ≤ i
+  · rw [Nat.testBit_lt_two_pow (lt_of_lt_of_le hv (Nat.pow_le_pow_right (by omega) hi))]
+    simp
+  · simp [hi]
+
+/-- A number whose set bits are below `n` is below `2^n`. -/
+theorem lt_two_pow_of_testBit {x n : ℕ} (h : ∀ i, x.testBit i = true → i < n) : x < 2 ^ n :=
+  Nat.lt_pow_two_of_testBit x fun i hi => by
+    cases hx : x.testBit i
+    · rfl
+    · exact absurd (h i hx) (by omega)
+
+/-- Out of an array's bounds `arr[r]!` is `0`, so the bound test may be dropped. -/
+theorem and_testBit_getElem! (arr : Array ℕ) (r g : ℕ) :
+    (decide (r < arr.size) && arr[r]!.testBit g) = arr[r]!.testBit g := by
+  by_cases h : r < arr.size
+  · simp [h]
+  · simp [h]
+
+/-- A property of the accumulator kept by every exclusive or with a `2^b` holds after the fold. -/
+theorem foldl_two_pow_induction (P : ℕ → Prop) (L : List ℕ) (a : ℕ) (h0 : P a)
+    (hstep : ∀ x b, b ∈ L → P x → P (x ^^^ 2 ^ b)) :
+    P (L.foldl (fun acc b => acc ^^^ 2 ^ b) a) := by
+  induction L generalizing a with
+  | nil => exact h0
+  | cons b L ih =>
+    exact ih _ (hstep a b (by simp) h0) (fun x b' hb' hx => hstep x b' (by simp [hb']) hx)
+
+/-- A number equal to its exclusive or with itself is zero. -/
+theorem xor_self_eq_zero_of {x : ℕ} (h : x = x ^^^ x) : x = 0 := by rwa [Nat.xor_self] at h
+
+/-- A fold of exclusive ors from `acc` is `acc` plus the fold from `false`. -/
+theorem foldl_bxor (g : ℕ → Bool) (L : List ℕ) (acc : Bool) :
+    L.foldl (fun a b => a ^^ g b) acc = (acc ^^ L.foldl (fun a b => a ^^ g b) false) := by
+  induction L generalizing acc with
+  | nil => simp
+  | cons b L ih =>
+    simp only [List.foldl_cons, ih (acc ^^ g b), ih (false ^^ g b)]; cases acc <;> simp
+
+/-- Bit `r` of an exclusive or of `C b` over a list is the exclusive or of their bits `r`. -/
+theorem foldl_xor_testBit (C : ℕ → ℕ) (L : List ℕ) (a r : ℕ) :
+    (L.foldl (fun acc b => acc ^^^ C b) a).testBit r =
+      (a.testBit r ^^ L.foldl (fun acc b => acc ^^ (C b).testBit r) false) := by
+  induction L generalizing a with
+  | nil => simp
+  | cons b L ih =>
+    simp only [List.foldl_cons, ih, Nat.testBit_xor]
+    rw [foldl_bxor _ L (false ^^ _)]
+    cases a.testBit r <;> simp
+
+/-- Over a list without duplicates, the exclusive or of the tests `b = j` is membership of `j`. -/
+theorem foldl_bxor_eq_of_nodup {L : List ℕ} (hL : L.Nodup) (j : ℕ) :
+    L.foldl (fun acc b => acc ^^ decide (b = j)) false = decide (j ∈ L) := by
+  induction L with
+  | nil => simp
+  | cons b L ih =>
+    rw [List.foldl_cons, foldl_bxor, ih hL.of_cons]
+    have hb := (List.nodup_cons.1 hL).1
+    by_cases h : b = j
+    · subst h; simp [hb]
+    · simp [h, Ne.symm h]
+
+/-- Two arrays pushed by one fold: their entries. -/
+theorem foldl_push₂_getElem! {f g : ℕ → ℕ} (n : ℕ) {m : ℕ} (hm : m < n) :
+    ((List.range n).foldl (fun (b : Array ℕ × Array ℕ) a => (b.1.push (f a), b.2.push (g a)))
+      (#[], #[])).1[m]! = f m ∧
+    ((List.range n).foldl (fun (b : Array ℕ × Array ℕ) a => (b.1.push (f a), b.2.push (g a)))
+      (#[], #[])).2[m]! = g m := by
+  have h : ∀ n, (List.range n).foldl
+      (fun (b : Array ℕ × Array ℕ) a => (b.1.push (f a), b.2.push (g a)))
+      (#[], #[]) = (((List.range n).map f).toArray, ((List.range n).map g).toArray) := by
+    intro n
+    induction n with
+    | zero => rfl
+    | succ n ih =>
+      rw [List.range_succ, List.foldl_append, ih]
+      simp [List.map_append]
+  rw [h]
+  simp [hm]
+
+/-- XOR-folding a fixed value under a condition is the value under the condition's parity. -/
+theorem foldl_xor_ite (P : ℕ → Bool) (U : ℕ) (L : List ℕ) :
+    L.foldl (fun acc r => acc ^^^ (if P r then U else 0)) 0 =
+      if L.foldl (fun a r => a ^^ P r) false then U else 0 := by
+  suffices h : ∀ (a : ℕ) (b : Bool), (a = if b then U else 0) →
+      L.foldl (fun acc r => acc ^^^ (if P r then U else 0)) a =
+        if L.foldl (fun a r => a ^^ P r) b then U else 0 from h 0 false rfl
+  induction L with
+  | nil => intro a b h; exact h
+  | cons r L ih =>
+    intro a b h
+    apply ih
+    subst h
+    cases b <;> cases hP : P r <;> simp [hP]
+
+/-- An XOR fold of a sum of terms is the XOR of the two folds. -/
+theorem foldl_xor_split (f g : ℕ → ℕ) (L : List ℕ) :
+    L.foldl (fun acc d => acc ^^^ (f d ^^^ g d)) 0 =
+      L.foldl (fun acc d => acc ^^^ f d) 0 ^^^ L.foldl (fun acc d => acc ^^^ g d) 0 := by
+  suffices h : ∀ a b, L.foldl (fun acc d => acc ^^^ (f d ^^^ g d)) (a ^^^ b) =
+      L.foldl (fun acc d => acc ^^^ f d) a ^^^ L.foldl (fun acc d => acc ^^^ g d) b by
+    simpa using h 0 0
+  induction L with
+  | nil => simp
+  | cons d L ih =>
+    intro a b
+    simp only [List.foldl_cons]
+    rw [← ih]
+    congr 1; ac_rfl
+
+/-- An array's list is its entries over `range size`. -/
+theorem toList_eq_map_range (a : Array ℕ) : a.toList = (List.range a.size).map (a[·]!) := by
+  apply List.ext_getElem (by simp)
+  intro i h1 h2
+  simp only [List.getElem_map, List.getElem_range, Array.getElem_toList]
+  rw [getElem!_pos a i (by simpa using h1)]
+
+/-- An XOR fold of values below `2 ^ n` stays below `2 ^ n`. -/
+theorem foldl_xor_lt_of_mem {f : ℕ → ℕ} {n : ℕ} (L : List ℕ) (hf : ∀ i ∈ L, f i < 2 ^ n) {a : ℕ}
+    (ha : a < 2 ^ n) : L.foldl (fun acc i => acc ^^^ f i) a < 2 ^ n := by
+  induction L generalizing a with
+  | nil => exact ha
+  | cons i L ih =>
+    exact ih (fun j hj => hf j (List.mem_cons_of_mem _ hj))
+      (Nat.xor_lt_two_pow ha (hf i List.mem_cons_self))
 
 end Assay
