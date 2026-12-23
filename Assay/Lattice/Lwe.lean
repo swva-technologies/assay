@@ -84,9 +84,11 @@ def phaseLinear (s : Fin n → ZMod q) : LweCiphertext n q →ₗ[ZMod q] ZMod q
     simp only [phaseOf, Prod.smul_fst, Prod.smul_snd, Pi.smul_apply, smul_eq_mul, RingHom.id_apply,
       mul_sub, mul_sum, mul_assoc]
 
+/-- `phaseLinear s` applies `phaseOf s`. -/
 @[simp] theorem phaseLinear_apply (s : Fin n → ZMod q) (c : LweCiphertext n q) :
     phaseLinear s c = phaseOf s c := rfl
 
+/-- The zero ciphertext has phase zero. -/
 @[simp] theorem phaseOf_zero (s : Fin n → ZMod q) : phaseOf s (0 : LweCiphertext n q) = 0 :=
   (phaseLinear s).map_zero
 
@@ -131,6 +133,7 @@ def encrypt (s a : Fin n → ZMod q) (μ e : ZMod q) : LweCiphertext n q :=
 def negAdd (μ : ZMod q) (c : LweCiphertext n q) : LweCiphertext n q :=
   (-c.1, μ - c.2)
 
+/-- `negAdd μ` sends the phase `x` to `μ - x`. -/
 @[simp] theorem phaseOf_negAdd (s : Fin n → ZMod q) (μ : ZMod q) (c : LweCiphertext n q) :
     phaseOf s (negAdd μ c) = μ - phaseOf s c := by
   simp only [phaseOf, negAdd, Pi.neg_apply, neg_mul, sum_neg_distrib]
