@@ -1804,4 +1804,8 @@ example {n q p : ℕ} [NeZero q] (s a : Fin n → ZMod q) {m : ℕ} (hm : m < p)
       (Assay.Lattice.LweCiphertext.encrypt s a (Assay.Lattice.encode p q m) e) = m :=
   Assay.Lattice.LweCiphertext.decrypt_encrypt s a hm he
 
+-- Lattice moduli: the digits of a decomposition cover every value below the modulus.
+example {B : ℕ} (hB : 2 ≤ B) (x : ℕ) : x ≤ B ^ Assay.Lattice.digitCount x B :=
+  Assay.Lattice.le_pow_digitCount hB x
+
 end Lattice

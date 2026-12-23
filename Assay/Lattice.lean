@@ -9,6 +9,7 @@
 module
 
 public import Assay.Lattice.Lwe
+public import Assay.Lattice.Modulus
 
 /-!
 # Lattice-based encryption
@@ -19,4 +20,6 @@ BGV, BFV and CKKS share. It imports only Mathlib.
 * `Assay.Lattice.Lwe` — LWE ciphertexts, their phase under a secret (linear in the
   ciphertext), slot encoding with the truncated pitch `⌊q/p⌋`, rounding decryption and its
   noise threshold, and the phase of sums, scalar multiples and the NOT gate.
+* `Assay.Lattice.Modulus` — NTT-friendly prime moduli as a search returns them
+  (`IsLastPrime`), and digit counts of decompositions (`digitCount`).
 -/

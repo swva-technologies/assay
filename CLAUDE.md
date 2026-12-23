@@ -265,6 +265,7 @@ Assay/
   BinaryField/Bytes.lean            Little-endian ofLE / toLE: bits, bounds, inverse bijections on fixed lengths
   Lattice.lean                      Import file of the lattice layer (Mathlib only)
   Lattice/Lwe.lean                  LWE ciphertexts: phase, slot encoding, rounding decryption and its noise threshold
+  Lattice/Modulus.lean              NTT-friendly primes as a search returns them; digit counts of decompositions
   SecurityLevel.lean                NIST categories; a bound as terms count / space; the check that it is at most 2^-λ
 differential/                       Driver of the NIST signature API for the differential tests; toy scheme in C
 gates/                              Shared CI gates (also used by scheme repositories)

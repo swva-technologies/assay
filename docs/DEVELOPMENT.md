@@ -721,6 +721,12 @@ against the library.
   truncation at its worst message `p - 1`; for `p ∣ q` it is the usual `|e| < ⌊q/(2p)⌋`
   (`decode_encode_add_of_dvd`). A sum of encodings that passes `p` slots wraps with a
   correction of `q mod p` per wrap (`natCast_mul_div_eq`), which is exact when `p ∣ q`.
+- **Moduli and digits** (`Lattice/Modulus.lean`). Libraries choose an NTT-friendly prime by
+  searching down from `2^bits` in steps of `m = 2N`. `IsLastPrime bits m Q` is what the search
+  returns with an exact primality test; `not_prime_of_candidates` reduces "no prime in between"
+  to the finitely many values `Q + m j`, so a scheme model proves it per parameter set with
+  `norm_num`. `digitCount x B` is the number of base-`B` digits of the values below `x`, and
+  `le_pow_digitCount` the cover `x ≤ B ^ digitCount x B` that decompositions need.
 
 ## 7. The problem library
 

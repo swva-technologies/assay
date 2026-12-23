@@ -212,6 +212,8 @@ Module paths are relative to `Assay/Lattice/`.
 | `Assay.Lattice.LweCiphertext` (a mask in `(ZMod q)^n` and a body), `LweCiphertext.phaseOf` (`b - ⟨a, s⟩`), `phaseLinear`, `encrypt` (body `⟨a, s⟩ + μ + e`), `negAdd` (`(-a, μ - b)`, FHEW's NOT for `μ = q/4`), `decrypt`, `Assay.Lattice.encode` (`(m mod p) ⌊q/p⌋`), `decode` (add `⌊q/(2p)⌋`, return `⌊p · x / q⌋`) | `Lwe.lean` | Definitions |
 | `Assay.Lattice.LweCiphertext.phaseOf_zero`, `phaseOf_add`, `phaseOf_neg`, `phaseOf_sub`, `phaseOf_smul`, `phaseOf_zsmul` (the phase of linear combinations), `phaseOf_encrypt` (plaintext plus noise), `phaseOf_negAdd` (`μ - phase`) | `Lwe.lean` | Proved |
 | `Assay.Lattice.decode_encode_add` (a phase `m ⌊q/p⌋ + e`, `m < p`, decrypts to `m` when `p (\|e\| + 1) + (p - 1)(q mod p) ≤ p ⌊q/(2p)⌋`), `decode_encode_add_of_dvd` (for `p ∣ q`: `\|e\| < ⌊q/(2p)⌋`), `LweCiphertext.decrypt_encrypt` (correctness of encryption), `natCast_mul_div_eq` (`m ⌊q/p⌋ = encode m - ⌊m/p⌋ (q mod p)`: what a sum of encodings that wraps past `p` carries) | `Lwe.lean` | Proved (a sufficient threshold, not the exact one) |
+| `Assay.Lattice.IsLastPrime` (the largest prime `≡ 1 (mod m)` below `2^bits`, with `bits` bits), `digitCount` (base-`B` digits of the values below `x`) | `Modulus.lean` | Definitions |
+| `Assay.Lattice.not_prime_of_candidates` (only the values `Q + m j` below the bound need checking), `le_pow_digitCount` (`x ≤ B ^ digitCount x B` for `B ≥ 2`) | `Modulus.lean` | Proved |
 
 ## Security levels (`Assay.SecurityLevel`, Mathlib only)
 
