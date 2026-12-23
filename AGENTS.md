@@ -205,7 +205,7 @@ Assay/
   RandomOracle/SignerHop.lean       Signers close in total variation (cost per cache entry) give close experiments
   RandomOracle/Overlay.lean         A programming signer: the overlay forger, plus the judge hitting a programmed input
   RandomOracle/CacheCollision.lean  Collisions among selected random-oracle answers: at most q² ε
-  RandomOracle/Sampling.lean        Uniform samples in a set of byte strings; total variation after a common prefix; the slices of a uniform string
+  RandomOracle/Sampling.lean        Uniform samples in a set of byte strings; total variation after a common prefix; the slices of a uniform string; a fixed mask keeps it uniform
   RandomOracle/ChallengeOracle.lean Multi-query challenge oracles; swapping a signer's sampled distribution costs one named reduction's advantage
   RandomOracle/KeyedGenerator.lean  Keyed generators at public points (a fresh key per list of points) as challenge families
   RandomOracle/KeyedTree.lean       GGM trees with marked paths: their views look ideal, depth by depth, at the keyed generator's advantages
@@ -223,7 +223,7 @@ Assay/
   Problem/OneWay.lean               Key recovery for a keyed one-way function; VCVio's one-wayness experiment
   Kat.lean                          Import file of the known-answer-test harness (no Mathlib)
   Kat/Hex.lean                      Hexadecimal decoding and encoding, decode_encode
-  Kat/Bytes.lean                    ByteArray lemmas: folding ++, get! inside and after a prefix, suffixes, block slices, blocks of a concatenation, slices of a concatenation, prefixes and suffixes of known length, cancelling parts of equal length
+  Kat/Bytes.lean                    ByteArray lemmas: folding ++, get! inside and after a prefix, suffixes, block slices, blocks of a concatenation (of arrays and of lists), slices of a concatenation, prefixes and suffixes of known length, cancelling parts of equal length
   Kat/Rsp.lean                      `.rsp` records, the signature-test fields, rendering
   Kat/Harness.lean                  NIST harness seeds and messages; randomness sources, draw_ofExpansion
   Kat/Scheme.lean                   SignatureScheme: sizes, randomness, keygen, sign, verify, rejection cases

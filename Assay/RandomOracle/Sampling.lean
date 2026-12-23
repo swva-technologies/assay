@@ -181,4 +181,27 @@ theorem uniformBytes_split_evalDistEq (m n : ℕ) [SampleableType {b : ByteArray
   simp only [map_bind, map_pure, hslice]
   exact EvalDistEq.refl _
 
+/-- **A fixed mask keeps a uniform byte string uniform**: for `A < 2^(8n)`, the string of `n`
+bytes `A ⊕ x`, little-endian, is uniform when `x` is. -/
+theorem uniformBytes_xor_evalDistEq (n A : ℕ) (hA : A < 2 ^ (8 * n)) :
+    (fun x : {b : ByteArray // b.size = n} => toLE (A ^^^ ofLE x.1) n) <$>
+        ($ᵗ {b : ByteArray // b.size = n} : ProbComp _) =ᵈ
+      Subtype.val <$> ($ᵗ {b : ByteArray // b.size = n} : ProbComp _) := by
+  -- Strategy: masking by `A` is an involution on the strings of `n` bytes.
+  let f : {b : ByteArray // b.size = n} → {b : ByteArray // b.size = n} :=
+    fun x => ⟨toLE (A ^^^ ofLE x.1) n, size_toLE _ _⟩
+  have hinv : Function.Involutive f := by
+    intro x
+    apply Subtype.ext
+    obtain ⟨b, hb⟩ := x
+    subst hb
+    have hx : ofLE b < 2 ^ (8 * b.size) := ofLE_lt b
+    change toLE (A ^^^ ofLE (toLE (A ^^^ ofLE b) b.size)) b.size = b
+    rw [ofLE_toLE (Nat.xor_lt_two_pow hA hx), ← Nat.xor_assoc, Nat.xor_self, Nat.zero_xor,
+      toLE_ofLE]
+  have h := (SampleableType.map_uniformSample_evalDistEq_of_bijective hinv.bijective).map
+    Subtype.val
+  rw [Functor.map_map] at h
+  exact h
+
 end Assay.RandomOracle
