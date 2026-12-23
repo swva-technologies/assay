@@ -721,6 +721,20 @@ against the library.
   truncation at its worst message `p - 1`; for `p ∣ q` it is the usual `|e| < ⌊q/(2p)⌋`
   (`decode_encode_add_of_dvd`). A sum of encodings that passes `p` slots wraps with a
   correction of `q mod p` per wrap (`natCast_mul_div_eq`), which is exact when `p ∣ q`.
+- **Modulus switching** (`Lattice/Switching.lean`). A coordinate `x` modulo `Q` may become any
+  `y` modulo `q` with an integer lift `k` such that `|Q k - q x| ≤ Q/2` (`IsRounding`). This
+  covers the nearest-integer rounding (`roundTo`, ties upwards) and the other neighbour at an
+  exact tie, which is how OpenFHE balances the rounding error of its key-independent tie rule.
+  With an integer secret `s`, a phase `φ` becomes a phase `r` with
+  `2 |Q r - q φ| ≤ Q (1 + ∑ |s i|)` (`phaseOf_of_isRounding`): one half step for the body and
+  one per mask coordinate, weighted by the secret. The statement is about integers, so it
+  holds for every representative of the phase the caller chooses, typically the centred noise.
+- **Key switching.** The mask coordinates `a i < q ≤ B^d` are written with `d` digits in base
+  `B` (`digit`, `sum_digit_mul_pow`). The key row `K i k j` encrypts `j B^k z i` under `s` with
+  an error; subtracting the rows the digits select from `(0, b)` gives a phase under `s` equal
+  to the input's phase under `z` minus the selected errors (`phaseOf_keySwitch`). The theorem
+  is an equation, so a distributional bound on the errors becomes a bound on the output noise
+  without further algebra. A digit `0` selects a row of phase `0` (OpenFHE stores none).
 
 ## 7. The problem library
 
