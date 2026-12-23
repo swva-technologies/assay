@@ -68,8 +68,9 @@ The library has these parts:
 8. **Lattice-based encryption** (`Assay.Lattice`, Mathlib only): the noise
    theory that LWE-based FHE schemes share, starting with LWE ciphertexts,
    their phase under a secret, slot encoding with the truncated pitch
-   `⌊q/p⌋`, and rounding decryption with its noise threshold
-   (`decode_encode_add`). The plan, towards checking OpenFHE, is
+   `⌊q/p⌋`, rounding decryption with its noise threshold
+   (`decode_encode_add`), and modulus and key switching
+   (`phaseOf_of_isRounding`, `phaseOf_keySwitch`). The plan, towards checking OpenFHE, is
    `docs/planning/PLAN_2026-12_LATTICE_FHE.md`.
 
 **This repository is public.** Never put unpublished findings about a
@@ -265,6 +266,7 @@ Assay/
   BinaryField/Bytes.lean            Little-endian ofLE / toLE: bits, bounds, inverse bijections on fixed lengths
   Lattice.lean                      Import file of the lattice layer (Mathlib only)
   Lattice/Lwe.lean                  LWE ciphertexts: phase, slot encoding, rounding decryption and its noise threshold
+  Lattice/Switching.lean            Modulus switching (rounding error per coordinate) and key switching with base-B digits
   SecurityLevel.lean                NIST categories; a bound as terms count / space; the check that it is at most 2^-λ
 differential/                       Driver of the NIST signature API for the differential tests; toy scheme in C
 gates/                              Shared CI gates (also used by scheme repositories)

@@ -9,6 +9,7 @@
 module
 
 public import Assay.Lattice.Lwe
+public import Assay.Lattice.Switching
 
 /-!
 # Lattice-based encryption
@@ -19,4 +20,7 @@ BGV, BFV and CKKS share. It imports only Mathlib.
 * `Assay.Lattice.Lwe` — LWE ciphertexts, their phase under a secret (linear in the
   ciphertext), slot encoding with the truncated pitch `⌊q/p⌋`, rounding decryption and its
   noise threshold, and the phase of sums, scalar multiples and the NOT gate.
+* `Assay.Lattice.Switching` — modulus switching (the phase moves by at most half a step per
+  rounded coordinate) and key switching with base-`B` digits (the phase loses the selected
+  key errors).
 -/
