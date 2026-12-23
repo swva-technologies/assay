@@ -155,6 +155,32 @@ theorem getElem?_flatMap_range {α : Type} (g : Nat → List α) :
         length_flatMap_range]
       simp
 
+/-- The block of `g i` in the concatenation of the lists `g 0, …, g (n-1)`, as arrays: the slice
+from `Σ_{t<i} |g t|` of length `|g i|`. -/
+theorem extract_toArray_flatMap_range {α : Type} (g : Nat → List α) {n i : Nat} (hi : i < n) :
+    ((List.range n).flatMap g).toArray.extract (((List.range i).map fun t => (g t).length).sum)
+        (((List.range i).map fun t => (g t).length).sum + (g i).length) = (g i).toArray := by
+  -- Strategy: entry by entry, `getElem?_flatMap_range`; the block ends inside the concatenation.
+  have hle : ((List.range i).map fun t => (g t).length).sum + (g i).length ≤
+      ((List.range n).flatMap g).length := by
+    have := sum_range_length_mono g (Nat.succ_le_of_lt hi)
+    simp only [List.range_succ, List.map_append, List.sum_append, List.map_cons, List.map_nil,
+      List.sum_cons, List.sum_nil, Nat.add_zero] at this
+    rw [length_flatMap_range]
+    exact this
+  apply Array.ext
+  · simp only [Array.size_extract, List.size_toArray]
+    omega
+  · intro j h1 h2
+    simp only [Array.getElem_extract, List.getElem_toArray]
+    have h := getElem?_flatMap_range g n i hi j (by simpa using h2)
+    have h1' : ((List.range i).map fun t => (g t).length).sum + j <
+        ((List.range n).flatMap g).length := by
+      simp only [Array.size_extract, List.size_toArray] at h1
+      omega
+    rw [List.getElem?_eq_getElem h1', List.getElem?_eq_getElem (by simpa using h2)] at h
+    exact Option.some.inj h
+
 /-- Two byte strings with suffixes of equal length agree when their concatenations do. -/
 theorem append_inj_of_size_eq_right {a b c d : ByteArray} (h : a ++ b = c ++ d)
     (hs : b.size = d.size) : a = c ∧ b = d := by
