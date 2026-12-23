@@ -846,6 +846,13 @@ example (m n : ℕ) [SampleableType {b : ByteArray // b.size = m + n}] (B : Set 
       (B.encard : ℝ≥0∞) / 2 ^ (8 * n) :=
   Assay.RandomOracle.prEvent_uniform_suffix_mem_le m n B
 
+-- Masking a uniform string of `n` bytes by a fixed `A < 2^(8n)` leaves it uniform.
+example (n A : ℕ) (hA : A < 2 ^ (8 * n)) :
+    (fun x : {b : ByteArray // b.size = n} => Assay.toLE (A ^^^ Assay.ofLE x.1) n) <$>
+        ($ᵗ {b : ByteArray // b.size = n} : ProbComp _) =ᵈ
+      Subtype.val <$> ($ᵗ {b : ByteArray // b.size = n} : ProbComp _) :=
+  Assay.RandomOracle.uniformBytes_xor_evalDistEq n A hA
+
 end Sampling
 
 section ChallengeOracle
