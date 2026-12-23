@@ -10,6 +10,7 @@ module
 public import VCVio.OracleComp.EvalDist.Sum
 public import VCVio.OracleComp.Constructions.SampleableType.Measure
 public import Assay.BinaryField.Bytes
+public import Assay.Kat.Bytes
 
 /-!
 # Uniform samples and common prefixes
@@ -131,5 +132,53 @@ theorem prEvent_uniform_suffix_mem_le (m n : ℕ) [SampleableType {b : ByteArray
 noncomputable def uniformBytes (n : ℕ) : ProbComp ByteArray := do
   let v ← $ᵗ (Vector UInt8 n)
   return ⟨v.toArray⟩
+
+/-- A byte string of each length: zeros. -/
+instance nonemptyByteString (n : ℕ) : Nonempty {b : ByteArray // b.size = n} :=
+  ⟨⟨⟨Array.replicate n 0⟩, by simp [ByteArray.size]⟩⟩
+
+/-- Uniform byte strings of each length. -/
+noncomputable instance sampleableByteString (n : ℕ) :
+    SampleableType {b : ByteArray // b.size = n} :=
+  SampleableType.ofFintype _
+
+/-- **A uniform byte string splits into independent uniform parts**: its first `m` bytes and the
+`n` after them are two independent uniform strings. -/
+theorem uniformBytes_split_evalDistEq (m n : ℕ) [SampleableType {b : ByteArray // b.size = m}]
+    [SampleableType {b : ByteArray // b.size = n}]
+    [SampleableType {b : ByteArray // b.size = m + n}] :
+    (fun b => (b.1.extract 0 m, b.1.extract m (m + n))) <$>
+        ($ᵗ {b : ByteArray // b.size = m + n} : ProbComp _) =ᵈ
+      (do
+        let x ← $ᵗ {b : ByteArray // b.size = m}
+        let y ← $ᵗ {b : ByteArray // b.size = n}
+        pure (x.1, y.1)) := by
+  -- Strategy: concatenation is a bijection from pairs of the two lengths onto strings of length
+  -- `m + n`, and the slices invert it.
+  let cat : {b : ByteArray // b.size = m} → {b : ByteArray // b.size = n} →
+      {b : ByteArray // b.size = m + n} :=
+    fun x y => ⟨x.1 ++ y.1, by rw [ByteArray.size_append, x.2, y.2]⟩
+  have hslice : ∀ x y, ((cat x y).1.extract 0 m, (cat x y).1.extract m (m + n)) = (x.1, y.1) := by
+    intro x y
+    refine Prod.ext (Assay.Kat.Bytes.extract_prefix_of_size _ _ x.2) ?_
+    have h := Assay.Kat.Bytes.extract_suffix_of_size x.1 y.1 y.2
+    rwa [ByteArray.size_append, x.2, y.2, Nat.add_sub_cancel] at h
+  have hbij : Function.Bijective (Function.uncurry cat) := by
+    constructor
+    · rintro ⟨x, y⟩ ⟨x', y'⟩ h
+      have h' := congrArg (fun b : {b : ByteArray // b.size = m + n} =>
+        (b.1.extract 0 m, b.1.extract m (m + n))) h
+      simp only [Function.uncurry_apply_pair, hslice] at h'
+      exact Prod.ext (Subtype.ext (Prod.ext_iff.mp h').1) (Subtype.ext (Prod.ext_iff.mp h').2)
+    · intro b
+      refine ⟨(⟨b.1.extract 0 m, by simp [b.2]⟩, ⟨b.1.extract m (m + n), by simp [b.2]⟩), ?_⟩
+      apply Subtype.ext
+      change b.1.extract 0 m ++ b.1.extract m (m + n) = b.1
+      rw [ByteArray.extract_append_extract, Nat.zero_min, Nat.max_eq_right (by omega)]
+      nth_rewrite 2 [← ByteArray.extract_zero_size (b := b.1)]
+      rw [b.2]
+  refine ((SampleableType.evalDistEq_uniformSample_pair_of_bijective hbij).symm.map _).trans ?_
+  simp only [map_bind, map_pure, hslice]
+  exact EvalDistEq.refl _
 
 end Assay.RandomOracle

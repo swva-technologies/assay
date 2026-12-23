@@ -29,6 +29,8 @@ public import Assay.RandomOracle.Overlay
 public import Assay.RandomOracle.CacheCollision
 public import Assay.RandomOracle.Sampling
 public import Assay.RandomOracle.ChallengeOracle
+public import Assay.RandomOracle.KeyedGenerator
+public import Assay.RandomOracle.KeyedTree
 public import Assay.SyncEncoding
 public import Assay.SyncHierarchy
 
