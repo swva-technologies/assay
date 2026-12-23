@@ -1831,3 +1831,13 @@ example {n N q : ℕ} [NeZero q] {B d : ℕ} (hB : 0 < B) (hq : q ≤ B ^ d) (s 
   Assay.Lattice.LweCiphertext.phaseOf_keySwitch hB hq s z K err hK c
 
 end Lattice
+
+-- Gadget decomposition: without the lowest digit, the signed digits recompose `x - d_0`.
+example {Q : ℕ} (g D : ℕ) (hD : 2 ≤ D) (x : ZMod Q) (t : ℤ) (ht : (t : ZMod Q) = x)
+    (hw : 0 ≤ t + Assay.Lattice.excessBias g D) :
+    ∑ k ∈ Finset.Ico 1 D,
+        ((Assay.Lattice.signedDigit g (D - 1) k (t + Assay.Lattice.excessBias g D).toNat : ℤ) :
+          ZMod Q) * ((g ^ k : ℕ) : ZMod Q) =
+      x - (Assay.Lattice.signedDigit g (D - 1) 0 (t + Assay.Lattice.excessBias g D).toNat :
+        ZMod Q) :=
+  Assay.Lattice.gadget_approx g D hD x t ht hw

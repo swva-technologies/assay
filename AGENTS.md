@@ -70,7 +70,8 @@ The library has these parts:
    their phase under a secret, slot encoding with the truncated pitch
    `⌊q/p⌋`, rounding decryption with its noise threshold
    (`decode_encode_add`), and modulus and key switching
-   (`phaseOf_of_isRounding`, `phaseOf_keySwitch`). The plan, towards checking OpenFHE, is
+   (`phaseOf_of_isRounding`, `phaseOf_keySwitch`), and signed gadget decomposition
+   (`gadget_approx`). The plan, towards checking OpenFHE, is
    `docs/planning/PLAN_2026-12_LATTICE_FHE.md`.
 
 **This repository is public.** Never put unpublished findings about a
@@ -265,6 +266,7 @@ Assay/
   BinaryField/Horner.lean           Horner's rule in several lanes at once, on natural numbers; what it computes
   BinaryField/Bytes.lean            Little-endian ofLE / toLE: bits, bounds, inverse bijections on fixed lengths
   Lattice.lean                      Import file of the lattice layer (Mathlib only)
+  Lattice/Gadget.lean               Signed gadget decomposition (excess-H): exact, and approximate without the lowest digit
   Lattice/Lwe.lean                  LWE ciphertexts: phase, slot encoding, rounding decryption and its noise threshold
   Lattice/Modulus.lean              NTT-friendly primes as a search returns them; digit counts of decompositions
   Lattice/Switching.lean            Modulus switching (rounding error per coordinate) and key switching with base-B digits

@@ -8,6 +8,7 @@
 
 module
 
+public import Assay.Lattice.Gadget
 public import Assay.Lattice.Lwe
 public import Assay.Lattice.Modulus
 public import Assay.Lattice.Switching
@@ -18,6 +19,9 @@ public import Assay.Lattice.Switching
 Import file of the generic layer for LWE-based encryption, the noise theory that FHEW/TFHE,
 BGV, BFV and CKKS share. It imports only Mathlib.
 
+* `Assay.Lattice.Gadget` — signed gadget decomposition by the excess-`H` construction:
+  exact recomposition, and the approximate one without the lowest digit, whose error is that
+  digit.
 * `Assay.Lattice.Lwe` — LWE ciphertexts, their phase under a secret (linear in the
   ciphertext), slot encoding with the truncated pitch `⌊q/p⌋`, rounding decryption and its
   noise threshold, and the phase of sums, scalar multiples and the NOT gate.
