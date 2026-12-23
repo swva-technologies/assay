@@ -623,6 +623,13 @@ steps, stated once.
   runs the whole game (`signerGame_le_chalAdvantage`), with no hybrid over the signatures.
   Relaying challenges (`chalAdvantage_eq_chalRelay`) and chaining families
   (`prEvent_chalGame_le_sum`) move between generators, such as a generator's levels.
+  For a GGM tree punctured at hidden leaves (`RandomOracle/KeyedTree.lean`), the view the
+  signer reads (the keys just off the marked paths and part of the marked nodes' outputs) is
+  close to the view with ideal outputs on the marked paths: the hybrids replace the marked
+  nodes depth by depth, each step is the keyed generator's multi-key challenge
+  (`RandomOracle/KeyedGenerator.lean`: `keyedReal`, `keyedIdeal`) through the named relay
+  `treeRelay`, and the steps add up (`prEvent_chalGame_hybridView_le`). The tree's only
+  obligation is that a marked node's ideal outputs give its children fresh keys.
 
 A scheme fits the generic proof by giving its field, its blocks `ι` (the leaf labels read
 through its basis) and its constraint polynomials, and by proving that its reference

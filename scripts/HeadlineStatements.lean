@@ -887,6 +887,29 @@ example {Z R ι M PK SK S T α : Type} [DecidableEq ι] {hs : OracleSpec ι}
           (Assay.RandomOracle.signerReduction keygen A B main judge) :=
   Assay.RandomOracle.signerGame_le_chalAdvantage keygen A B D₀ D₁ main judge
 
+-- The views of keyed trees with marked paths look ideal, depth by depth, at the keyed
+-- generator's challenge advantages of the named relays.
+example {K X Y Z : Type} [SampleableType K] (T : Z → Assay.RandomOracle.KeyedTree K X Y)
+    (gen : K → X → Y) (hgen : ∀ z, (T z).gen = gen) (ideal : X → ProbComp Y)
+    (hsplit : ∀ z α, (T z).marked α = true → α < (T z).inner →
+      (fun o => ((T z).childKeys α o, (T z).reveal α o)) <$> ((T z).points α).mapM ideal =ᵈ
+        (do
+          let kl ← $ᵗ K
+          let kr ← $ᵗ K
+          let r ← (T z).reveal α <$> ((T z).points α).mapM ideal
+          pure ((kl, kr), r)))
+    (adv : OracleComp (Assay.RandomOracle.ChalSpec Z (Assay.RandomOracle.TreeView K Y)) Bool)
+    (D : ℕ) :
+    Pr{let b ← Assay.RandomOracle.chalGame
+        (fun z => do let k ← $ᵗ K; pure ((T z).realView 0 k)) adv}[b = true] ≤
+      Pr{let b ← Assay.RandomOracle.chalGame
+          (fun z => do let k ← $ᵗ K; (T z).hybridView ideal D k) adv}[b = true] +
+        ∑ d ∈ Finset.range D, Assay.RandomOracle.chalAdvantage
+          (Assay.RandomOracle.keyedReal gen) (Assay.RandomOracle.keyedIdeal ideal)
+          (simulateQ (Assay.RandomOracle.chalRelay
+            (Assay.RandomOracle.KeyedTree.treeRelay T ideal d)) adv) :=
+  Assay.RandomOracle.KeyedTree.prEvent_chalGame_hybridView_le T gen hgen ideal hsplit adv D
+
 end ChallengeOracle
 
 section SyncEncoding

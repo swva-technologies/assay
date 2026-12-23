@@ -471,4 +471,28 @@ theorem data_foldl_range_append (g : ℕ → ByteArray) (n : ℕ) :
       concatBlocks (fun i => (g i).data) n := by
   rw [data_foldl_append, show ByteArray.empty.data = #[] from rfl, Array.empty_append]
 
+/-! ## Entries of arrays -/
+
+/-- An entry of the array of a function on `range n`: the function's value inside the range, the
+default outside. -/
+theorem getElem!_toArray_map_range {α : Type} [Inhabited α] (n : ℕ) (f : ℕ → α) (c : ℕ) :
+    ((List.range n).map f).toArray[c]! = if c < n then f c else default := by
+  by_cases hc : c < n
+  · rw [getElem!_pos _ _ (by simpa using hc)]
+    simp [hc]
+  · rw [getElem!_neg _ _ (by simpa using hc)]
+    simp [hc]
+
+/-- Setting an entry to `v` keeps every entry that already was `v`. -/
+theorem getElem!_set!_of_eq {α : Type} [Inhabited α] {s : Array α} {c : ℕ} (j : ℕ) {v : α}
+    (h : s[c]! = v) : (s.set! j v)[c]! = v := by
+  by_cases hcj : c = j
+  · subst hcj
+    by_cases hb : c < s.size
+    · exact Array.getElem!_set!_self _ _ _ hb
+    · simp only [Array.set!, Array.setIfInBounds, hb, dite_false]
+      exact h
+  · rw [Array.getElem!_set!_ne _ _ _ _ (Ne.symm hcj)]
+    exact h
+
 end Assay

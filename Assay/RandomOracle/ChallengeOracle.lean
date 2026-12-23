@@ -10,6 +10,7 @@ module
 public import Assay.RandomOracle.ChosenMessage
 public import VCVio.EvalDist.Monad.Bool
 public import VCVio.OracleComp.SimSemantics.QueryImpl.Compose
+public import VCVio.OracleComp.SimSemantics.StateT.Measure
 
 /-!
 # Challenge oracles and signers that sample
@@ -109,6 +110,33 @@ theorem chalAdvantage_eq_chalRelay {Z' R' : Type} (G₀ G₁ : Z' → ProbComp R
   rw [chalAdvantage, chalAdvantage, chalGame_simulateQ_chalRelay G₀ D₀ impl h₀,
     chalGame_simulateQ_chalRelay G₁ D₁ impl h₁]
 
+/-- **A relayed adversary against `G` plays the game on `D` in distribution** when each relayed
+answer, run against the challenge oracle for `G`, is a sample of `D` in distribution. -/
+theorem chalGame_simulateQ_chalRelay_evalDistEq {Z' R' : Type} (G : Z' → ProbComp R')
+    (D : Z → ProbComp R) (impl : Z → OracleComp (ChalSpec Z' R') R)
+    (h : ∀ z, simulateQ (chalImpl G) (impl z) =ᵈ D z) (adv : OracleComp (ChalSpec Z R) Bool) :
+    chalGame G (simulateQ (chalRelay impl) adv) =ᵈ chalGame D adv := by
+  -- Strategy: compose the two simulations; the composite handler agrees with `chalImpl D` in
+  -- distribution query by query.
+  let : MeasurableSpace Bool := ⊤
+  refine EvalDistEq.of_evalDist_eq ?_
+  rw [chalGame, ← QueryImpl.simulateQ_compose, chalGame]
+  refine OracleComp.evalDist_simulateQ_congr _ _ (fun q => ?_) adv
+  rcases q with n | z
+  · simp only [QueryImpl.compose, chalRelay, chalImpl]
+    simp
+  · exact h z
+
+/-- **The challenge advantage of a relayed adversary**, with the relay correct in distribution. -/
+theorem chalAdvantage_eq_chalRelay_of_evalDistEq {Z' R' : Type} (G₀ G₁ : Z' → ProbComp R')
+    (D₀ D₁ : Z → ProbComp R) (impl : Z → OracleComp (ChalSpec Z' R') R)
+    (h₀ : ∀ z, simulateQ (chalImpl G₀) (impl z) =ᵈ D₀ z)
+    (h₁ : ∀ z, simulateQ (chalImpl G₁) (impl z) =ᵈ D₁ z) (adv : OracleComp (ChalSpec Z R) Bool) :
+    chalAdvantage D₀ D₁ adv = chalAdvantage G₀ G₁ (simulateQ (chalRelay impl) adv) := by
+  rw [chalAdvantage, chalAdvantage,
+    (chalGame_simulateQ_chalRelay_evalDistEq G₀ D₀ impl h₀ adv).evalDist_eq,
+    (chalGame_simulateQ_chalRelay_evalDistEq G₁ D₁ impl h₁ adv).evalDist_eq]
+
 /-- **Hybrids**: the game on the first of `K + 1` families is won at most the sum of the
 consecutive challenge advantages more often than on the last. -/
 theorem prEvent_chalGame_le_sum (D : ℕ → Z → ProbComp R) (adv : OracleComp (ChalSpec Z R) Bool) :
@@ -199,6 +227,22 @@ theorem signerGame_le_chalAdvantage {α : Type} (keygen : ProbComp (PK × SK))
         chalAdvantage D₀ D₁ (signerReduction keygen A B main judge) := by
   rw [← chalGame_signerReduction keygen A B D₀, ← chalGame_signerReduction keygen A B D₁]
   exact prEvent_chalGame_le D₀ D₁ _
+
+/-- **Signers equal in distribution give signer-swap games equal in distribution.** -/
+theorem signerGame_evalDistEq {α : Type} (keygen : ProbComp (PK × SK))
+    {signer₁ signer₂ : PK → SK → M → hs.QueryCache → ProbComp (S × hs.QueryCache)}
+    (h : ∀ pk sk msg c, signer₁ pk sk msg c =ᵈ signer₂ pk sk msg c)
+    (main : PK → OracleComp ((unifSpec + hs) + (M →ₒ S)) α)
+    (judge : PK → α → QueryLog (M →ₒ S) → OracleComp (unifSpec + hs) Bool) :
+    signerGame keygen signer₁ main judge =ᵈ signerGame keygen signer₂ main judge := by
+  -- Strategy: the handlers agree in distribution query by query, so the runs do.
+  unfold signerGame
+  refine EvalDistEq.bind_congr_of_support _ fun keys _ => ?_
+  refine (OracleComp.evalDistEq_simulateQ_run _ _ (fun q s => ?_) _ _).bind fun z => ?_
+  · rcases q with t | msg
+    · exact EvalDistEq.refl _
+    · exact (h keys.1 keys.2 msg s.1).map _
+  · exact EvalDistEq.refl _
 
 end Signer
 
