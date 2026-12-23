@@ -65,6 +65,12 @@ The library has these parts:
    categories and a bound written as a sum of terms `count / space`, with a
    kernel-decidable check per parameter set that the bound is at most `2^-λ`
    (`Bound.value_le_of_meets`).
+8. **Lattice-based encryption** (`Assay.Lattice`, Mathlib only): the noise
+   theory that LWE-based FHE schemes share, starting with LWE ciphertexts,
+   their phase under a secret, slot encoding with the truncated pitch
+   `⌊q/p⌋`, and rounding decryption with its noise threshold
+   (`decode_encode_add`). The plan, towards checking OpenFHE, is
+   `docs/planning/PLAN_2026-12_LATTICE_FHE.md`.
 
 **This repository is public.** Never put unpublished findings about a
 reference implementation (counterexamples, crashes, vulnerabilities) here;
@@ -78,7 +84,8 @@ scheme repository.
 The project began as Orbcrypt, a symmetric cipher (HGOE). **The cipher is
 broken** and its code was removed in December 2026; see
 `docs/CIPHER_RETROSPECTIVE.md`. Do not reintroduce cipher code or describe
-the project as an encryption scheme.
+the project as an encryption scheme. `Assay.Lattice` models other designers'
+encryption schemes in order to check them; it is not the cipher.
 
 **Status.** GI ≤ codeword-set equivalence is proved in both directions for
 simple graphs. GI ≤ TI is proved in both directions over `ℚ`
@@ -145,8 +152,8 @@ the modules under `Assay/GroupAction/` and `Assay/Hardness/` must never import
 VCVio or a signature module, and the modules under `Assay/Kat/` import only
 Lean's core, Lean's JSON parser (`Lean.Data.Json`), VCVio's pure algorithms
 (`VCVio.Algorithms.*`) and each other
-(`scripts/check_layering.sh`); the modules under `Assay/Vole/` and
-`Assay/BinaryField/` import only Mathlib and each other, and
+(`scripts/check_layering.sh`); the modules under `Assay/Vole/`,
+`Assay/BinaryField/` and `Assay/Lattice/` import only Mathlib and each other, and
 `Assay/BinaryField/Basic.lean` only Lean's core; `Assay/SecurityLevel.lean`
 imports only Mathlib.
 
@@ -256,6 +263,8 @@ Assay/
   BinaryField/Words.lean            UInt64 XOR, shifts and low bits; arrays built by folds or Array.modify
   BinaryField/Horner.lean           Horner's rule in several lanes at once, on natural numbers; what it computes
   BinaryField/Bytes.lean            Little-endian ofLE / toLE: bits, bounds, inverse bijections on fixed lengths
+  Lattice.lean                      Import file of the lattice layer (Mathlib only)
+  Lattice/Lwe.lean                  LWE ciphertexts: phase, slot encoding, rounding decryption and its noise threshold
   SecurityLevel.lean                NIST categories; a bound as terms count / space; the check that it is at most 2^-λ
 differential/                       Driver of the NIST signature API for the differential tests; toy scheme in C
 gates/                              Shared CI gates (also used by scheme repositories)
@@ -280,6 +289,7 @@ paper/
   signatures/                       Draft paper on the signature library (LaTeX, acmart)
 docs/
   planning/PLAN_2026-12_REDUCTIONS_AND_GA_SIGNATURES.md   The plan
+  planning/PLAN_2026-12_LATTICE_FHE.md                    The lattice and FHE plan
   DEVELOPMENT.md                    Specification
   REDUCTIONS.md                     Reductions as proved
   API_SURFACE.md                    Headline declarations and status
@@ -331,7 +341,7 @@ include, non-exhaustively:
 
 - workstream labels — `workstream`, `ws`, `wu`, and letter prefixes like
   `a1`, `b1c`, `e8a` (even embedded, e.g. `workstreamB_perQueryBound`);
-- phase labels — `phase`, `phase1`, `phase_12`, `stretch`;
+- phase labels — `phase`, `phase1`, `phaseOf_12`, `stretch`;
 - audit finding ids — `audit`, `f02`, `f_15`, `finding`, `cve`;
 - sub-task / work-unit numbers — `3_4`, `step1`, `task2`, `wu4a`;
 - session / PR / branch references — `pr23`, `claude_`, `session_`,
@@ -558,8 +568,8 @@ this repository's own checks:
    (`gates/check_naming.sh`).
 9. Import layering (`scripts/check_layering.sh`): the reductions import only
    Mathlib and each other; the harness only Lean's core, Lean's JSON parser,
-   VCVio's pure algorithms and itself; the VOLE and binary-field layers only Mathlib and
-   themselves, the executable binary-field arithmetic only Lean's core, the
+   VCVio's pure algorithms and itself; the VOLE, binary-field and lattice layers only
+   Mathlib and themselves, the executable binary-field arithmetic only Lean's core, the
    security-level check only Mathlib.
 10. Harness self-test (`lake exe kat_selftest`), built with no warnings.
 11. Template test (`scripts/test_template.sh`): a repository created from
@@ -570,6 +580,7 @@ this repository's own checks:
 | File | Purpose |
 |------|---------|
 | `docs/planning/PLAN_2026-12_REDUCTIONS_AND_GA_SIGNATURES.md` | Plan: phases, modules, risks, decisions |
+| `docs/planning/PLAN_2026-12_LATTICE_FHE.md` | Plan: the lattice layer and FHE, towards OpenFHE |
 | `docs/DEVELOPMENT.md` | Specification of the reductions and the signature library |
 | `docs/REDUCTIONS.md` | Reductions as proved, with known limitations |
 | `docs/API_SURFACE.md` | Headline declarations and status (canonical) |

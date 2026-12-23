@@ -697,6 +697,31 @@ with: AES's `F_{2^8}` and the `F_{2^λ}` of FAEST and SDitH. Elements are natura
   `m + n` is a pair of strings (`byteStringAppendEquiv`). Scheme models count challenges read
   from uniform bytes through these.
 
+## 6a. Lattice-based encryption
+
+`Assay.Lattice` is the noise theory that LWE-based encryption schemes share, in the order of
+the plan in `docs/planning/PLAN_2026-12_LATTICE_FHE.md`: LWE first, then modulus and key
+switching, gadget decomposition, RLWE and RGSW, and blind rotation, which together give the
+correctness of FHEW/TFHE bootstrapping. It imports only Mathlib. Scheme models (OpenFHE's
+first) prove their executable code equal to these definitions and test it differentially
+against the library.
+
+- **LWE ciphertexts** (`Lattice/Lwe.lean`). A ciphertext is a pair `(a, b)` in
+  `(ZMod q)^n × ZMod q`, a product of additive groups, so sums, negation and scalar
+  multiples are componentwise. Its phase under the secret `s` is `b - ⟨a, s⟩`, a
+  `ZMod q`-linear map (`phaseLinear`): every homomorphic operation that is linear in the
+  ciphertexts acts on phases the same way (`phaseOf_add`, `phaseOf_smul`), and the NOT gate
+  `(-a, μ - b)` sends the phase `x` to `μ - x` (`phaseOf_negAdd`). An encryption with mask `a`,
+  plaintext `μ` and noise `e` has phase `μ + e` (`phaseOf_encrypt`).
+- **Slots and decryption.** A message `m < p` is encoded as `m ⌊q/p⌋`, and decryption adds half
+  a slot, `⌊q/(2p)⌋`, and returns `⌊p · x / q⌋` on the representative `x ∈ [0, q)`, as OpenFHE's
+  FHEW code does. When `p` does not divide `q`, the slot of `m` lies `m (q mod p) / p` below
+  its ideal centre. `decode_encode_add` proves decryption correct for noise `e` with
+  `p (|e| + 1) + (p - 1)(q mod p) ≤ p ⌊q/(2p)⌋`, a sufficient condition that charges the
+  truncation at its worst message `p - 1`; for `p ∣ q` it is the usual `|e| < ⌊q/(2p)⌋`
+  (`decode_encode_add_of_dvd`). A sum of encodings that passes `p` slots wraps with a
+  correction of `q mod p` per wrap (`natCast_mul_div_eq`), which is exact when `p ∣ q`.
+
 ## 7. The problem library
 
 `Assay.Problems` (on VCVio) states the hardness assumptions of the modelled

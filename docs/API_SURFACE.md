@@ -203,6 +203,16 @@ Module paths are relative to `Assay/BinaryField/`. Elements are natural numbers 
 | `Assay.BinaryField.hornerStep`, `hornerFold` (Horner's rule in `n` lanes, on natural numbers), `size_hornerFold`, `hornerFold_spec` (lane `j` holds `Σ_{i ≤ k} x_i s_j^(k-i)`), `hornerFold_lt` (inputs below `2^bits` keep every lane below `2^bits`) | `Horner.lean` | Proved |
 | `Assay.testBit_ofLE` (bit `i` of a string's value is bit `i % 8` of byte `i / 8`), `ofLE_lt`, `toLE_spec`, `size_toLE`, `ofLE_toLE`, `toLE_ofLE` (inverse on fixed lengths), `byteStringEquivFin` (strings of length `n` are the numbers below `2^(8n)`), `card_byteString`, `byteStringAppendEquiv` (a string of length `m + n` is a pair), `byteArray_ext_get!`, `byteArray_get!_extract`, `ofLE_mod_two_pow` (the value modulo `2^(8k)` is that of the first `k` bytes) | `Bytes.lean` | Proved |
 
+## Lattice-based encryption (`Assay.Lattice`, Mathlib only)
+
+Module paths are relative to `Assay/Lattice/`.
+
+| Declaration | Module | Status |
+|-------------|--------|--------|
+| `Assay.Lattice.LweCiphertext` (a mask in `(ZMod q)^n` and a body), `LweCiphertext.phaseOf` (`b - ⟨a, s⟩`), `phaseLinear`, `encrypt` (body `⟨a, s⟩ + μ + e`), `negAdd` (`(-a, μ - b)`, FHEW's NOT for `μ = q/4`), `decrypt`, `Assay.Lattice.encode` (`(m mod p) ⌊q/p⌋`), `decode` (add `⌊q/(2p)⌋`, return `⌊p · x / q⌋`) | `Lwe.lean` | Definitions |
+| `Assay.Lattice.LweCiphertext.phaseOf_zero`, `phaseOf_add`, `phaseOf_neg`, `phaseOf_sub`, `phaseOf_smul`, `phaseOf_zsmul` (the phase of linear combinations), `phaseOf_encrypt` (plaintext plus noise), `phaseOf_negAdd` (`μ - phase`) | `Lwe.lean` | Proved |
+| `Assay.Lattice.decode_encode_add` (a phase `m ⌊q/p⌋ + e`, `m < p`, decrypts to `m` when `p (\|e\| + 1) + (p - 1)(q mod p) ≤ p ⌊q/(2p)⌋`), `decode_encode_add_of_dvd` (for `p ∣ q`: `\|e\| < ⌊q/(2p)⌋`), `LweCiphertext.decrypt_encrypt` (correctness of encryption), `natCast_mul_div_eq` (`m ⌊q/p⌋ = encode m - ⌊m/p⌋ (q mod p)`: what a sum of encodings that wraps past `p` carries) | `Lwe.lean` | Proved (a sufficient threshold, not the exact one) |
+
 ## Security levels (`Assay.SecurityLevel`, Mathlib only)
 
 | Declaration | Module | Status |

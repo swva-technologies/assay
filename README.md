@@ -38,8 +38,9 @@ holds what they share. Scheme repositories are listed here once they are
 public.
 
 > The project began as Orbcrypt, a symmetric cipher that turned out to be
-> broken ([retrospective](docs/CIPHER_RETROSPECTIVE.md)). Nothing here
-> encrypts anything.
+> broken ([retrospective](docs/CIPHER_RETROSPECTIVE.md)). Its code is gone;
+> the lattice layer below models other designers' encryption schemes in order
+> to check them.
 
 ## What's inside
 
@@ -52,6 +53,7 @@ public.
 | Problem library | `Assay.Problems` | Each scheme's assumption as a search problem on its key distribution (MCE, SD, regular SD, keyed OWF), reductions between them, random self-reducibility |
 | Stateful signatures | `Assay.SyncEncoding`, `Assay.SyncHierarchy` | Strong unforgeability through byte encodings and two-level (HSS-shaped) hierarchies |
 | Binary fields | `Assay.BinaryField` | Executable `F_2[x] / (modulus)`, proved to be `GaloisField 2 bits`, moduli of AES, FAEST and SDitH proved irreducible |
+| Lattice-based encryption | `Assay.Lattice` | LWE ciphertexts, their phase and noise, slot encoding and rounding decryption with its noise threshold: the start of a noise theory for FHE schemes, towards checking OpenFHE ([plan](docs/planning/PLAN_2026-12_LATTICE_FHE.md)) |
 | Security levels | `Assay.SecurityLevel` | NIST categories; a kernel-decided check that a bound's terms reach `2^-λ` |
 | Test harness | `Assay.Kat` | NIST `.rsp` KATs, ACVP vector sets, and differential tests against a C reference built under ASan and UBSan; no Mathlib |
 | CI gates and template | `gates/`, `template/` | The reusable workflow every scheme repository runs, and `scripts/new_scheme_repo.sh` to create one |
@@ -74,6 +76,7 @@ Zero `sorry`, zero custom axioms: every declaration depends only on `propext`,
 | Chosen-message game hops in the ROM: fresh salts, signers close in total variation, programming signers via an overlay forger, collisions among answers | `RandomOracle.cmaExperiment_le_freshSaltSigner`, `RandomOracle.cmaExperiment_le_of_signer_close`, `RandomOracle.signerGame_progSigner_le`, `RandomOracle.prEvent_nodeCollision_le` | Proved |
 | Hashes outside the game's cache: uniform tables, derivation games up to an overlap or a repeat, keyed-tree views under shifts | `RandomOracle.signerGame_table_evalDistEq`, `RandomOracle.prEvent_realImpl_le_or_overlap`, `RandomOracle.prEvent_worldRun_repeat_le`, `RandomOracle.KeyedTree.hybridView_mapAt_evalDistEq` | Proved |
 | Stateful signatures on encodings and in two-level hierarchies | `SyncEncoding.strongUnforgeableAdvantage_le_reduce`, `SyncHierarchy.strongUnforgeableAdvantage_le` | Proved |
+| LWE decryption: the phase is linear in the ciphertext; a phase `m ⌊q/p⌋ + e` decrypts to `m` within the noise threshold, truncated pitch included | `Lattice.LweCiphertext.phaseOf_add`, `Lattice.decode_encode_add`, `Lattice.LweCiphertext.decrypt_encrypt` | Proved |
 | Binary fields, GGM seed tree, security-level check, harness encodings | `nonempty_algEquiv_galoisField`, `SeedTree.seedAt_eq_descend_of_cover`, `Bound.value_le_of_meets`, `Hex.decode_encode` | Proved |
 
 Every headline declaration, its module and its exact status are in
@@ -125,6 +128,7 @@ Assay/
 ├── Problem/                               The problem library
 ├── Vole/                                  VOLE in the head                         (Mathlib only)
 ├── BinaryField/                           Binary fields                            (Mathlib only)
+├── Lattice/                               LWE-based encryption, noise              (Mathlib only)
 ├── SecurityLevel.lean                     Security-level check                     (Mathlib only)
 └── Kat/                                   KAT, ACVP and differential harness       (no Mathlib)
 differential/                              NIST signature-API driver (C)
