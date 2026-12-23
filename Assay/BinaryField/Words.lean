@@ -8,6 +8,7 @@
 
 module
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+public import Mathlib.Data.Fintype.Basic
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Tactic.IntervalCases
 import Mathlib.Tactic.Linarith
@@ -35,8 +36,8 @@ Scheme models use them to prove what their word-level helpers compute.
 * `Assay.foldl_and_iff`, `foldl_xor_init`, `foldl_xor_lt`, `foldl_xor_lt_of_mem`,
   `foldl_xor_split`, `foldl_xor_ite`, `foldl_bxor`, `foldl_xor_testBit`,
   `foldl_bxor_eq_of_nodup`, `foldl_two_pow_induction`, `foldl_check` — folds over lists.
-* `Assay.testBit_foldl_setBits`, `lt_two_pow_of_testBit`, `or_shiftLeft_eq_xor`,
-  `xor_self_eq_zero_of` — bits of naturals.
+* `Assay.testBit_foldl_setBits`, `foldl_setBits_lt`, `lt_two_pow_of_testBit`,
+  `or_shiftLeft_eq_xor`, `xor_self_eq_zero_of`, `toUInt8_sum_bits` — bits of naturals and bytes.
 * `Assay.set!_or_eq_modify`, `and_testBit_getElem!`, `foldl_range_getElem!`,
   `foldl_range_array_getElem!`, `foldl_push₂_getElem!`, `toList_eq_map_range` — arrays and the
   folds that build or read them.
@@ -46,6 +47,9 @@ Scheme models use them to prove what their word-level helpers compute.
   (`size_concatBlocks`), its entries (`getElem!_concatBlocks`) and its blocks
   (`extract_concatBlocks`, `concatBlocks_extract`); `data_foldl_range_append` — a byte array
   appended block by block is that concatenation.
+* `Assay.bitBlocks` — blocks of given bit widths concatenated from bit `0`, at offsets
+  `bitBlockOff`: its bound (`bitBlocks_lt`), its bits (`testBit_bitBlocks`), XOR-linearity
+  (`bitBlocks_xor`), and the folds that build it (`bitBlocks_fold`, `bitBlocks_fold₂`).
 -/
 
 @[expose] public section
@@ -708,5 +712,129 @@ theorem foldl_xor_lt_of_mem {f : ℕ → ℕ} {n : ℕ} (L : List ℕ) (hf : ∀
   | cons i L ih =>
     exact ih (fun j hj => hf j (List.mem_cons_of_mem _ hj))
       (Nat.xor_lt_two_pow ha (hf i List.mem_cons_self))
+
+
+/-- Setting the bits below `n` that `P` selects gives a number below `2^n`. -/
+theorem foldl_setBits_lt (P : ℕ → Bool) (n : ℕ) :
+    (List.range n).foldl (fun acc i => if P i then acc ||| 1 <<< i else acc) 0 < 2 ^ n :=
+  lt_two_pow_of_testBit fun i hi => by
+    rw [testBit_foldl_setBits, Bool.and_eq_true, decide_eq_true_iff] at hi; exact hi.1
+
+/-- A byte is the sum of its bits times their powers of two. -/
+theorem toUInt8_sum_bits : ∀ b : UInt8,
+    (∑ k : Fin 8, (b.toNat >>> (k : ℕ)) % 2 * 2 ^ (k : ℕ)).toUInt8 = b := by
+  decide +kernel
+
+/-! ## Concatenated bit blocks -/
+
+/-- The offset of block `n`: the widths of the blocks before it. -/
+def bitBlockOff (w : ℕ → ℕ) (n : ℕ) : ℕ := ∑ t ∈ range n, w t
+
+/-- Blocks `F 0, …, F (n-1)` of widths `w`, concatenated from bit `0`. -/
+def bitBlocks (w F : ℕ → ℕ) : ℕ → ℕ
+  | 0 => 0
+  | n + 1 => bitBlocks w F n ^^^ (F n <<< bitBlockOff w n)
+
+/-- Blocks below their widths concatenate to a number below `2 ^ bitBlockOff w n`. -/
+theorem bitBlocks_lt {w F : ℕ → ℕ} {n : ℕ} (hF : ∀ t < n, F t < 2 ^ w t) :
+    bitBlocks w F n < 2 ^ bitBlockOff w n := by
+  induction n with
+  | zero => simp [bitBlocks, bitBlockOff]
+  | succ n ih =>
+    have h1 := ih fun t ht => hF t (by omega)
+    have h2 := hF n (by omega)
+    rw [bitBlocks, show bitBlockOff w (n + 1) = bitBlockOff w n + w n by
+      simp [bitBlockOff, sum_range_succ]]
+    apply Nat.xor_lt_two_pow
+    · exact lt_of_lt_of_le h1 (Nat.pow_le_pow_right (by omega) (by omega))
+    · rw [Nat.shiftLeft_eq, pow_add, mul_comm (2 ^ bitBlockOff w n)]
+      exact Nat.mul_lt_mul_of_pos_right h2 (by positivity)
+
+/-- `bitBlocks` is XOR-linear in its blocks. -/
+theorem bitBlocks_xor (w F G : ℕ → ℕ) (n : ℕ) :
+    bitBlocks w (fun k => F k ^^^ G k) n = bitBlocks w F n ^^^ bitBlocks w G n := by
+  induction n with
+  | zero => simp [bitBlocks]
+  | succ n ih =>
+    simp only [bitBlocks, ih, Nat.shiftLeft_xor_distrib]
+    ac_rfl
+
+/-- `bitBlocks` depends only on the first `n` blocks. -/
+theorem bitBlocks_congr {w F G : ℕ → ℕ} {n : ℕ} (h : ∀ k < n, F k = G k) :
+    bitBlocks w F n = bitBlocks w G n := by
+  induction n with
+  | zero => rfl
+  | succ n ih => simp only [bitBlocks, ih fun k hk => h k (by omega), h n (by omega)]
+
+/-- Bit `d` of block `k` of a concatenation is bit `d` of `F k`. -/
+theorem testBit_bitBlocks {w F : ℕ → ℕ} {n : ℕ} (hF : ∀ t < n, F t < 2 ^ w t) {k d : ℕ}
+    (hk : k < n) (hd : d < w k) :
+    (bitBlocks w F n).testBit (bitBlockOff w k + d) = (F k).testBit d := by
+  induction n with
+  | zero => omega
+  | succ n ih =>
+    rw [bitBlocks, Nat.testBit_xor, Nat.testBit_shiftLeft]
+    rcases Nat.lt_or_ge k n with hkn | hkn
+    · rw [ih (fun t ht => hF t (by omega)) hkn]
+      have : bitBlockOff w k + d < bitBlockOff w n := by
+        have : bitBlockOff w (k + 1) ≤ bitBlockOff w n := sum_le_sum_of_subset (by
+          intro x; simp only [mem_range]; omega)
+        simp only [bitBlockOff, sum_range_succ] at this ⊢; omega
+      simp [show ¬ bitBlockOff w n ≤ bitBlockOff w k + d by omega]
+    · obtain rfl : k = n := by omega
+      have h1 := bitBlocks_lt (w := w) (F := F) (n := k) (fun t ht => hF t (by omega))
+      rw [Nat.testBit_lt_two_pow (lt_of_lt_of_le h1 (Nat.pow_le_pow_right (by omega) (by omega)))]
+      simp [show bitBlockOff w k + d - bitBlockOff w k = d by omega]
+
+/-- A concatenation is its first block followed by the shifted others. -/
+theorem bitBlocks_cons (w F : ℕ → ℕ) (n : ℕ) :
+    bitBlocks w F (n + 1) =
+      F 0 ^^^ (bitBlocks (fun k => w (k + 1)) (fun k => F (k + 1)) n <<< w 0) := by
+  induction n with
+  | zero => simp [bitBlocks, bitBlockOff]
+  | succ n ih =>
+    rw [bitBlocks, ih, bitBlocks, Nat.shiftLeft_xor_distrib, Nat.xor_assoc, ← Nat.shiftLeft_add]
+    congr 3
+    simp only [bitBlockOff, sum_range_succ']
+
+/-- A fold that ORs each block in at a running offset computes `bitBlocks`. -/
+theorem bitBlocks_fold (w : ℕ → ℕ) (G : ℕ → ℕ → ℕ) (n : ℕ) (hG : ∀ t < n, ∀ o, G t o < 2 ^ w t) :
+    (List.range n).foldl (fun (b : ℕ × ℕ) a => (b.1 ||| G a b.2 <<< b.2, b.2 + w a)) (0, 0) =
+      (bitBlocks w (fun k => G k (bitBlockOff w k)) n, bitBlockOff w n) := by
+  induction n with
+  | zero => simp [bitBlocks, bitBlockOff]
+  | succ n ih =>
+    rw [List.range_succ, List.foldl_append, ih fun t ht => hG t (by omega), List.foldl_cons,
+      List.foldl_nil, or_shiftLeft_eq_xor (bitBlocks_lt fun t ht => hG t (by omega) _)]
+    simp [bitBlocks, bitBlockOff, sum_range_succ]
+
+/-- Two concatenations built by one fold, with a running offset. -/
+theorem bitBlocks_fold₂ (w : ℕ → ℕ) (A B : ℕ → ℕ → ℕ) (n : ℕ)
+    (hA : ∀ t < n, ∀ o, A t o < 2 ^ w t) (hB : ∀ t < n, ∀ o, B t o < 2 ^ w t) :
+    (List.range n).foldl (fun (b : ℕ × ℕ × ℕ) a =>
+        (b.1 ||| A a b.2.2 <<< b.2.2, b.2.1 ||| B a b.2.2 <<< b.2.2, b.2.2 + w a)) (0, 0, 0) =
+      (bitBlocks w (fun k => A k (bitBlockOff w k)) n,
+        bitBlocks w (fun k => B k (bitBlockOff w k)) n, bitBlockOff w n) := by
+  induction n with
+  | zero => simp [bitBlocks, bitBlockOff]
+  | succ n ih =>
+    rw [List.range_succ, List.foldl_append, ih (fun t ht => hA t (by omega))
+      (fun t ht => hB t (by omega)), List.foldl_cons, List.foldl_nil,
+      or_shiftLeft_eq_xor (bitBlocks_lt fun t ht => hA t (by omega) _),
+      or_shiftLeft_eq_xor (bitBlocks_lt fun t ht => hB t (by omega) _)]
+    simp [bitBlocks, bitBlockOff, sum_range_succ]
+
+/-- Offsets depend only on the widths before them. -/
+theorem bitBlockOff_congr {w w' : ℕ → ℕ} {n : ℕ} (h : ∀ k < n, w k = w' k) {k : ℕ} (hk : k ≤ n) :
+    bitBlockOff w k = bitBlockOff w' k :=
+  sum_congr rfl fun t ht => h t (by rw [mem_range] at ht; omega)
+
+/-- Concatenations depend only on the first `n` widths. -/
+theorem bitBlocks_congr_w {w w' F : ℕ → ℕ} {n : ℕ} (h : ∀ k < n, w k = w' k) :
+    bitBlocks w F n = bitBlocks w' F n := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    simp only [bitBlocks, ih fun k hk => h k (by omega), bitBlockOff_congr h (Nat.le_succ n)]
 
 end Assay

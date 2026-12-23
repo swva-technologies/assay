@@ -14,6 +14,7 @@ public import Mathlib.Data.ZMod.Basic
 public import Mathlib.RingTheory.AdjoinRoot
 public import Mathlib.FieldTheory.Finite.Extension
 public import Mathlib.FieldTheory.Finite.GaloisField
+import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.Ring
 
 /-!
@@ -33,6 +34,8 @@ multiplication by `x^k`, `Assay.clmul` is the product of polynomials, and
 * `Assay.natDegree_prod_range_le`: a product of polynomials over `F_2` has degree at most the sum
   of its factors' bounds.
 * `Assay.adjoinRoot_add_self`: every element of a quotient of `F_2[x]` is its own negative.
+* `Assay.monic_toPoly`, `Assay.toPoly_foldl_shift`: nonzero numbers are monic polynomials, and
+  shift-and-add over the low `n` bits of `a` multiplies by `a mod 2^n`.
 * `Assay.BinaryField.elem_xor`, `Assay.BinaryField.elem_mul`: read in
   `AdjoinRoot modulus`, XOR is addition and `Assay.BinaryField.mul` is multiplication;
   `Assay.BinaryField.elem_foldl_xor` turns an XOR fold into a sum.
@@ -351,6 +354,55 @@ def clmulBits : ℕ → ℕ → ℕ → ℕ
 /-- One is the constant polynomial `1`. -/
 theorem toPoly_one : toPoly 1 = 1 := by
   ext i; rw [coeff_toPoly, coeff_one]; rcases i with _ | i <;> simp [bitF2, Nat.testBit_succ]
+
+/-- A nonzero number is a monic polynomial over `F_2`. -/
+theorem monic_toPoly {a : ℕ} (ha : a ≠ 0) : (toPoly a).Monic := by
+  -- The leading coefficient is a nonzero element of `ZMod 2`, so it is `1`.
+  have hne : toPoly a ≠ 0 := fun h => ha (toPoly_injective (by rw [h, toPoly_zero]))
+  unfold Polynomial.Monic
+  have := Polynomial.leadingCoeff_ne_zero.2 hne
+  generalize (toPoly a).leadingCoeff = c at this ⊢
+  fin_cases c
+  · exact absurd rfl this
+  · rfl
+
+/-- The low `n + 1` bits are the low `n` bits plus `x^n` when bit `n` is set. -/
+theorem toPoly_mod_two_pow_succ (a n : ℕ) :
+    toPoly (a % 2 ^ (n + 1)) = toPoly (a % 2 ^ n) + (if a.testBit n then X ^ n else 0) := by
+  -- As numbers, the low `n + 1` bits are the low `n` bits XOR bit `n`.
+  have : a % 2 ^ (n + 1) = a % 2 ^ n ^^^ (if a.testBit n then 2 ^ n else 0) := by
+    apply Nat.eq_of_testBit_eq
+    intro j
+    rw [Nat.testBit_xor, Nat.testBit_mod_two_pow, Nat.testBit_mod_two_pow]
+    split_ifs with h
+    · rw [Nat.testBit_two_pow]
+      by_cases hj : j = n
+      · subst hj; simp [h]
+      · rcases Nat.lt_or_gt_of_ne hj with hl | hl
+        · simp [hl, show j < n + 1 by omega, show n ≠ j by omega]
+        · simp [show ¬ j < n + 1 by omega, show ¬ j < n by omega, show n ≠ j by omega]
+    · rw [Nat.zero_testBit, Bool.xor_false]
+      by_cases hj : j = n
+      · subst hj; simp [h]
+      · rcases Nat.lt_or_gt_of_ne hj with hl | hl
+        · simp [hl, show j < n + 1 by omega]
+        · simp [show ¬ j < n + 1 by omega, show ¬ j < n by omega]
+  rw [this, toPoly_xor]
+  split_ifs
+  · rw [← Nat.one_shiftLeft, toPoly_shiftLeft, toPoly_one, mul_one]
+  · rw [toPoly_zero]
+
+/-- Shift-and-add over the low `n` bits of `a` multiplies `b` by the low `n` bits of `a`. -/
+theorem toPoly_foldl_shift (a b n : ℕ) :
+    toPoly ((List.range n).foldl (fun acc d => acc ^^^ ((if a.testBit d then b else 0) <<< d))
+      0) = toPoly (a % 2 ^ n) * toPoly b := by
+  -- One more bit adds `x^n · b` exactly when bit `n` is set.
+  induction n with
+  | zero => simp [toPoly_zero, Nat.mod_one]
+  | succ n ih =>
+    rw [List.range_succ, List.foldl_append, List.foldl_cons, List.foldl_nil, toPoly_xor, ih,
+      toPoly_mod_two_pow_succ, add_mul, toPoly_shiftLeft]
+    split_ifs <;> simp [toPoly_zero, mul_comm]
 
 /-- Below `2^k`, `toPoly a` is the sum of its first `k` monomials. -/
 theorem toPoly_eq_sum_range {a k : ℕ} (ha : a < 2 ^ k) :

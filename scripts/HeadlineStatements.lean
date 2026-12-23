@@ -1254,6 +1254,12 @@ example {F : Type} [Field F] {c L : ℕ} (f : Fin c → MvPolynomial (Fin L) F) 
       ∑ k, γ k * Assay.Vole.checkValue (f k) d Q Δ :=
   Assay.Vole.checkValue_batch f γ d Q Δ
 
+example {F : Type} [Field F] {c L : ℕ} (f : Fin c → MvPolynomial (Fin L) F) (γ : Fin c → F)
+    (d : ℕ) (V w : Fin L → F) :
+    Assay.Vole.checkPoly (Assay.Vole.batch f γ) d V w =
+      ∑ k, Polynomial.C (γ k) * Assay.Vole.checkPoly (f k) d V w :=
+  Assay.Vole.checkPoly_batch f γ d V w
+
 -- One round with a bad first challenge: `Pr[bad] + k / |β|`.
 example {α β : Type} [Fintype α] [Fintype β] (P : α × β → Prop) [DecidablePred P]
     (A : α → Prop) [DecidablePred A] {k : ℕ}
@@ -1451,6 +1457,19 @@ example (F : Assay.BinaryField) (hF : F.WellFormed) (n : ℕ) (s xs : Array ℕ)
 -- Byte strings of length `n` are the numbers below `2^(8n)`, little-endian.
 example (n : ℕ) : {b : ByteArray // b.size = n} ≃ Fin (2 ^ (8 * n)) := Assay.byteStringEquivFin n
 example (b : ByteArray) : Assay.toLE (Assay.ofLE b) b.size = b := Assay.toLE_ofLE b
+
+-- Shift-and-add over the low `n` bits of `a` multiplies `b` by `a mod 2^n`, as polynomials.
+example (a b n : ℕ) :
+    Assay.toPoly ((List.range n).foldl
+      (fun acc d => acc ^^^ ((if a.testBit d then b else 0) <<< d)) 0) =
+      Assay.toPoly (a % 2 ^ n) * Assay.toPoly b :=
+  Assay.toPoly_foldl_shift a b n
+
+-- Blocks of given widths concatenated from bit `0`: bit `d` of block `k` is bit `d` of `F k`.
+example {w F : ℕ → ℕ} {n : ℕ} (hF : ∀ t < n, F t < 2 ^ w t) {k d : ℕ} (hk : k < n)
+    (hd : d < w k) :
+    (Assay.bitBlocks w F n).testBit (Assay.bitBlockOff w k + d) = (F k).testBit d :=
+  Assay.testBit_bitBlocks hF hk hd
 
 end BinaryField
 
