@@ -31,6 +31,12 @@ public import Assay.RandomOracle.Sampling
 public import Assay.RandomOracle.ChallengeOracle
 public import Assay.RandomOracle.KeyedGenerator
 public import Assay.RandomOracle.KeyedTree
+public import Assay.RandomOracle.KeyedTreeShift
+public import Assay.RandomOracle.DerivationOverlap
+public import Assay.RandomOracle.FreshDerivations
+public import Assay.RandomOracle.TableOracle
+public import Assay.RandomOracle.RepeatFlag
+public import Assay.RandomOracle.FreshTable
 public import Assay.SyncEncoding
 public import Assay.SyncHierarchy
 

@@ -630,6 +630,23 @@ steps, stated once.
   (`RandomOracle/KeyedGenerator.lean`: `keyedReal`, `keyedIdeal`) through the named relay
   `treeRelay`, and the steps add up (`prEvent_chalGame_hybridView_le`). The tree's only
   obligation is that a marked node's ideal outputs give its children fresh keys.
+- **A hash outside the game's cache** (`RandomOracle/TableOracle.lean`,
+  `RandomOracle/DerivationOverlap.lean`, `RandomOracle/FreshDerivations.lean`,
+  `RandomOracle/RepeatFlag.lean`, `RandomOracle/FreshTable.lean`,
+  `RandomOracle/KeyedTreeShift.lean`). A scheme may evaluate a hash on a finite domain as a
+  plain function. In the random-oracle model it is a uniform table, which a lazy oracle with
+  private coins reproduces (`romImpl_run'_evalDistEq_table`), and the signer-swap game runs as one
+  program in a world that holds the oracle (`worldRun`, `signerGame_table_evalDistEq`). When the
+  signer reads some points through VCVio's secret encodings, the real derivation game and the
+  ideal one (an independent table) differ only once an input is both derived and asked at its
+  encoding (`prEvent_realImpl_le_or_overlap`). Derivations drawn afresh replace the ideal table up
+  to a repeated derivation (`prEvent_idealImpl_le_freshImpl_add`), and the fresh game keeps only
+  the derived inputs (`domainImpl`), so derived answers can move under any map that keeps the
+  uniform law. Only signing raises the repeat flag in the signer-swap game
+  (`prEvent_worldRun_repeat_le`, with VCVio's state-dependent slack), and the fresh game's judge
+  is a table game again (`prEvent_domainImpl_judge_eq_table`). In a keyed tree's hybrid view, what
+  an ideally drawn node shows can be changed by any map that keeps its outputs' law and the
+  children's keys (`hybridView_mapAt_evalDistEq`).
 
 A scheme fits the generic proof by giving its field, its blocks `ι` (the leaf labels read
 through its basis) and its constraint polynomials, and by proving that its reference

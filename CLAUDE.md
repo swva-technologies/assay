@@ -209,6 +209,12 @@ Assay/
   RandomOracle/ChallengeOracle.lean Multi-query challenge oracles; swapping a signer's sampled distribution costs one named reduction's advantage
   RandomOracle/KeyedGenerator.lean  Keyed generators at public points (a fresh key per list of points) as challenge families
   RandomOracle/KeyedTree.lean       GGM trees with marked paths: their views look ideal, depth by depth, at the keyed generator's advantages
+  RandomOracle/TableOracle.lean     A random oracle on a finite domain as a uniform table; the signer-swap game as one program in a world
+  RandomOracle/DerivationOverlap.lean Real and ideal derivation games differ only once an input is derived and asked at its encoding
+  RandomOracle/FreshDerivations.lean Derivations drawn afresh, up to a repeated derivation; the game keeps only the derived inputs
+  RandomOracle/KeyedTreeShift.lean  A hybrid view is invariant under changing what one ideally drawn node shows
+  RandomOracle/RepeatFlag.lean      A flag raised with state-dependent probability; the repeat flag in the signer-swap game
+  RandomOracle/FreshTable.lean      The fresh-derivation game's judge is a table game with derivations drawn fresh
   SyncEncoding.lean                 Stateful signatures on encodings of another's keys and signatures: strong unforgeability carries over
   SyncHierarchy.lean                Two-level stateful signatures (outer certifies inner keys): SUF-CMA ≤ outer + Σ over outer epochs of inner
   SeedTree.lean                     GGM seed tree: rebuild from the published cover recovers the revealed leaves

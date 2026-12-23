@@ -1673,3 +1673,92 @@ example (G : Type) [Group G] [SampleableType G] (X : Type) [MulAction G X] [Deci
   Assay.mkCanonSelfReduction_bound G X cf s base adv
 
 end Problems
+
+section TableOracle
+
+open OracleSpec OracleComp Assay.RandomOracle SecretEncoding
+open scoped ENNReal
+
+-- A lazy random oracle with private coins is a uniform table drawn first.
+example {D R : Type} [DecidableEq D] [Finite D] [SampleableType R] [SampleableType (D → R)]
+    {α : Type} (oa : OracleComp (unifSpec + (D →ₒ R)) α) (c : (D →ₒ R).QueryCache) :
+    (simulateQ (D →ₒ R).romImpl oa).run' c =ᵈ
+      (do let g ← $ᵗ (D → R)
+          simulateQ (unifFwdAnswerImpl (QueryImpl.ofFn (tableExtending c g))) oa) :=
+  romImpl_run'_evalDistEq_table oa c
+
+-- Real and ideal derivation games differ only once an input is both derived and asked at its
+-- encoding.
+example {ι : Type} {pub : OracleSpec ι} {S X R : Type} (E : SecretEncoding pub S X R)
+    [DecidableEq ι] [DecidableEq X] [∀ t, SampleableType (pub.Range t)] [SampleableType R]
+    (s : S) {α : Type} (oa : OracleComp (pub.withDerivations X R) α)
+    (P : α × pub.QueryCache → Prop) :
+    Pr{let z ← (simulateQ (E.realImpl s) oa).run ∅}[P z] ≤
+      Pr{let z ← (simulateQ (idealImpl pub X R) oa).run (∅, ∅)}[
+        P (z.1, overlapMerge E s z.2) ∨
+          ∃ x, (z.2.2 x).isSome ∧ (z.2.1 (E.enc s x)).isSome] :=
+  prEvent_realImpl_le_or_overlap E s oa P
+
+-- Derivations drawn afresh, up to a repeated derivation.
+example {ι : Type} [DecidableEq ι] {pub : OracleSpec ι} [∀ t, SampleableType (pub.Range t)]
+    {X R : Type} [DecidableEq X] [SampleableType R] {α : Type}
+    (oa : OracleComp (pub.withDerivations X R) α) (st : SplitCache pub X R)
+    (P : α × SplitCache pub X R → Prop) :
+    Pr{let z ← (simulateQ (idealImpl pub X R) oa).run st}[P z] ≤
+      Pr{let z ← (simulateQ (freshImpl pub X R) oa).run st}[P z] +
+        Pr{let z ← (simulateQ (idealRepeatImpl pub X R) oa).run (st, false)}[z.2.2 = true] :=
+  prEvent_idealImpl_le_freshImpl_add oa st P
+
+-- The fresh-derivation game's judge is a table game with derivations drawn fresh.
+example {ι : Type} [DecidableEq ι] {hs : OracleSpec ι} [∀ t, SampleableType (hs.Range t)]
+    {M S PK SK D R X : Type} [DecidableEq D] [Finite D] [SampleableType R]
+    [SampleableType (D → R)] {α : Type} (keygen : ProbComp (PK × SK))
+    (signer : PK → SK → M → hs.QueryCache →
+      OracleComp ((D →ₒ R).withDerivations X R) (S × hs.QueryCache))
+    (main : PK → OracleComp ((unifSpec + (hs + (D →ₒ R))) + (M →ₒ S)) α)
+    (judge : PK → α → QueryLog (M →ₒ S) → OracleComp (unifSpec + (hs + (D →ₒ R))) Bool) :
+    Pr{let keys ← keygen
+       let z ← (simulateQ (domainImpl (D →ₒ R) X R)
+        (worldRun ((D →ₒ R).withDerivationsLift X R) (signer keys.1 keys.2) (main keys.1)
+          (judge keys.1))).run (∅, ∅)}[z.1 = true] =
+      Pr{let b ← (do
+          let g ← $ᵗ (D → R)
+          signerGame keygen
+            (fun pk sk m c => simulateQ (unifFwdAnswerImpl (QueryImpl.ofFn g))
+              (simulateQ (freshDeriveImpl (D →ₒ R) X R) (signer pk sk m c)))
+            (fun pk => simulateQ (tableAnswerCma hs M S g) (main pk))
+            (fun pk a log => simulateQ (tableAnswer hs g) (judge pk a log)))}[b = true] :=
+  prEvent_domainImpl_judge_eq_table keygen signer main judge
+
+-- A hybrid view is invariant under changing what one ideally drawn node shows.
+example {K X Y : Type} (T : KeyedTree K X Y) (ideal : X → ProbComp Y) (d α₀ : ℕ)
+    (φ f : List Y → List Y) (hf : f [] = [])
+    (hφ : φ <$> (T.points α₀).mapM ideal =ᵈ (T.points α₀).mapM ideal)
+    (hkeys : α₀ < T.inner → ∀ outs, T.childKeys α₀ (φ outs) = T.childKeys α₀ outs)
+    (hreveal : ∀ outs, T.reveal α₀ (φ outs) = f (T.reveal α₀ outs)) (k : K)
+    (hd : Nat.log 2 (α₀ + 1) < d) :
+    TreeView.mapAt α₀ f <$> T.hybridView ideal d k =ᵈ T.hybridView ideal d k :=
+  KeyedTree.hybridView_mapAt_evalDistEq T ideal d α₀ φ f hf hφ hkeys hreveal k hd
+
+-- The repeat flag in the signer-swap game: only signing raises it.
+example {κ : Type} [DecidableEq κ] {hs : OracleSpec κ} [∀ t, SampleableType (hs.Range t)]
+    {M S D R X : Type} [DecidableEq D] [DecidableEq X] [SampleableType R]
+    (signer : M → hs.QueryCache → OracleComp ((D →ₒ R).withDerivations X R) (S × hs.QueryCache))
+    {α : Type} (main : OracleComp ((unifSpec + (hs + (D →ₒ R))) + (M →ₒ S)) α)
+    (judge : α → QueryLog (M →ₒ S) → OracleComp (unifSpec + (hs + (D →ₒ R))) Bool)
+    (ρ : hs.QueryCache → ℝ≥0∞) (κ' : (X →ₒ R).QueryCache → ℝ≥0∞) {ζ β g : ℝ≥0∞}
+    (hρ : ∀ c t u, ρ (c.cacheQuery t u) ≤ ρ c + 1)
+    (hsign : ∀ msg c st,
+      Pr{let z ← (simulateQ (idealRepeatImpl (D →ₒ R) X R) (signer msg c)).run (st, false)}[
+        z.2.2 = true] ≤ ζ + (ρ c + κ' st.2) * β)
+    (hgrow : ∀ msg c st, ∀ z ∈ support ((simulateQ (idealRepeatImpl (D →ₒ R) X R)
+      (signer msg c)).run (st, false)), ρ z.1.2 + κ' z.2.1.2 ≤ ρ c + κ' st.2 + g)
+    {qS qH : ℕ} (hS : main.IsQueryBoundP (IsWorldSignQuery hs M S D R) qS)
+    (hH : main.IsQueryBoundP (IsWorldHashQuery hs M S D R) qH) (st₀ : SplitCache (D →ₒ R) X R) :
+    Pr{let z ← (simulateQ (idealRepeatImpl (D →ₒ R) X R)
+          (worldRun ((D →ₒ R).withDerivationsLift X R) signer main judge)).run (st₀, false)}[
+        z.2.2 = true] ≤
+      qS * ζ + (qS * (ρ ∅ + κ' st₀.2) + qS * qH + qS.choose 2 * g) * β :=
+  prEvent_worldRun_repeat_le signer main judge ρ κ' hρ hsign hgrow hS hH st₀
+
+end TableOracle

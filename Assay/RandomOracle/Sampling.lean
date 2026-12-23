@@ -24,6 +24,12 @@ Bounds used by the game hops of byte-level schemes:
   bytes, or the last `n` bytes of a uniform byte string, lies in a set `B` with probability at most
   `|B|` over the number of values.
 * `uniformBytes`: a uniform byte string of a given length.
+* `prEvent_bind_le_add_const`, `prEvent_bind_le_add_const_of_mem_support`,
+  `prEvent_bind_bind_or_le`: event bounds that survive a common draw.
+* `measureETVDist_congr_left_of_evalDistEq`, `measureETVDist_congr_right_of_evalDistEq`: total
+  variation depends only on the distributions.
+* `run_mapM_map`, `mapM_congr_mem`, `length_forall_of_mem_support_mapM`: lists of steps.
+* `draws_first_evalDistEq`: two independent uniform draws commute to the front.
 -/
 
 @[expose] public section
@@ -203,5 +209,132 @@ theorem uniformBytes_xor_evalDistEq (n A : ℕ) (hA : A < 2 ^ (8 * n)) :
     Subtype.val
   rw [Functor.map_map] at h
   exact h
+
+/-! ## Binds, lists of steps and events -/
+
+open scoped ENNReal
+
+/-- A split of a continuation event into another continuation event and a constant survives a
+common draw. -/
+theorem prEvent_bind_le_add_const {α β γ : Type} (mx : ProbComp α)
+    (f : α → ProbComp β) (g : α → ProbComp γ) (P : β → Prop) (Q : γ → Prop)
+    {ε : ℝ≥0∞}
+    (h : ∀ a, Pr{let y ← f a}[P y] ≤ Pr{let y ← g a}[Q y] + ε) :
+    Pr{let y ← mx >>= f}[P y] ≤ Pr{let y ← mx >>= g}[Q y] + ε := by
+  let _ : MeasurableSpace α := ⊤
+  rw [prEvent_bind_eq_lintegral_of_discrete, prEvent_bind_eq_lintegral_of_discrete]
+  calc ∫⁻ a, Pr{let y ← f a}[P y] ∂𝒟[mx]
+      ≤ ∫⁻ a, (Pr{let y ← g a}[Q y] + ε) ∂𝒟[mx] := MeasureTheory.lintegral_mono h
+    _ = ∫⁻ a, Pr{let y ← g a}[Q y] ∂𝒟[mx] + ε * 𝒟[mx] Set.univ := by
+        rw [MeasureTheory.lintegral_add_right _ measurable_const, MeasureTheory.lintegral_const]
+    _ ≤ _ := add_le_add le_rfl (mul_le_of_le_one_right' (evalDist_apply_univ_le_one _))
+
+/-- The same, with the split asked only on the possible outputs. -/
+theorem prEvent_bind_le_add_const_of_mem_support {α β γ : Type} (mx : ProbComp α)
+    (f : α → ProbComp β) (g : α → ProbComp γ) (P : β → Prop) (Q : γ → Prop)
+    {ε : ℝ≥0∞}
+    (h : ∀ a ∈ support mx, Pr{let y ← f a}[P y] ≤ Pr{let y ← g a}[Q y] + ε) :
+    Pr{let y ← mx >>= f}[P y] ≤ Pr{let y ← mx >>= g}[Q y] + ε := by
+  rw [bind_eq_attach_bind mx f, bind_eq_attach_bind mx g]
+  exact prEvent_bind_le_add_const _ _ _ P Q fun a => h a.1 a.2
+
+/-- An event `P ∨ Q` after two draws is at most the sum of the events `P` and `Q`. -/
+theorem prEvent_bind_bind_or_le {α β : Type} (mx : ProbComp α) (f : α → ProbComp β)
+    (P Q : α → β → Prop) :
+    Pr{let x ← mx; let y ← f x}[P x y ∨ Q x y] ≤
+      Pr{let x ← mx; let y ← f x}[P x y] + Pr{let x ← mx; let y ← f x}[Q x y] := by
+  let _ : MeasurableSpace α := ⊤
+  simp only [prEvent_bind_bind_eq_lintegral_of_discrete]
+  rw [← MeasureTheory.lintegral_add_left Measurable.of_discrete]
+  exact MeasureTheory.lintegral_mono fun x => prEvent_or_le _ _ _
+
+/-- Total variation reads the second computation only through its law. -/
+theorem measureETVDist_congr_right_of_evalDistEq {α : Type} [MeasurableSpace α]
+    (mx : ProbComp α) {my my' : ProbComp α} (h : my =ᵈ my') :
+    measureETVDist mx my = measureETVDist mx my' := by
+  unfold measureETVDist; rw [h.evalDist_eq]
+
+/-- Total variation reads the first computation only through its law. -/
+theorem measureETVDist_congr_left_of_evalDistEq {α : Type} [MeasurableSpace α]
+    {mx mx' : ProbComp α} (my : ProbComp α) (h : mx =ᵈ mx') :
+    measureETVDist mx my = measureETVDist mx' my := by
+  unfold measureETVDist; rw [h.evalDist_eq]
+
+/-- A list of stateful steps with each answer mapped by `φ` at its element is the list of steps
+with the answers mapped. -/
+theorem run_mapM_map {σ α β : Type} (f : α → StateT σ ProbComp β) (φ : α → β → β) :
+    ∀ (l : List α) (s : σ), (l.mapM fun a => φ a <$> f a).run s =
+      (fun z => (List.zipWith φ l z.1, z.2)) <$> (l.mapM f).run s
+  | [], s => by simp
+  | a :: l, s => by
+    simp only [List.mapM_cons, StateT.run_bind, StateT.run_pure, map_bind,
+      bind_map_left]
+    refine bind_congr fun z => ?_
+    rw [run_mapM_map f φ l z.2]
+    simp [Functor.map_map]
+
+/-- Lists of steps agreeing on the list's elements agree. -/
+theorem mapM_congr_mem {m : Type → Type} [Monad m] [LawfulMonad m] {α β : Type} {f g : α → m β} :
+    ∀ {l : List α}, (∀ a ∈ l, f a = g a) → l.mapM f = l.mapM g
+  | [], _ => rfl
+  | a :: l, h => by
+    rw [List.mapM_cons, List.mapM_cons, h a (by simp),
+      mapM_congr_mem (l := l) fun b hb => h b (by simp [hb])]
+
+/-- Outputs of a list of steps: as many as the list, each one an output of its step. -/
+theorem length_forall_of_mem_support_mapM {ι α β : Type} {spec : OracleSpec ι}
+    (f : α → OracleComp spec β) (P : β → Prop) (hf : ∀ a, ∀ y ∈ support (f a), P y) :
+    ∀ (l : List α) (outs : List β), outs ∈ support (l.mapM f) →
+      outs.length = l.length ∧ ∀ y ∈ outs, P y
+  | [], outs, h => by simp at h; subst h; simp
+  | a :: l, outs, h => by
+    simp only [List.mapM_cons, bind_pure_comp, support_bind, support_map, Set.mem_iUnion,
+      Set.mem_image] at h
+    obtain ⟨b, hb, outs', hout, rfl⟩ := h
+    obtain ⟨h1, h2⟩ := length_forall_of_mem_support_mapM f P hf l outs' hout
+    refine ⟨by simp [h1], fun y hy => ?_⟩
+    rcases List.mem_cons.1 hy with rfl | hy
+    · exact hf a y hb
+    · exact h2 y hy
+
+/-- Two uniform draws commute to the front of two independent computations. -/
+theorem draws_first_evalDistEq {Z β γ C1 C2 : Type} [SampleableType C1] [SampleableType C2]
+    (GQ : ProbComp Z) (B : ProbComp β) (F : Z → β → C1 → C2 → γ) :
+    (do
+      let z ← GQ
+      let b ← B
+      let c1 ← $ᵗ C1
+      let c2 ← $ᵗ C2
+      pure (F z b c1 c2)) =ᵈ
+    (do
+      let c1 ← $ᵗ C1
+      let c2 ← $ᵗ C2
+      let z ← GQ
+      let b ← B
+      pure (F z b c1 c2)) := by
+  let W : ProbComp (C1 × C2) := do
+    let c1 ← $ᵗ C1
+    let c2 ← $ᵗ C2
+    pure (c1, c2)
+  have hL : (do
+      let z ← GQ
+      let b ← B
+      let c1 ← $ᵗ C1
+      let c2 ← $ᵗ C2
+      pure (F z b c1 c2)) =
+        (GQ >>= fun z => B >>= fun b => W >>= fun w => pure (F z b w.1 w.2)) := by
+    simp [W]
+  have hR : (do
+      let c1 ← $ᵗ C1
+      let c2 ← $ᵗ C2
+      let z ← GQ
+      let b ← B
+      pure (F z b c1 c2)) =
+        (W >>= fun w => GQ >>= fun z => B >>= fun b => pure (F z b w.1 w.2)) := by
+    simp [W]
+  rw [hL, hR]
+  refine (OracleComp.EvalDistEq.bind_congr_of_support GQ fun z _ =>
+    OracleComp.EvalDistEq.bind_bind_swap B W _).trans ?_
+  exact OracleComp.EvalDistEq.bind_bind_swap GQ W _
 
 end Assay.RandomOracle

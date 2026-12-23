@@ -30,6 +30,8 @@ multiplication by `x^k`, `Assay.clmul` is the product of polynomials, and
 * `Assay.toPoly_clmul`, `Assay.BinaryField.toPoly_reduce`, `Assay.BinaryField.toPoly_mul`: the
   carry-less product is the product of polynomials, reduction is `%ₘ modulus`, and the field
   product is their composite.
+* `Assay.natDegree_prod_range_le`: a product of polynomials over `F_2` has degree at most the sum
+  of its factors' bounds.
 * `Assay.adjoinRoot_add_self`: every element of a quotient of `F_2[x]` is its own negative.
 * `Assay.BinaryField.elem_xor`, `Assay.BinaryField.elem_mul`: read in
   `AdjoinRoot modulus`, XOR is addition and `Assay.BinaryField.mul` is multiplication;
@@ -699,5 +701,16 @@ theorem elem_mul_inv (hF : F.WellFormed) (hirr : Irreducible F.modulus) (a : ℕ
     ← hcard, FiniteField.pow_card_sub_one_eq_one _ ha]
 
 end BinaryField
+
+/-- The degree of a product is at most the sum of the factors' degree bounds. -/
+theorem natDegree_prod_range_le (f : ℕ → Polynomial (ZMod 2)) (d : ℕ → ℕ)
+    (hf : ∀ k, (f k).natDegree ≤ d k) (n : ℕ) :
+    ((List.range n).map f).prod.natDegree ≤ ∑ k ∈ Finset.range n, d k := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [List.range_succ, List.map_append, List.prod_append, Finset.sum_range_succ]
+    simp only [List.map_cons, List.map_nil, List.prod_cons, List.prod_nil, mul_one]
+    exact (Polynomial.natDegree_mul_le).trans (Nat.add_le_add ih (hf n))
 
 end Assay
