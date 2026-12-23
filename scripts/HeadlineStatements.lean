@@ -1808,4 +1808,26 @@ example {n q p : ℕ} [NeZero q] (s a : Fin n → ZMod q) {m : ℕ} (hm : m < p)
 example {B : ℕ} (hB : 2 ≤ B) (x : ℕ) : x ≤ B ^ Assay.Lattice.digitCount x B :=
   Assay.Lattice.le_pow_digitCount hB x
 
+-- LWE: modulus switching moves the phase by at most half a step per rounded coordinate.
+example {n Q q : ℕ} [NeZero Q] (s : Fin n → ℤ) (c : Assay.Lattice.LweCiphertext n Q)
+    (c' : Assay.Lattice.LweCiphertext n q)
+    (ha : ∀ i, Assay.Lattice.IsRounding Q q (c.1 i) (c'.1 i))
+    (hb : Assay.Lattice.IsRounding Q q c.2 c'.2) (φ : ℤ)
+    (hφ : Assay.Lattice.LweCiphertext.phaseOf (fun i => (s i : ZMod Q)) c = φ) :
+    ∃ r : ℤ, Assay.Lattice.LweCiphertext.phaseOf (fun i => (s i : ZMod q)) c' = r ∧
+      2 * |(Q : ℤ) * r - q * φ| ≤ Q * (1 + ∑ i, |s i|) :=
+  Assay.Lattice.LweCiphertext.phaseOf_of_isRounding s c c' ha hb φ hφ
+
+-- LWE: key switching keeps the phase, minus the errors of the selected key rows.
+example {n N q : ℕ} [NeZero q] {B d : ℕ} (hB : 0 < B) (hq : q ≤ B ^ d) (s : Fin n → ZMod q)
+    (z : Fin N → ZMod q) (K : Fin N → Fin d → ℕ → Assay.Lattice.LweCiphertext n q)
+    (err : Fin N → Fin d → ℕ → ZMod q)
+    (hK : ∀ i k j, j < B → Assay.Lattice.LweCiphertext.phaseOf s (K i k j) =
+      ((j * B ^ (k : ℕ) : ℕ) : ZMod q) * z i + err i k j)
+    (c : Assay.Lattice.LweCiphertext N q) :
+    Assay.Lattice.LweCiphertext.phaseOf s (Assay.Lattice.LweCiphertext.keySwitch B d K c) =
+      Assay.Lattice.LweCiphertext.phaseOf z c -
+        ∑ i, ∑ k, err i k (Assay.Lattice.digit B k (c.1 i).val) :=
+  Assay.Lattice.LweCiphertext.phaseOf_keySwitch hB hq s z K err hK c
+
 end Lattice

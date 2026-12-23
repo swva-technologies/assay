@@ -10,6 +10,7 @@ module
 
 public import Assay.Lattice.Lwe
 public import Assay.Lattice.Modulus
+public import Assay.Lattice.Switching
 
 /-!
 # Lattice-based encryption
@@ -22,4 +23,7 @@ BGV, BFV and CKKS share. It imports only Mathlib.
   noise threshold, and the phase of sums, scalar multiples and the NOT gate.
 * `Assay.Lattice.Modulus` — NTT-friendly prime moduli as a search returns them
   (`IsLastPrime`), and digit counts of decompositions (`digitCount`).
+* `Assay.Lattice.Switching` — modulus switching (the phase moves by at most half a step per
+  rounded coordinate) and key switching with base-`B` digits (the phase loses the selected
+  key errors).
 -/

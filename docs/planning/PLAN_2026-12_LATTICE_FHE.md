@@ -42,8 +42,8 @@ Each step is one pull request.
 
 | Step | Content |
 |------|---------|
-| A1 | `Assay.Lattice.Lwe`: ciphertexts, phase, slot encoding with pitch `⌊q/p⌋`, rounding decryption and its noise threshold, linear operations and the NOT gate. **Done in this PR.** |
-| A2 | Modulus switching (rounding error at most `(1 + ‖s‖₁)/2`) and key switching with base-`B` digits (output noise = input noise + the sum of the selected key errors) |
+| A1 | `Assay.Lattice.Lwe`: ciphertexts, phase, slot encoding with pitch `⌊q/p⌋`, rounding decryption and its noise threshold, linear operations and the NOT gate. **Done** (PR 185). |
+| A2 | `Assay.Lattice.Switching`: modulus switching (rounding error at most `(1 + ‖s‖₁)/2`) and key switching with base-`B` digits (output noise = input noise minus the sum of the selected key errors). **Done in this PR.** |
 | A3 | Signed gadget decomposition, exact and approximate (low digits dropped): recomposition error and digit bounds |
 | A4 | RLWE over VCVio's `NegacyclicQuotient`: phase, sample extraction, monomial rotation |
 | A5 | RGSW and the external product: its noise; CMUX |

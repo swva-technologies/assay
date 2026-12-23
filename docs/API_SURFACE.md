@@ -214,6 +214,8 @@ Module paths are relative to `Assay/Lattice/`.
 | `Assay.Lattice.decode_encode_add` (a phase `m ⌊q/p⌋ + e`, `m < p`, decrypts to `m` when `p (\|e\| + 1) + (p - 1)(q mod p) ≤ p ⌊q/(2p)⌋`), `decode_encode_add_of_dvd` (for `p ∣ q`: `\|e\| < ⌊q/(2p)⌋`), `LweCiphertext.decrypt_encrypt` (correctness of encryption), `natCast_mul_div_eq` (`m ⌊q/p⌋ = encode m - ⌊m/p⌋ (q mod p)`: what a sum of encodings that wraps past `p` carries) | `Lwe.lean` | Proved (a sufficient threshold, not the exact one) |
 | `Assay.Lattice.IsLastPrime` (the largest prime `≡ 1 (mod m)` below `2^bits`, with `bits` bits), `digitCount` (base-`B` digits of the values below `x`) | `Modulus.lean` | Definitions |
 | `Assay.Lattice.not_prime_of_candidates` (only the values `Q + m j` below the bound need checking), `le_pow_digitCount` (`x ≤ B ^ digitCount x B` for `B ≥ 2`) | `Modulus.lean` | Proved |
+| `Assay.Lattice.IsRounding` (an integer lift `k` of `y` with `2 \|Q k - q x\| ≤ Q`), `roundTo` (`⌊(2 x q + Q) / (2Q)⌋`), `LweCiphertext.modSwitch` (round every coordinate), `digit` (`⌊x / B^k⌋ mod B`), `LweCiphertext.keySwitch` (`(0, b)` minus the key rows the digits of `a` select) | `Switching.lean` | Definitions |
+| `Assay.Lattice.isRounding_roundTo`, `isRounding_roundTo_sub_one` (the other neighbour at an exact tie), `LweCiphertext.phaseOf_of_isRounding` (phase `φ` modulo `Q` becomes `r` modulo `q` with `2 \|Q r - q φ\| ≤ Q (1 + ∑ \|s i\|)`), `phaseOf_modSwitch`, `phaseOf_modSwitch_of_ternary` (`≤ Q (n + 1)`), `sum_digit_mul_pow` (digits recompose `x mod B^d`), `LweCiphertext.phaseOf_keySwitch` (for `q ≤ B^d` and rows of phase `j B^k z i + err`: the phase under `z` minus the selected errors) | `Switching.lean` | Proved |
 
 ## Security levels (`Assay.SecurityLevel`, Mathlib only)
 
