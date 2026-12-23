@@ -1781,3 +1781,27 @@ example {κ : Type} [DecidableEq κ] {hs : OracleSpec κ} [∀ t, SampleableType
   prEvent_worldRun_repeat_le signer main judge ρ κ' hρ hsign hgrow hS hH st₀
 
 end TableOracle
+
+section Lattice
+
+-- LWE: the phase of a sum of ciphertexts is the sum of their phases.
+example {n q : ℕ} (s : Fin n → ZMod q) (c d : Assay.Lattice.LweCiphertext n q) :
+    Assay.Lattice.LweCiphertext.phaseOf s (c + d) =
+      Assay.Lattice.LweCiphertext.phaseOf s c + Assay.Lattice.LweCiphertext.phaseOf s d :=
+  Assay.Lattice.LweCiphertext.phaseOf_add s c d
+
+-- LWE: rounding decryption of `m ⌊q/p⌋ + e` returns `m` within the noise threshold, the
+-- truncated pitch included.
+example {p q : ℕ} [NeZero q] {m : ℕ} (hm : m < p) {e : ℤ}
+    (he : p * (e.natAbs + 1) + (p - 1) * (q % p) ≤ p * (q / (2 * p))) :
+    Assay.Lattice.decode p (((m * (q / p) : ℕ) : ZMod q) + (e : ZMod q)) = m :=
+  Assay.Lattice.decode_encode_add hm he
+
+-- LWE: an encryption of `m < p` with noise within the threshold decrypts to `m`.
+example {n q p : ℕ} [NeZero q] (s a : Fin n → ZMod q) {m : ℕ} (hm : m < p) {e : ℤ}
+    (he : p * (e.natAbs + 1) + (p - 1) * (q % p) ≤ p * (q / (2 * p))) :
+    Assay.Lattice.LweCiphertext.decrypt p s
+      (Assay.Lattice.LweCiphertext.encrypt s a (Assay.Lattice.encode p q m) e) = m :=
+  Assay.Lattice.LweCiphertext.decrypt_encrypt s a hm he
+
+end Lattice

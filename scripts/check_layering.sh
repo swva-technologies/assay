@@ -19,6 +19,8 @@
 # * the binary-field layer (Assay/BinaryField/, Assay/BinaryField.lean) imports
 #   only Mathlib and itself, and its executable arithmetic
 #   (Assay/BinaryField/Basic.lean) only Lean's core;
+# * the lattice layer (Assay/Lattice/, Assay/Lattice.lean) imports only Mathlib
+#   and itself;
 # * the security-level check (Assay/SecurityLevel.lean) imports only Mathlib.
 #
 # Usage (from the repository root): scripts/check_layering.sh
@@ -48,5 +50,7 @@ check "the VOLE-in-the-head layer" 'Mathlib(\.|$)|Assay\.Vole\.' \
 check "the binary-field arithmetic" '(Init|Std)(\.|$)' Assay/BinaryField/Basic.lean
 check "the binary-field layer" 'Mathlib(\.|$)|Assay\.BinaryField\.' \
   Assay/BinaryField Assay/BinaryField.lean
+check "the lattice layer" 'Mathlib(\.|$)|Assay\.Lattice\.' \
+  Assay/Lattice Assay/Lattice.lean
 check "the security-level check" 'Mathlib(\.|$)' Assay/SecurityLevel.lean
 exit "$fail"

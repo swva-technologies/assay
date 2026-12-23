@@ -1,0 +1,65 @@
+# Plan: the lattice layer and fully homomorphic encryption
+
+**Status:** active, adopted 2026-12-23. **Target:** OpenFHE v1.6.2
+(github.com/openfheorg/openfhe-development, commit `f87b626`), modelled in a separate scheme
+repository that pins this one. This plan covers the generic part, which lives here.
+
+## Summary
+
+FHE correctness is a noise argument, not a known-answer match. The generic part is the noise
+theory of LWE, RLWE and RGSW ciphertexts, in `Assay.Lattice` (Mathlib only, like
+`Assay.Vole`). Scheme models prove their executable code equal to its definitions and test it
+differentially against the library they model.
+
+Decisions, after reading OpenFHE and VCVio:
+
+- **No new ring or NTT layer.** VCVio's `LatticeCrypto` already has the negacyclic ring
+  `R[X]/(X^n + 1)` (`NegacyclicQuotient`), NTT certificates, centred norms, the discrete
+  Gaussian, and ML-KEM and ML-DSA with ACVP tests. RLWE steps reuse it; facts about the ring
+  that are not about encryption go there.
+- **Boolean FHE first.** OpenFHE's FHEW/CGGI code works modulo one prime below `2^29`, with
+  LWE dimension at most about 1,500 and ring dimension at most 4,096, so its noise analysis is
+  exact integer arithmetic and a model runs fast. BGV, BFV and CKKS need the RNS
+  (double-CRT) layer first and come after.
+- **Differential tests on deterministic operations.** OpenFHE samples through BLAKE2,
+  `std::uniform_int_distribution` (implementation-defined) and floating-point Gaussian
+  samplers, so sampling is tested in law, not byte for byte. Evaluation (gates, bootstrapping,
+  key and modulus switching, decryption) is deterministic once keys and ciphertexts are fixed:
+  the driver exports them and the model must reproduce every output. This needs a
+  differential runner for deterministic operations in `Assay.Kat`.
+- **Correctness in two halves.** Conditional and exact: each operation's output noise as a
+  function of its inputs' noise, and noise below the threshold implies correct decryption.
+  Probabilistic: the failure probability from tail bounds on the errors, or, if no useful
+  bound can be proved at the library's parameters, the library's estimate as a named
+  assumption.
+- **Security.** IND-CPA of LWE and RLWE encryption reduced to VCVio's decision LWE
+  (`NoisyLearning`) by a named reduction; bootstrapping keys under circular security, a named
+  `Prop` hypothesis. Parameter security comes from the lattice estimator and is assumed.
+
+## Steps in this repository
+
+Each step is one pull request.
+
+| Step | Content |
+|------|---------|
+| A1 | `Assay.Lattice.Lwe`: ciphertexts, phase, slot encoding with pitch `⌊q/p⌋`, rounding decryption and its noise threshold, linear operations and the NOT gate. **Done in this PR.** |
+| A2 | Modulus switching (rounding error at most `(1 + ‖s‖₁)/2`) and key switching with base-`B` digits (output noise = input noise + the sum of the selected key errors) |
+| A3 | Signed gadget decomposition, exact and approximate (low digits dropped): recomposition error and digit bounds |
+| A4 | RLWE over VCVio's `NegacyclicQuotient`: phase, sample extraction, monomial rotation |
+| A5 | RGSW and the external product: its noise; CMUX |
+| A6 | Blind rotation (CGGI with a ternary CMUX) and the bootstrapped LWE output: correctness of a gate given noise bounds |
+| A7 | Problem library: LWE and RLWE with ternary and Gaussian secrets on `NoisyLearning`; IND-CPA ≤ decision LWE; circular security as a hypothesis |
+| A8 | Harness: a differential runner for deterministic operations, with a C++ driver template |
+| C1 | RNS: CRT bases, fast basis extension and its overshoot, RNS rescaling (here or in VCVio) |
+
+The scheme repository then models OpenFHE's FHEW code (parameter sets, LWE operations, the
+CGGI, DM and LMKCDEY accumulators, `EvalBinGate`, functional bootstrapping), BGV and BFV, and
+CKKS last, which adds approximate error over `ℝ` and IND-CPA^D.
+
+## Risks
+
+- A provable failure-probability bound may be weaker than the library's Gaussian estimate.
+- A compiled Lean bootstrap may take seconds per gate, so CI runs a few gates per parameter
+  set and the full sweep runs locally.
+- Findings about the library (divergences, memory errors) stay out of this public repository
+  until they are disclosed.

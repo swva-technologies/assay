@@ -14,6 +14,7 @@ public import Assay.Problems
 public import Assay.Kat
 public import Assay.Vole
 public import Assay.BinaryField
+public import Assay.Lattice
 public import Assay.SecurityLevel
 
 /-!
@@ -36,6 +37,8 @@ theorems on the same definitions. The library has seven parts so far:
   correlation, linear hashing and the QuickSilver degree check, on Mathlib alone.
 * `Assay.BinaryField` — binary fields `F_2[x] / (modulus)`: executable arithmetic on natural
   numbers, proved to be `GaloisField 2 bits` for the moduli of AES, FAEST and SDitH.
+* `Assay.Lattice` — LWE-based encryption: ciphertexts, their phase and noise, slot encoding
+  and rounding decryption with its noise threshold, on Mathlib alone.
 * `Assay.SecurityLevel` — the NIST categories and a bound written as a sum of terms
   `count / space`, with a kernel-decidable check that the whole bound is at most `2^-λ`.
 
