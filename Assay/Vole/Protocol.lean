@@ -65,6 +65,7 @@ knowledge instance for Fiat–Shamir is `Assay.MultiRound.Vole`.
 
 * `Assay.Vole.blockKeys_of_consistent` — consistent bits give one VOLE `Q = V + u₀ Δ`.
 * `Assay.Vole.accepts_honest` — completeness.
+* `Assay.Vole.checkPoly_batch` — QuickSilver's polynomial of a batch is the batch of theirs.
 * `Assay.Vole.catchesNonzero_matrixHash`, `catchesNonzero_identityHash` — uniform matrices and
   systematic matrices over the bits catch nonzero bits.
 * `Assay.Vole.card_sum_smul_eq_mul_le` — a nonzero combination of blocks of different sizes.
@@ -111,6 +112,13 @@ def Separates [NeZero τ] (A : Fin m → Fin L → F) (u : Fin τ → Fin L → 
 noncomputable def batch (f : Fin c → MvPolynomial (Fin L) F) (γ : Fin c → F) :
     MvPolynomial (Fin L) F :=
   ∑ k, MvPolynomial.C (γ k) * f k
+
+/-- `checkPoly` of a batch is the batch of the polynomials' `checkPoly`. -/
+theorem checkPoly_batch (f : Fin c → MvPolynomial (Fin L) F) (γ : Fin c → F) (d : ℕ)
+    (V w : Fin L → F) :
+    checkPoly (batch f γ) d V w = ∑ k, Polynomial.C (γ k) * checkPoly (f k) d V w := by
+  -- `checkPoly` is additive and commutes with constants.
+  simp only [batch, checkPoly_sum, checkPoly_C_mul]
 
 /-- The verifier's value of the batched constraint is the batch of the constraints' values. -/
 theorem checkValue_batch (f : Fin c → MvPolynomial (Fin L) F) (γ : Fin c → F) (d : ℕ)
