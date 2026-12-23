@@ -615,7 +615,14 @@ steps, stated once.
   no-message game, plus the chance that the judge accepts after asking a programmed input
   (`signerGame_progSigner_le`). A scheme bounds that chance by a collision among the answers on
   the way to the programmed point (`prEvent_nodeCollision_le`, at most `q² ε`). The step from
-  the scheme's signer to the simulator (zero knowledge) is the scheme's to prove or assume.
+  the scheme's signer to the simulator (zero knowledge) is the scheme's to prove or assume. For
+  that step, a challenge oracle answers each query at a public input `z` with a fresh sample of
+  `D z` (`RandomOracle/ChallengeOracle.lean`: `chalGame`, `chalAdvantage`, multi-query and
+  adaptive). A signer that draws one sample of `D z` per signature (`samplingSigner`) is swapped
+  for the same signer on `D'` at the cost of the challenge advantage of a named reduction that
+  runs the whole game (`signerGame_le_chalAdvantage`), with no hybrid over the signatures.
+  Relaying challenges (`chalAdvantage_eq_chalRelay`) and chaining families
+  (`prEvent_chalGame_le_sum`) move between generators, such as a generator's levels.
 
 A scheme fits the generic proof by giving its field, its blocks `ι` (the leaf labels read
 through its basis) and its constraint polynomials, and by proving that its reference
