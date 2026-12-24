@@ -781,6 +781,17 @@ against the library.
   `rotatedConstant t m`, and `decode_sampleExtract_blindRotate` combines extraction with
   `decode_encode_add`: under its threshold, the bootstrapped sample decrypts to the message the
   test polynomial holds at the rotation.
+- **Coefficient bounds** (`Lattice/CoeffBound.lean`). Noise is measured by the centred
+  representative `ZMod.valMinAbs` of each coefficient: `CoeffBound f B` says each is at most `B`
+  in absolute value. Mathlib's `natAbs_valMinAbs_add_le` gives subadditivity, and
+  `natAbs_valMinAbs_mul_le` the same for products. Multiplying by `X` permutes the coefficients up
+  to sign (`coeffs_root_mul`), so every rotation keeps a bound, and a product, written as
+  `∑ f_i X^i g`, is bounded by `n B C` (`CoeffBound.mul`). On these, the noise terms of the exact
+  theorems above get bounds: the external product's `∑ (da e₀ + db e₁)` by `2 |t| n D E`
+  (`coeffBound_extProdNoise`), `ternaryNoise` by four times that plus the decomposition error
+  `Δ + n Δ S` (`coeffBound_ternaryNoise`), and the blind rotation's rotated sum by the sum of the
+  steps' bounds (`coeffBound_blindRotateNoise`). The bounds are worst-case; a failure-probability
+  bound for random digits is separate.
 
 ## 7. The problem library
 

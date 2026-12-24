@@ -47,7 +47,8 @@ Each step is one pull request.
 | A3 | `Assay.Lattice.Gadget`: signed gadget decomposition by the excess-`H` construction, exact and approximate (lowest digit dropped): the recomposition error is the dropped digit; digit bounds. **Done** (PR 188). |
 | A4 | `Assay.Lattice.Rlwe`: RLWE over `AdjoinRoot (X^n + 1)`, definitionally VCVio's `NegacyclicQuotient` (so the layer stays Mathlib only): phase, sample extraction, monomial rotation. **Done** (PR 189). |
 | A5 | `Assay.Lattice.Rgsw`: RGSW and the external product (its exact noise, for exact and approximate decomposition); CMUX. **Done** (PR 191). |
-| A6 | `Assay.Lattice.BlindRotation`: blind rotation (CGGI with a ternary CMUX) and the bootstrapped LWE output: correctness of a gate given noise bounds. **Done in this PR.** |
+| A6 | `Assay.Lattice.BlindRotation`: blind rotation (CGGI with a ternary CMUX) and the bootstrapped LWE output: correctness of a gate given noise bounds. **Done** (PR 192). |
+| A6b | `Assay.Lattice.CoeffBound`: centred coefficient bounds in the negacyclic ring (sums, scalars, rotations, products at most `n` times the bounds), and bounds on the external product's, the ternary step's and the blind rotation's noise from bounds on digits, key errors and the secret. **Done in this PR.** |
 | A7 | Problem library: LWE and RLWE with ternary and Gaussian secrets on `NoisyLearning`; IND-CPA ≤ decision LWE; circular security as a hypothesis |
 | A8 | Harness: a differential runner for deterministic operations, with a C++ driver template |
 | C1 | RNS: CRT bases, fast basis extension and its overshoot, RNS rescaling (here or in VCVio) |

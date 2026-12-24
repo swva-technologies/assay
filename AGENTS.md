@@ -75,7 +75,9 @@ The library has these parts:
    sample extraction (`phaseOf_sampleExtract`), and RGSW with the external product's exact noise
    and CMUX (`phaseOf_extProd`, `phaseOf_cmux`), and blind rotation with a ternary CMUX and
    gate correctness of the bootstrapped sample (`phaseOf_blindRotate`,
-   `decode_sampleExtract_blindRotate`). The plan, towards checking OpenFHE, is
+   `decode_sampleExtract_blindRotate`), and centred coefficient bounds that bound that noise
+   from the digits, key errors and secret (`CoeffBound.mul`, `coeffBound_ternaryNoise`,
+   `coeffBound_blindRotateNoise`). The plan, towards checking OpenFHE, is
    `docs/planning/PLAN_2026-12_LATTICE_FHE.md`.
 
 **This repository is public.** Never put unpublished findings about a
@@ -271,6 +273,7 @@ Assay/
   BinaryField/Bytes.lean            Little-endian ofLE / toLE: bits, bounds, inverse bijections on fixed lengths
   Lattice.lean                      Import file of the lattice layer (Mathlib only)
   Lattice/BlindRotation.lean        Blind rotation: ternary CMUX steps rotate the phase by X^(∑ x s); the extracted sample decrypts
+  Lattice/CoeffBound.lean           Centred coefficient bounds: sums, rotations, products ≤ n·B·C; bootstrapping noise bounds
   Lattice/Gadget.lean               Signed gadget decomposition (excess-H): exact, and approximate without the lowest digit
   Lattice/Lwe.lean                  LWE ciphertexts: phase, slot encoding, rounding decryption and its noise threshold
   Lattice/Modulus.lean              NTT-friendly primes as a search returns them; digit counts of decompositions

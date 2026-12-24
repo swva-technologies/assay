@@ -1916,3 +1916,31 @@ example {n q : ℕ} [NeZero n] [NeZero q] [Nontrivial (ZMod q)]
       (Assay.Lattice.RlweCiphertext.sampleExtract (Assay.Lattice.stepChain f c L)
         ⟨0, NeZero.pos n⟩)) = m :=
   Assay.Lattice.decode_sampleExtract_blindRotate s hf c L hm htest hnoise hε
+
+-- Coefficient bounds: a negacyclic product is bounded by `n` times the factors' bounds.
+example {n : ℕ} [NeZero n] {q : ℕ} [NeZero q] [Nontrivial (ZMod q)]
+    {f g : Assay.Lattice.Negacyclic (ZMod q) n} {B C : ℕ}
+    (hf : Assay.Lattice.Negacyclic.CoeffBound f B) (hg : Assay.Lattice.Negacyclic.CoeffBound g C) :
+    Assay.Lattice.Negacyclic.CoeffBound (f * g) (n * (B * C)) :=
+  hf.mul hg
+
+-- Coefficient bounds: the noise of a ternary blind-rotation step, from the digits, key errors,
+-- decomposition error and secret.
+example {n : ℕ} [NeZero n] {q : ℕ} [NeZero q] [Nontrivial (ZMod q)] {ι : Type} (t : Finset ι)
+    {s m₁ m₂ δa δb : Assay.Lattice.Negacyclic (ZMod q) n}
+    {e₀ e₁ e₀' e₁' da db : ι → Assay.Lattice.Negacyclic (ZMod q) n} (hm₁ : m₁ = 0 ∨ m₁ = 1)
+    (hm₂ : m₂ = 0 ∨ m₂ = 1) {D E Δ S : ℕ}
+    (hda : ∀ k ∈ t, Assay.Lattice.Negacyclic.CoeffBound (da k) D)
+    (hdb : ∀ k ∈ t, Assay.Lattice.Negacyclic.CoeffBound (db k) D)
+    (he₀ : ∀ k ∈ t, Assay.Lattice.Negacyclic.CoeffBound (e₀ k) E)
+    (he₁ : ∀ k ∈ t, Assay.Lattice.Negacyclic.CoeffBound (e₁ k) E)
+    (he₀' : ∀ k ∈ t, Assay.Lattice.Negacyclic.CoeffBound (e₀' k) E)
+    (he₁' : ∀ k ∈ t, Assay.Lattice.Negacyclic.CoeffBound (e₁' k) E)
+    (hδa : Assay.Lattice.Negacyclic.CoeffBound δa Δ)
+    (hδb : Assay.Lattice.Negacyclic.CoeffBound δb Δ)
+    (hs : Assay.Lattice.Negacyclic.CoeffBound s S) (x : ℕ) :
+    Assay.Lattice.Negacyclic.CoeffBound
+      (Assay.Lattice.RgswCiphertext.ternaryNoise s m₁ m₂ e₀ e₁ e₀' e₁' t da db δa δb x)
+      (4 * (t.card * (2 * (n * (D * E))) + (Δ + n * (Δ * S)))) :=
+  Assay.Lattice.RgswCiphertext.coeffBound_ternaryNoise t hm₁ hm₂ hda hdb he₀ he₁ he₀' he₁'
+    hδa hδb hs x
