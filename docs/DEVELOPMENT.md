@@ -802,7 +802,12 @@ against the library.
   `∑ d_r g_r = a + δ` give `(0, b) + ∑ d_r • row_r` the phase of `(a, b)` under `s'`, minus
   `s' δ`, plus `∑ d_r e_r` (`phaseOf_switchKey`). After an automorphism this is
   `aut g φ + (∑ d_r e_r - aut g s · δ)` (`phaseOf_autSwitch`), the step of the LMKCDEY
-  accumulator, with noise at most `|t| n D E + n S Δ` (`coeffBound_autSwitchNoise`).
+  accumulator, with noise at most `|t| n D E + n S Δ` (`coeffBound_autSwitchNoise`). The map
+  depends only on `g mod 2n` (`aut_eq_of_mod`), and `autOf` extends it to every `g` (the identity
+  for even `g`), so a schedule's composed automorphism is `autOf` of the product of its exponents
+  (`autOf_autOf`). Modulo `2^(k+2)`, `5` has order `2^k`, and every odd residue is `±5^j`
+  (`exists_five_pow_of_odd`, from the order of `5` among the units modulo `2^(k+2)`): the
+  decomposition behind LMKCDEY's discrete-log table.
 
 ## 7. The problem library
 

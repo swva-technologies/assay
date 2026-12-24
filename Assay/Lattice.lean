@@ -27,7 +27,8 @@ BGV, BFV and CKKS share. It imports only Mathlib.
 * `Assay.Lattice.Automorphism` — the maps `X ↦ X^g` (`g` odd) of the negacyclic ring:
   their action on powers of `X` and on coefficients (they keep coefficient bounds for `g` coprime
   to `n`), on ciphertexts (the phase moves to `aut g s`), and key switching back to the original
-  secret with the phase and noise of the switched ciphertext.
+  secret with the phase and noise of the switched ciphertext; the map depends only on `g` modulo
+  `2n`, and every odd residue modulo `2^(k+2)` is `±5^j`.
 * `Assay.Lattice.BlindRotation` — integer powers of `X`, the ternary blind-rotation step and its
   phase `X^(x s)` times the accumulator's, chains of steps rotating by `X^(∑ x_k s_k)`, the
   constant coefficient of a rotated test polynomial, and gate correctness of the extracted sample

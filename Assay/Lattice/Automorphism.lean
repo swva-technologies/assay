@@ -18,9 +18,9 @@ import Mathlib.Tactic.Ring
 
 For odd `g`, `X ↦ X^g` extends to an `R`-algebra endomorphism of `R[X]/(X^n + 1)`
 (`Negacyclic.aut`), since `(X^g)^n = (X^n)^g = (-1)^g = -1`; it is an automorphism when `g` is
-coprime to `n` (for `n` a power of two, every odd `g`), and the bound results below assume that. Bootstrapping with automorphisms
-(the LMKCDEY accumulator, and the rotations of packed schemes) applies it to a ciphertext and
-switches the key back.
+coprime to `n` (for `n` a power of two, every odd `g`), and the bound results below assume that.
+Bootstrapping with automorphisms (the LMKCDEY accumulator, and the rotations of packed schemes)
+applies it to a ciphertext and switches the key back.
 
 * *The map* (`aut_root_pow`, `aut_rootZPow`, `aut_aut`, `aut_one`): it sends `X^k` to `X^(k g)`,
   also for integer exponents, and composes by multiplying the exponents.
@@ -34,6 +34,12 @@ switches the key back.
   `(0, b) + ∑ d_r • row_r` has the phase of `(a, b)` under `s'`, minus `s' δ`, plus `∑ d_r e_r`,
   under `s`. After an automorphism (`phaseOf_autSwitch`) the phase is `aut g` of the old phase,
   with the noise `∑ d_r e_r - aut g s · δ`, bounded by `coeffBound_autSwitchNoise`.
+* *Exponents modulo `2n`* (`aut_eq_of_mod`, `autOf`, `autOf_autOf`, `autOf_rootZPow`,
+  `autOf_eq_self`): the map depends only on `g mod 2n`; `autOf g` is `aut g` for odd `g` and the
+  identity otherwise, so schedules of automorphisms compose without carrying oddness proofs.
+* *Odd residues modulo powers of two* (`odd_pow_two_pow_mod`, `five_pow_two_pow_mod`,
+  `exists_five_pow_of_odd`): every odd `u` is `±5^j` modulo `2^(k+2)` for some `j < 2^k`, the
+  fact the LMKCDEY accumulator's discrete-log table rests on.
 -/
 
 @[expose] public section
@@ -242,7 +248,8 @@ theorem exists_five_pow_of_odd {u : ℕ} (hu : Odd u) (k : ℕ) :
   have hU : (u : ZMod (2 ^ (k + 2))) = ((ZMod.unitFive ^ a * (-1) ^ b : (ZMod (2 ^ (k + 2)))ˣ) :
       ZMod (2 ^ (k + 2))) := by
     rw [hxy, ZMod.coe_unitOfCoprime]
-  have h5 : ((ZMod.unitFive ^ a : (ZMod (2 ^ (k + 2)))ˣ) : ZMod (2 ^ (k + 2))) = 5 ^ (a % 2 ^ k) := by
+  have h5 : ((ZMod.unitFive ^ a : (ZMod (2 ^ (k + 2)))ˣ) : ZMod (2 ^ (k + 2))) =
+      5 ^ (a % 2 ^ k) := by
     have ho : orderOf (ZMod.unitFive : (ZMod (2 ^ (k + 2)))ˣ) = 2 ^ k := by
       rw [ZMod.orderOf_unitFive, Nat.add_sub_cancel]
     have hmod := pow_mod_orderOf (ZMod.unitFive : (ZMod (2 ^ (k + 2)))ˣ) a
