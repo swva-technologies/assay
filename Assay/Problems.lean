@@ -17,6 +17,7 @@ public import Assay.Problem.GroupAction
 public import Assay.Problem.Leakage
 public import Assay.Problem.OneWay
 public import Assay.Problem.NoisyEncryption
+public import Assay.Problem.KeyHint
 
 /-!
 # The problem library
@@ -47,6 +48,9 @@ maps, regular supports) are in `Assay.Hardness`, which builds without VCVio.
   their inputs: CPA security for multiple encryptions from the problem with a sample oracle
   (`IND_CPA_Advantage_le`), and LWE's correctness and CPA bound (`lweScheme_complete`,
   `lweScheme_IND_CPA_Advantage_le`).
+* `Assay.Problem.KeyHint` — CPA security with a key-dependent hint (an FHE scheme's evaluation
+  keys): CPA security of the scheme plus the swap advantages that circular security bounds
+  (`hintedAdvantage_le`, `lweScheme_hintedAdvantage_le`).
 
 No problem here is assumed hard. A security statement names the solver whose success bounds an
 adversary's; reading it as security needs the assumption that the problem is hard *on that
