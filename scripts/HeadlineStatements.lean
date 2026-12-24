@@ -1841,3 +1841,11 @@ example {Q : ℕ} (g D : ℕ) (hD : 2 ≤ D) (x : ZMod Q) (t : ℤ) (ht : (t : Z
       x - (Assay.Lattice.signedDigit g (D - 1) 0 (t + Assay.Lattice.excessBias g D).toNat :
         ZMod Q) :=
   Assay.Lattice.gadget_approx g D hD x t ht hw
+
+-- RLWE sample extraction: coefficient `k` of the phase is the LWE phase of the extracted sample.
+example {n q : ℕ} [NeZero n] [Nontrivial (ZMod q)] (s : Assay.Lattice.Negacyclic (ZMod q) n)
+    (c : Assay.Lattice.RlweCiphertext (ZMod q) n) (k : Fin n) :
+    Assay.Lattice.LweCiphertext.phaseOf (Assay.Lattice.Negacyclic.coeffs s)
+        (Assay.Lattice.RlweCiphertext.sampleExtract c k) =
+      Assay.Lattice.Negacyclic.coeffs (Assay.Lattice.RlweCiphertext.phaseOf s c) k :=
+  Assay.Lattice.RlweCiphertext.phaseOf_sampleExtract s c k
