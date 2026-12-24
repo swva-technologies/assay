@@ -741,6 +741,15 @@ against the library.
   to the input's phase under `z` minus the selected errors (`phaseOf_keySwitch`). The theorem
   is an equation, so a distributional bound on the errors becomes a bound on the output noise
   without further algebra. A digit `0` selects a row of phase `0` (OpenFHE stores none).
+- **Gadget decomposition** (`Lattice/Gadget.lean`). RGSW external products decompose a
+  coefficient into signed digits in a base `g`. The excess-`H` construction adds the bias
+  `H = ∑_{k<D} (g/2) g^k` to a representative `t`, reads the base-`g` windows of `w = t + H`
+  (the top one keeping every higher digit, so no carry is lost) and subtracts `g/2` from each
+  (`signedDigit`); the digits recompose `t` exactly (`sum_signedDigit`). Approximate
+  decomposition drops the lowest digit, and then the kept digits recompose `t - d_0`
+  (`sum_signedDigit_drop`, `gadget_approx` modulo `Q`): the error is the dropped digit itself,
+  in `[-g/2, g - g/2)` (`signedDigit_bounds`). Below the top every digit has that range; the
+  top digit is bounded by the size of `w` (`signedDigit_top_lt`).
 
 ## 7. The problem library
 
