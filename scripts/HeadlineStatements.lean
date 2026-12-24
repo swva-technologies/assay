@@ -1990,3 +1990,29 @@ example {n : ℕ} [NeZero n] {q : ℕ} [Nontrivial (ZMod q)] {g : ℕ} (hg : Odd
     (hf : Assay.Lattice.Negacyclic.CoeffBound f B) :
     Assay.Lattice.Negacyclic.CoeffBound (Assay.Lattice.Negacyclic.aut g hg f) B :=
   hf.aut hg hgn
+
+-- The automorphism `X ↦ X^g` depends only on `g` modulo `2n`.
+example {R : Type*} [CommRing R] {n g g' : ℕ} (hg : Odd g) (hg' : Odd g')
+    (h : g % (2 * n) = g' % (2 * n)) :
+    Assay.Lattice.Negacyclic.aut (R := R) (n := n) g hg =
+      Assay.Lattice.Negacyclic.aut g' hg' :=
+  Assay.Lattice.Negacyclic.aut_eq_of_mod hg hg' h
+
+-- `autOf`, defined for every exponent, composes by multiplying odd exponents.
+example {R : Type*} [CommRing R] {n g h : ℕ} (hg : Odd g) (hh : Odd h)
+    (f : Assay.Lattice.Negacyclic R n) :
+    Assay.Lattice.Negacyclic.autOf g (Assay.Lattice.Negacyclic.autOf h f) =
+      Assay.Lattice.Negacyclic.autOf (h * g) f :=
+  Assay.Lattice.Negacyclic.autOf_autOf hg hh f
+
+-- Every odd residue modulo `2^(k+2)` is `±5^j` for some `j < 2^k`.
+example {u : ℕ} (hu : Odd u) (k : ℕ) :
+    ∃ j < 2 ^ k, (u : ZMod (2 ^ (k + 2))) = 5 ^ j ∨ (u : ZMod (2 ^ (k + 2))) = -5 ^ j :=
+  Assay.Lattice.exists_five_pow_of_odd hu k
+
+-- Integer powers of `X` depend only on the exponent modulo `2n`.
+example {R : Type*} [CommRing R] {n : ℕ} [NeZero n] {a b : ℤ}
+    (h : (a : ZMod (2 * n)) = b) :
+    (Assay.Lattice.Negacyclic.rootZPow n a : Assay.Lattice.Negacyclic R n) =
+      Assay.Lattice.Negacyclic.rootZPow n b :=
+  Assay.Lattice.Negacyclic.rootZPow_eq_of_intCast_eq h
