@@ -929,6 +929,17 @@ reductions between them. The deterministic definitions they use live in
   from LWE with a sample oracle (`lweScheme_IND_CPA_Advantage_le`). Circular
   security of published bootstrapping keys concerns a scheme's keys, and is a
   hypothesis of the scheme model that publishes them.
+- **CPA security with a hint** (`Problem/KeyHint.lean`): an FHE scheme publishes
+  evaluation keys that encrypt its own secret. `hintedAdvantage` is the CPA
+  advantage of an adversary that first receives `hint k` for the key `k`. The
+  named assumption is `swapAdvantage` at each bit: in that game, replace the
+  real hint by the hint of an independent fresh key; circular security is the
+  assumption that the adversary barely notices. When the hint is fake, the game
+  is the plain CPA game of `fakeHintAdversary`, which draws its own key and hint
+  (`swapExperiment_false`), so `hintedAdvantage_le` bounds the hinted advantage
+  by the two swap advantages plus that CPA advantage, and
+  `lweScheme_hintedAdvantage_le` replaces the last by LWE with a sample oracle.
+  The scheme model supplies the hint: a bootstrapping-key generator.
 - **Random self-reducibility** (`Problem/GroupAction.lean`):
   `prEvent_gaRerandomise` and `prEvent_canonRerandomise`: for a fixed base
   point, a solver that succeeds with probability `ε` on random instances of

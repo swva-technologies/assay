@@ -1958,3 +1958,13 @@ example (n q p : ℕ) [NeZero q] (secretSamp : ProbComp (Fin n → ZMod q))
           (Assay.NoisyEnc.reduction (Assay.NoisyEnc.lweProblem n q secretSamp errSamp) _ _ leak
             adversary false) :=
   Assay.NoisyEnc.lweScheme_IND_CPA_Advantage_le n q p secretSamp errSamp leak adversary
+
+-- CPA security with a key-dependent hint: CPA plus the two circular-security swap advantages.
+example {M K C H : Type} {Λ : Type} [DecidableEq Λ] (encAlg : SymmEncAlg ProbComp M K C)
+    (hint : K → ProbComp H) (leak : M → Λ) (adversary : Assay.KeyHint.Adversary encAlg H) :
+    Assay.KeyHint.hintedAdvantage encAlg hint leak adversary ≤
+      Assay.KeyHint.swapAdvantage encAlg hint leak adversary true +
+        encAlg.IND_CPA_Advantage ProbCompRuntime.probComp leak
+          (Assay.KeyHint.fakeHintAdversary encAlg hint adversary) +
+        Assay.KeyHint.swapAdvantage encAlg hint leak adversary false :=
+  Assay.KeyHint.hintedAdvantage_le encAlg hint leak adversary
