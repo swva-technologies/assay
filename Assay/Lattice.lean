@@ -8,6 +8,7 @@
 
 module
 
+public import Assay.Lattice.Automorphism
 public import Assay.Lattice.BlindRotation
 public import Assay.Lattice.CoeffBound
 public import Assay.Lattice.Gadget
@@ -23,6 +24,10 @@ public import Assay.Lattice.Switching
 Import file of the generic layer for LWE-based encryption, the noise theory that FHEW/TFHE,
 BGV, BFV and CKKS share. It imports only Mathlib.
 
+* `Assay.Lattice.Automorphism` — the automorphisms `X ↦ X^g` (`g` odd) of the negacyclic ring:
+  their action on powers of `X` and on coefficients (they keep coefficient bounds for `g` coprime
+  to `n`), on ciphertexts (the phase moves to `aut g s`), and key switching back to the original
+  secret with the phase and noise of the switched ciphertext.
 * `Assay.Lattice.BlindRotation` — integer powers of `X`, the ternary blind-rotation step and its
   phase `X^(x s)` times the accumulator's, chains of steps rotating by `X^(∑ x_k s_k)`, the
   constant coefficient of a rotated test polynomial, and gate correctness of the extracted sample

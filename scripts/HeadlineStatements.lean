@@ -1968,3 +1968,25 @@ example {M K C H : Type} {Λ : Type} [DecidableEq Λ] (encAlg : SymmEncAlg ProbC
           (Assay.KeyHint.fakeHintAdversary encAlg hint adversary) +
         Assay.KeyHint.swapAdvantage encAlg hint leak adversary false :=
   Assay.KeyHint.hintedAdvantage_le encAlg hint leak adversary
+
+-- Automorphisms: `X ↦ X^g`, then a key switch back to `s`, gives the automorphism of the phase
+-- plus the noise `∑ d_r e_r - aut g s · δ`.
+example {R : Type} [CommRing R] {n g : ℕ} (hg : Odd g) {ι : Type} {t : Finset ι}
+    {k : ι → Assay.Lattice.RlweCiphertext R n} {d : ι → Assay.Lattice.Negacyclic R n}
+    {s δ : Assay.Lattice.Negacyclic R n} {gs e : ι → Assay.Lattice.Negacyclic R n}
+    (c : Assay.Lattice.RlweCiphertext R n)
+    (hk : ∀ r ∈ t, Assay.Lattice.RlweCiphertext.phaseOf s (k r) =
+      e r - Assay.Lattice.Negacyclic.aut g hg s * gs r)
+    (hd : ∑ r ∈ t, d r * gs r = Assay.Lattice.Negacyclic.aut g hg c.1 + δ) :
+    Assay.Lattice.RlweCiphertext.phaseOf s
+        (Assay.Lattice.RlweCiphertext.switchKey t k d (Assay.Lattice.Negacyclic.aut g hg c.2)) =
+      Assay.Lattice.Negacyclic.aut g hg (Assay.Lattice.RlweCiphertext.phaseOf s c) +
+        (∑ r ∈ t, d r * e r - Assay.Lattice.Negacyclic.aut g hg s * δ) :=
+  Assay.Lattice.RlweCiphertext.phaseOf_autSwitch hg c hk hd
+
+-- Automorphisms keep coefficient bounds for `g` coprime to `n`.
+example {n : ℕ} [NeZero n] {q : ℕ} [Nontrivial (ZMod q)] {g : ℕ} (hg : Odd g)
+    (hgn : Nat.Coprime g n) {f : Assay.Lattice.Negacyclic (ZMod q) n} {B : ℕ}
+    (hf : Assay.Lattice.Negacyclic.CoeffBound f B) :
+    Assay.Lattice.Negacyclic.CoeffBound (Assay.Lattice.Negacyclic.aut g hg f) B :=
+  hf.aut hg hgn

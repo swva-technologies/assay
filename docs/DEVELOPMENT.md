@@ -792,6 +792,17 @@ against the library.
   `Δ + n Δ S` (`coeffBound_ternaryNoise`), and the blind rotation's rotated sum by the sum of the
   steps' bounds (`coeffBound_blindRotateNoise`). The bounds are worst-case; a failure-probability
   bound for random digits is separate.
+- **Automorphisms** (`Lattice/Automorphism.lean`). For odd `g`, `X^g` is a root of `X^n + 1`, so
+  `AdjoinRoot.liftAlgHom` gives the algebra map `aut g` with `X ↦ X^g`; it sends `X^k` to
+  `X^(k g)` (also for integer `k`, through `rootZPow`) and `aut g ∘ aut h = aut (h g)`. Coefficient
+  `k` of `aut g f` is the signed sum of the `f_i` with `i g ≡ k (mod n)` (`coeffs_aut`); for `g`
+  coprime to `n` at most one `i` qualifies, so bounds are kept (`CoeffBound.aut`). On a ciphertext
+  the phase under `s` becomes `aut g` of the phase, under `aut g s` (`phaseOf_aut`). Key switching
+  is stated for any gadget: rows with phases `e_r - s' g_r` under `s` and digits with
+  `∑ d_r g_r = a + δ` give `(0, b) + ∑ d_r • row_r` the phase of `(a, b)` under `s'`, minus
+  `s' δ`, plus `∑ d_r e_r` (`phaseOf_switchKey`). After an automorphism this is
+  `aut g φ + (∑ d_r e_r - aut g s · δ)` (`phaseOf_autSwitch`), the step of the LMKCDEY
+  accumulator, with noise at most `|t| n D E + n S Δ` (`coeffBound_autSwitchNoise`).
 
 ## 7. The problem library
 

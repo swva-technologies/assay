@@ -81,7 +81,9 @@ The library has these parts:
    gate correctness of the bootstrapped sample (`phaseOf_blindRotate`,
    `decode_sampleExtract_blindRotate`), and centred coefficient bounds that bound that noise
    from the digits, key errors and secret (`CoeffBound.mul`, `coeffBound_ternaryNoise`,
-   `coeffBound_blindRotateNoise`). The plan, towards checking OpenFHE, is
+   `coeffBound_blindRotateNoise`), and the ring automorphisms `X ↦ X^g` with key switching
+   back to the original secret (`phaseOf_aut`, `phaseOf_autSwitch`,
+   `coeffBound_autSwitchNoise`). The plan, towards checking OpenFHE, is
    `docs/planning/PLAN_2026-12_LATTICE_FHE.md`.
 
 **This repository is public.** Never put unpublished findings about a
@@ -278,6 +280,7 @@ Assay/
   BinaryField/Horner.lean           Horner's rule in several lanes at once, on natural numbers; what it computes
   BinaryField/Bytes.lean            Little-endian ofLE / toLE: bits, bounds, inverse bijections on fixed lengths
   Lattice.lean                      Import file of the lattice layer (Mathlib only)
+  Lattice/Automorphism.lean         Automorphisms X ↦ X^g: on powers, coefficients and ciphertexts; key switching back, its noise
   Lattice/BlindRotation.lean        Blind rotation: ternary CMUX steps rotate the phase by X^(∑ x s); the extracted sample decrypts
   Lattice/CoeffBound.lean           Centred coefficient bounds: sums, rotations, products ≤ n·B·C; bootstrapping noise bounds
   Lattice/Gadget.lean               Signed gadget decomposition (excess-H): exact, and approximate without the lowest digit
