@@ -53,7 +53,7 @@ public.
 | Problem library | `Assay.Problems` | Each scheme's assumption as a search problem on its key distribution (MCE, SD, regular SD, keyed OWF), reductions between them, random self-reducibility |
 | Stateful signatures | `Assay.SyncEncoding`, `Assay.SyncHierarchy` | Strong unforgeability through byte encodings and two-level (HSS-shaped) hierarchies |
 | Binary fields | `Assay.BinaryField` | Executable `F_2[x] / (modulus)`, proved to be `GaloisField 2 bits`, moduli of AES, FAEST and SDitH proved irreducible |
-| Lattice-based encryption | `Assay.Lattice` | LWE ciphertexts, their phase and noise, slot encoding and rounding decryption with its noise threshold, modulus and key switching, signed gadget decomposition, RLWE ciphertexts with monomial rotation and sample extraction: the start of a noise theory for FHE schemes, towards checking OpenFHE ([plan](docs/planning/PLAN_2026-12_LATTICE_FHE.md)) |
+| Lattice-based encryption | `Assay.Lattice` | LWE ciphertexts, their phase and noise, slot encoding and rounding decryption with its noise threshold, modulus and key switching, signed gadget decomposition, RLWE ciphertexts with monomial rotation and sample extraction, RGSW and the external product: the start of a noise theory for FHE schemes, towards checking OpenFHE ([plan](docs/planning/PLAN_2026-12_LATTICE_FHE.md)) |
 | Security levels | `Assay.SecurityLevel` | NIST categories; a kernel-decided check that a bound's terms reach `2^-λ` |
 | Test harness | `Assay.Kat` | NIST `.rsp` KATs, ACVP vector sets, and differential tests against a C reference built under ASan and UBSan; no Mathlib |
 | CI gates and template | `gates/`, `template/` | The reusable workflow every scheme repository runs, and `scripts/new_scheme_repo.sh` to create one |
@@ -80,6 +80,7 @@ Zero `sorry`, zero custom axioms: every declaration depends only on `propext`,
 | LWE switching: modulus switching moves the phase by at most half a step per rounded coordinate; key switching with base-`B` digits keeps the phase up to the selected key errors | `Lattice.LweCiphertext.phaseOf_of_isRounding`, `Lattice.LweCiphertext.phaseOf_keySwitch` | Proved |
 | Gadget decomposition: signed digits recompose exactly; without the lowest digit the error is that digit, at most `g/2` | `Lattice.sum_signedDigit`, `Lattice.gadget_approx`, `Lattice.signedDigit_bounds` | Proved |
 | RLWE in `R[X]/(X^n + 1)`: rotation by `X^m` multiplies the phase by `X^m`; coefficient `k` of the phase is the LWE phase of the extracted sample | `Lattice.RlweCiphertext.phaseOf_rotate`, `Lattice.RlweCiphertext.phaseOf_sampleExtract`, `Lattice.Negacyclic.coeffs_mul` | Proved |
+| RGSW: the external product's phase is `m` times the input's phase plus the digits times the row errors, minus `m` times the decomposition error; CMUX selects by its bit | `Lattice.RgswCiphertext.phaseOf_extProd`, `Lattice.RgswCiphertext.phaseOf_cmux` | Proved |
 | Binary fields, GGM seed tree, security-level check, harness encodings | `nonempty_algEquiv_galoisField`, `SeedTree.seedAt_eq_descend_of_cover`, `Bound.value_le_of_meets`, `Hex.decode_encode` | Proved |
 
 Every headline declaration, its module and its exact status are in

@@ -72,7 +72,8 @@ The library has these parts:
    (`decode_encode_add`), and modulus and key switching
    (`phaseOf_of_isRounding`, `phaseOf_keySwitch`), signed gadget decomposition
    (`gadget_approx`), and RLWE ciphertexts in `R[X]/(X^n + 1)` with monomial rotation and
-   sample extraction (`phaseOf_sampleExtract`). The plan, towards checking OpenFHE, is
+   sample extraction (`phaseOf_sampleExtract`), and RGSW with the external product's exact noise
+   and CMUX (`phaseOf_extProd`, `phaseOf_cmux`). The plan, towards checking OpenFHE, is
    `docs/planning/PLAN_2026-12_LATTICE_FHE.md`.
 
 **This repository is public.** Never put unpublished findings about a
@@ -270,6 +271,7 @@ Assay/
   Lattice/Gadget.lean               Signed gadget decomposition (excess-H): exact, and approximate without the lowest digit
   Lattice/Lwe.lean                  LWE ciphertexts: phase, slot encoding, rounding decryption and its noise threshold
   Lattice/Modulus.lean              NTT-friendly primes as a search returns them; digit counts of decompositions
+  Lattice/Rgsw.lean                 RGSW: the external product and its exact noise, CMUX; coefficient-wise digits
   Lattice/Rlwe.lean                 RLWE in R[X]/(X^n+1): coefficients, the negacyclic product, rotation, sample extraction
   Lattice/Switching.lean            Modulus switching (rounding error per coordinate) and key switching with base-B digits
   SecurityLevel.lean                NIST categories; a bound as terms count / space; the check that it is at most 2^-λ
