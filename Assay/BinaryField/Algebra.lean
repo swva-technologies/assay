@@ -36,6 +36,9 @@ multiplication by `x^k`, `Assay.clmul` is the product of polynomials, and
 * `Assay.adjoinRoot_add_self`: every element of a quotient of `F_2[x]` is its own negative.
 * `Assay.monic_toPoly`, `Assay.toPoly_foldl_shift`: nonzero numbers are monic polynomials, and
   shift-and-add over the low `n` bits of `a` multiplies by `a mod 2^n`.
+* `Assay.toPoly_two_pow`, `Assay.toPoly_mod_two_pow`, `Assay.irreducible_toPoly_three`,
+  `Assay.list_prod_dvd_of_pairwise`: powers of two are powers of `x`, low bits are remainders
+  modulo `x^k`, `x` and `x + 1` are irreducible, and pairwise coprime divisors multiply.
 * `Assay.eq_one_of_isUnit_toPoly`: the only number that is a unit of `F_2[x]` is `1`.
 * `Assay.BinaryField.elem_xor`, `Assay.BinaryField.elem_mul`: read in
   `AdjoinRoot modulus`, XOR is addition and `Assay.BinaryField.mul` is multiplication;
@@ -856,5 +859,65 @@ theorem natDegree_prod_range_le (f : ℕ → Polynomial (ZMod 2)) (d : ℕ → �
     rw [List.range_succ, List.map_append, List.prod_append, Finset.sum_range_succ]
     simp only [List.map_cons, List.map_nil, List.prod_cons, List.prod_nil, mul_one]
     exact (Polynomial.natDegree_mul_le).trans (Nat.add_le_add ih (hf n))
+
+/-! ## Powers of two, small polynomials, and products of coprime divisors -/
+
+/-- `2^k` is `x^k`. -/
+theorem toPoly_two_pow (k : ℕ) : toPoly (2 ^ k) = X ^ k := by
+  rw [← Nat.one_shiftLeft, toPoly_shiftLeft, toPoly_one, mul_one]
+
+/-- The low `k` bits are the remainder modulo `x^k`. -/
+theorem toPoly_mod_two_pow (a k : ℕ) : toPoly (a % 2 ^ k) = toPoly a %ₘ X ^ k := by
+  have hm : (X ^ k : (ZMod 2)[X]).Monic := monic_X_pow k
+  conv_rhs => rw [toPoly_split a k]
+  rw [modByMonic_eq_of_dvd_sub hm (p₂ := toPoly (a % 2 ^ k)) ⟨toPoly (a >>> k), by ring⟩,
+    (modByMonic_eq_self_iff hm).2]
+  rw [degree_X_pow]
+  exact degree_toPoly_lt (Nat.mod_lt _ (by positivity))
+
+/-- A number below `2^n` has degree at most `n - 1`. -/
+theorem natDegree_toPoly_le {a n : ℕ} (ha : a < 2 ^ n) : (toPoly a).natDegree ≤ n - 1 := by
+  rw [natDegree_le_iff_coeff_eq_zero]
+  intro N hN
+  rw [coeff_toPoly, Nat.testBit_lt_two_pow (lt_of_lt_of_le ha
+    (Nat.pow_le_pow_right (by omega) (by omega)))]
+  rfl
+
+/-- `3` is `x + 1`. -/
+theorem toPoly_three : toPoly 3 = X + 1 := by
+  rw [show (3 : ℕ) = 2 ^^^ 1 by rfl, toPoly_xor, BinaryField.toPoly_two, toPoly_one]
+
+/-- `x` is irreducible. -/
+theorem irreducible_toPoly_two : Irreducible (toPoly 2) := by
+  rw [BinaryField.toPoly_two]; exact irreducible_X
+
+/-- `x + 1` is irreducible. -/
+theorem irreducible_toPoly_three : Irreducible (toPoly 3) := by
+  rw [toPoly_three, ← C_1]; exact irreducible_of_degree_eq_one (degree_X_add_C _)
+
+/-- Over `F_2`, substituting `x + 1` is an involution, so only zero becomes zero. -/
+theorem eq_zero_of_comp_X_add_one {p : (ZMod 2)[X]} (h : p.comp (X + 1) = 0) : p = 0 := by
+  have : (p.comp (X + 1)).comp (X + 1) = p := by
+    rw [comp_assoc, add_comp, X_comp, one_comp, add_assoc, CharTwo.add_self_eq_zero, add_zero,
+      comp_X]
+  rw [← this, h, zero_comp]
+
+/-- A product of pairwise coprime divisors divides. -/
+theorem list_prod_dvd_of_pairwise {R : Type*} [CommRing R] :
+    ∀ (L : List R), L.Pairwise IsCoprime → ∀ {C : R}, (∀ x ∈ L, x ∣ C) → L.prod ∣ C
+  | [], _, _, _ => one_dvd _
+  | x :: L, hL, C, h => by
+    rw [List.pairwise_cons] at hL
+    rw [List.prod_cons]
+    have hco : IsCoprime x L.prod := by
+      clear h
+      induction L with
+      | nil => exact isCoprime_one_right
+      | cons y L ih =>
+        rw [List.prod_cons]
+        exact IsCoprime.mul_right (hL.1 y (by simp))
+          (ih ⟨fun z hz => hL.1 z (by simp [hz]), (List.pairwise_cons.1 hL.2).2⟩)
+    exact hco.mul_dvd (h x (by simp))
+      (list_prod_dvd_of_pairwise L hL.2 fun y hy => h y (by simp [hy]))
 
 end Assay
