@@ -36,6 +36,7 @@ multiplication by `x^k`, `Assay.clmul` is the product of polynomials, and
 * `Assay.adjoinRoot_add_self`: every element of a quotient of `F_2[x]` is its own negative.
 * `Assay.monic_toPoly`, `Assay.toPoly_foldl_shift`: nonzero numbers are monic polynomials, and
   shift-and-add over the low `n` bits of `a` multiplies by `a mod 2^n`.
+* `Assay.eq_one_of_isUnit_toPoly`: the only number that is a unit of `F_2[x]` is `1`.
 * `Assay.BinaryField.elem_xor`, `Assay.BinaryField.elem_mul`: read in
   `AdjoinRoot modulus`, XOR is addition and `Assay.BinaryField.mul` is multiplication;
   `Assay.BinaryField.elem_foldl_xor` turns an XOR fold into a sum.
@@ -361,6 +362,13 @@ def clmulBits : ℕ → ℕ → ℕ → ℕ
 /-- One is the constant polynomial `1`. -/
 theorem toPoly_one : toPoly 1 = 1 := by
   ext i; rw [coeff_toPoly, coeff_one]; rcases i with _ | i <;> simp [bitF2, Nat.testBit_succ]
+
+/-- A unit of `F₂[x]` given by a natural number is `1`: the only nonzero constant is `1`. -/
+theorem eq_one_of_isUnit_toPoly {r : ℕ} (h : IsUnit (toPoly r)) : r = 1 := by
+  obtain ⟨c, hc, hr⟩ := Polynomial.isUnit_iff.1 h
+  have hc1 : c = 1 := (by decide : ∀ c : ZMod 2, c ≠ 0 → c = 1) c hc.ne_zero
+  apply toPoly_injective
+  rw [← hr, hc1, map_one, toPoly_one]
 
 /-- A nonzero number is a monic polynomial over `F_2`. -/
 theorem monic_toPoly {a : ℕ} (ha : a ≠ 0) : (toPoly a).Monic := by
