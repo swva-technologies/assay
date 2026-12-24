@@ -1849,3 +1849,14 @@ example {n q : ℕ} [NeZero n] [Nontrivial (ZMod q)] (s : Assay.Lattice.Negacycl
         (Assay.Lattice.RlweCiphertext.sampleExtract c k) =
       Assay.Lattice.Negacyclic.coeffs (Assay.Lattice.RlweCiphertext.phaseOf s c) k :=
   Assay.Lattice.RlweCiphertext.phaseOf_sampleExtract s c k
+
+-- RGSW external product: its phase, exactly.
+example {R : Type} [CommRing R] {n : ℕ} {ι : Type} {s m : Assay.Lattice.Negacyclic R n}
+    {g e₀ e₁ : ι → Assay.Lattice.Negacyclic R n} {C : Assay.Lattice.RgswCiphertext R n ι}
+    (hC : C.Encrypts s m g e₀ e₁) (t : Finset ι) {c : Assay.Lattice.RlweCiphertext R n}
+    {da db : ι → Assay.Lattice.Negacyclic R n} {δa δb : Assay.Lattice.Negacyclic R n}
+    (ha : ∑ k ∈ t, da k * g k = c.1 - δa) (hb : ∑ k ∈ t, db k * g k = c.2 - δb) :
+    Assay.Lattice.RlweCiphertext.phaseOf s (C.extProd t da db) =
+      m * Assay.Lattice.RlweCiphertext.phaseOf s c + ∑ k ∈ t, (da k * e₀ k + db k * e₁ k) -
+        m * (δb - δa * s) :=
+  Assay.Lattice.RgswCiphertext.phaseOf_extProd hC t ha hb

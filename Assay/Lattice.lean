@@ -11,6 +11,7 @@ module
 public import Assay.Lattice.Gadget
 public import Assay.Lattice.Lwe
 public import Assay.Lattice.Modulus
+public import Assay.Lattice.Rgsw
 public import Assay.Lattice.Rlwe
 public import Assay.Lattice.Switching
 
@@ -28,6 +29,8 @@ BGV, BFV and CKKS share. It imports only Mathlib.
   noise threshold, and the phase of sums, scalar multiples and the NOT gate.
 * `Assay.Lattice.Modulus` — NTT-friendly prime moduli as a search returns them
   (`IsLastPrime`), and digit counts of decompositions (`digitCount`).
+* `Assay.Lattice.Rgsw` — RGSW ciphertexts, the external product with its exact noise, CMUX, and
+  coefficient-wise digits recomposing a ring element.
 * `Assay.Lattice.Rlwe` — RLWE ciphertexts in `R[X]/(X^n + 1)` (definitionally VCVio's
   `NegacyclicQuotient`): coefficients and the negacyclic product rule, the phase, monomial
   rotation, and sample extraction to an LWE ciphertext.

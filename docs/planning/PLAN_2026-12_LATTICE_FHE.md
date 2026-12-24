@@ -45,8 +45,8 @@ Each step is one pull request.
 | A1 | `Assay.Lattice.Lwe`: ciphertexts, phase, slot encoding with pitch `⌊q/p⌋`, rounding decryption and its noise threshold, linear operations and the NOT gate. **Done** (PR 185). |
 | A2 | `Assay.Lattice.Switching`: modulus switching (rounding error at most `(1 + ‖s‖₁)/2`) and key switching with base-`B` digits (output noise = input noise minus the sum of the selected key errors). **Done** (PR 186). |
 | A3 | `Assay.Lattice.Gadget`: signed gadget decomposition by the excess-`H` construction, exact and approximate (lowest digit dropped): the recomposition error is the dropped digit; digit bounds. **Done** (PR 188). |
-| A4 | `Assay.Lattice.Rlwe`: RLWE over `AdjoinRoot (X^n + 1)`, definitionally VCVio's `NegacyclicQuotient` (so the layer stays Mathlib only): phase, sample extraction, monomial rotation. **Done in this PR.** |
-| A5 | RGSW and the external product: its noise; CMUX |
+| A4 | `Assay.Lattice.Rlwe`: RLWE over `AdjoinRoot (X^n + 1)`, definitionally VCVio's `NegacyclicQuotient` (so the layer stays Mathlib only): phase, sample extraction, monomial rotation. **Done** (PR 189). |
+| A5 | `Assay.Lattice.Rgsw`: RGSW and the external product (its exact noise, for exact and approximate decomposition); CMUX. **Done in this PR.** |
 | A6 | Blind rotation (CGGI with a ternary CMUX) and the bootstrapped LWE output: correctness of a gate given noise bounds |
 | A7 | Problem library: LWE and RLWE with ternary and Gaussian secrets on `NoisyLearning`; IND-CPA ≤ decision LWE; circular security as a hypothesis |
 | A8 | Harness: a differential runner for deterministic operations, with a C++ driver template |

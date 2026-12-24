@@ -760,6 +760,16 @@ against the library.
   extraction uses OpenFHE's mask layout (`extractMask`), and `phaseOf_sampleExtract` says the
   extracted LWE ciphertext's phase under the coefficient vector of `s` is coefficient `k` of
   the RLWE phase, exactly, so noise bounds on RLWE coefficients carry over.
+- **RGSW** (`Lattice/Rgsw.lean`). An RGSW ciphertext is two families of RLWE rows over digit
+  positions `ι`: `Encrypts s m g e₀ e₁` says the mask rows have phase `e₀ k - m g_k s` and the
+  body rows `e₁ k + m g_k` (the gadget multiple added to the mask or to the body, as OpenFHE's
+  `RGSWEncrypt` does). The external product takes digits as arguments, with the hypotheses
+  `∑ a_k g_k = a - δ_a` and `∑ b_k g_k = b - δ_b`, so exact and approximate decompositions are
+  the same theorem (approximate: the index set without the dropped digit, `δ` that digit).
+  `phaseOf_extProd` is an equation: `m · phase + ∑ (a_k e₀ k + b_k e₁ k) - m (δ_b - δ_a s)`;
+  bounds on norms come from bounds on the digits and errors without further algebra.
+  `sum_mul_algebraMap_eq` turns per-coefficient digit equations (as `gadget_approx` gives,
+  with constant gadget values) into the ring equation the theorem needs.
 
 ## 7. The problem library
 
