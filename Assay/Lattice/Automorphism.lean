@@ -15,7 +15,8 @@ import Mathlib.Tactic.Ring
 # Automorphisms of the negacyclic ring and their key switching
 
 For odd `g`, `X ↦ X^g` extends to an `R`-algebra endomorphism of `R[X]/(X^n + 1)`
-(`Negacyclic.aut`), since `(X^g)^n = (X^n)^g = (-1)^g = -1`. Bootstrapping with automorphisms
+(`Negacyclic.aut`), since `(X^g)^n = (X^n)^g = (-1)^g = -1`; it is an automorphism when `g` is
+coprime to `n` (for `n` a power of two, every odd `g`), and the bound results below assume that. Bootstrapping with automorphisms
 (the LMKCDEY accumulator, and the rotations of packed schemes) applies it to a ciphertext and
 switches the key back.
 
@@ -49,7 +50,8 @@ theorem aeval_root_pow_modulus {g : ℕ} (hg : Odd g) :
   rw [map_add, map_pow, aeval_X, map_one, ← pow_mul, mul_comm, pow_mul, root_pow_self,
     hg.neg_one_pow, neg_add_cancel]
 
-/-- The automorphism `X ↦ X^g` of `R[X]/(X^n + 1)`, for odd `g`. -/
+/-- The algebra map `X ↦ X^g` of `R[X]/(X^n + 1)`, for odd `g`: an automorphism when `g` is
+coprime to `n` (for `n` a power of two, every odd `g`). -/
 noncomputable def aut (g : ℕ) (hg : Odd g) : Negacyclic R n →ₐ[R] Negacyclic R n :=
   AdjoinRoot.liftAlgHom (X ^ n + 1 : R[X]) (Algebra.ofId R _)
     ((AdjoinRoot.root (X ^ n + 1 : R[X])) ^ g) (by

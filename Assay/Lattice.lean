@@ -24,7 +24,7 @@ public import Assay.Lattice.Switching
 Import file of the generic layer for LWE-based encryption, the noise theory that FHEW/TFHE,
 BGV, BFV and CKKS share. It imports only Mathlib.
 
-* `Assay.Lattice.Automorphism` — the automorphisms `X ↦ X^g` (`g` odd) of the negacyclic ring:
+* `Assay.Lattice.Automorphism` — the maps `X ↦ X^g` (`g` odd) of the negacyclic ring:
   their action on powers of `X` and on coefficients (they keep coefficient bounds for `g` coprime
   to `n`), on ciphertexts (the phase moves to `aut g s`), and key switching back to the original
   secret with the phase and noise of the switched ciphertext.
