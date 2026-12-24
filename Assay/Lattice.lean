@@ -9,6 +9,7 @@
 module
 
 public import Assay.Lattice.BlindRotation
+public import Assay.Lattice.CoeffBound
 public import Assay.Lattice.Gadget
 public import Assay.Lattice.Lwe
 public import Assay.Lattice.Modulus
@@ -26,6 +27,9 @@ BGV, BFV and CKKS share. It imports only Mathlib.
   phase `X^(x s)` times the accumulator's, chains of steps rotating by `X^(∑ x_k s_k)`, the
   constant coefficient of a rotated test polynomial, and gate correctness of the extracted sample
   under a noise threshold.
+* `Assay.Lattice.CoeffBound` — centred coefficient bounds in the negacyclic ring: sums, scalar
+  multiples, rotations (which keep them) and products (at most `n` times the bounds); bounds on
+  the external product's, the ternary step's and the blind rotation's noise.
 * `Assay.Lattice.Gadget` — signed gadget decomposition by the excess-`H` construction:
   exact recomposition, and the approximate one without the lowest digit, whose error is that
   digit.
