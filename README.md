@@ -81,6 +81,7 @@ Zero `sorry`, zero custom axioms: every declaration depends only on `propext`,
 | Gadget decomposition: signed digits recompose exactly; without the lowest digit the error is that digit, at most `g/2` | `Lattice.sum_signedDigit`, `Lattice.gadget_approx`, `Lattice.signedDigit_bounds` | Proved |
 | RLWE in `R[X]/(X^n + 1)`: rotation by `X^m` multiplies the phase by `X^m`; coefficient `k` of the phase is the LWE phase of the extracted sample | `Lattice.RlweCiphertext.phaseOf_rotate`, `Lattice.RlweCiphertext.phaseOf_sampleExtract`, `Lattice.Negacyclic.coeffs_mul` | Proved |
 | RGSW: the external product's phase is `m` times the input's phase plus the digits times the row errors, minus `m` times the decomposition error; CMUX selects by its bit | `Lattice.RgswCiphertext.phaseOf_extProd`, `Lattice.RgswCiphertext.phaseOf_cmux` | Proved |
+| Blind rotation: ternary CMUX steps rotate the accumulator's phase by `X^(∑ x_k s_k)`, plus the rotated step noise; the sample extracted from it decrypts to the test polynomial's message under a noise threshold | `Lattice.phaseOf_blindRotate`, `Lattice.RgswCiphertext.phaseOf_ternaryStep`, `Lattice.decode_sampleExtract_blindRotate` | Proved |
 | Binary fields, GGM seed tree, security-level check, harness encodings | `nonempty_algEquiv_galoisField`, `SeedTree.seedAt_eq_descend_of_cover`, `Bound.value_le_of_meets`, `Hex.decode_encode` | Proved |
 
 Every headline declaration, its module and its exact status are in

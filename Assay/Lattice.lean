@@ -8,6 +8,7 @@
 
 module
 
+public import Assay.Lattice.BlindRotation
 public import Assay.Lattice.Gadget
 public import Assay.Lattice.Lwe
 public import Assay.Lattice.Modulus
@@ -21,6 +22,10 @@ public import Assay.Lattice.Switching
 Import file of the generic layer for LWE-based encryption, the noise theory that FHEW/TFHE,
 BGV, BFV and CKKS share. It imports only Mathlib.
 
+* `Assay.Lattice.BlindRotation` — integer powers of `X`, the ternary blind-rotation step and its
+  phase `X^(x s)` times the accumulator's, chains of steps rotating by `X^(∑ x_k s_k)`, the
+  constant coefficient of a rotated test polynomial, and gate correctness of the extracted sample
+  under a noise threshold.
 * `Assay.Lattice.Gadget` — signed gadget decomposition by the excess-`H` construction:
   exact recomposition, and the approximate one without the lowest digit, whose error is that
   digit.
