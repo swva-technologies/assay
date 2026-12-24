@@ -1013,6 +1013,19 @@ theorem testBit_foldl_or_if (P : ℕ → Prop) [DecidablePred P] (k : ℕ) :
       · subst hik; simp [hP]
       · simp [Ne.symm hik]
 
+/-- A conditional XOR fold of values below `2^n` stays below `2^n`. -/
+theorem foldl_ite_xor_lt {n : ℕ} (B : ℕ → Bool) (v : ℕ → ℕ) : ∀ (L : List ℕ),
+    (∀ i ∈ L, B i = false → v i < 2 ^ n) → ∀ a, a < 2 ^ n →
+      L.foldl (fun nr i => if B i then nr else nr ^^^ v i) a < 2 ^ n
+  | [], _, _, ha => ha
+  | i :: L, h, a, ha => by
+    rw [List.foldl_cons]
+    apply foldl_ite_xor_lt B v L (fun j hj => h j (by simp [hj]))
+    cases hB : B i
+    · simp only [Bool.false_eq_true, ↓reduceIte]
+      exact Nat.xor_lt_two_pow ha (h i (by simp) hB)
+    · simpa using ha
+
 /-- An OR fold has bit `k` when the start or some listed number does. -/
 theorem testBit_foldl_or {k : ℕ} : ∀ (L : List ℕ) (a : ℕ),
     (L.foldl (· ||| ·) a).testBit k = (a.testBit k || L.any (·.testBit k))
