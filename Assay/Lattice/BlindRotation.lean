@@ -21,7 +21,8 @@ time, without knowing the secret `s`. With a ternary secret each step is a two-k
 with the second.
 
 *Integer powers of `X`* (`Negacyclic.rootZPow`): `X^k` for `k : ℤ`, through `X^(2n) = 1`;
-`rootZPow_add` and `prod_rootZPow` turn products of rotations into a rotation by the sum.
+`rootZPow_add` and `prod_rootZPow` turn products of rotations into a rotation by the sum, and
+`rootZPow_eq_of_intCast_eq` says the rotation depends only on the exponent modulo `2n`.
 
 *The ternary step* (`ternary_factor`, `phaseOf_ternaryStep`): for a ternary `s` the factor
 `1 + (X^x - 1)[s = 1] + (X^(-x) - 1)[s = -1]` is `X^(x s)`, so the step's phase is `X^(x s)`
@@ -54,7 +55,8 @@ theorem root_pow_two_mul : (AdjoinRoot.root (X ^ n + 1 : R[X])) ^ (2 * n) = 1 :=
 
 /-- Powers of `X` depend only on the exponent modulo `2n`. -/
 theorem root_pow_mod (m : ℕ) :
-    (AdjoinRoot.root (X ^ n + 1 : R[X])) ^ (m % (2 * n)) = (AdjoinRoot.root (X ^ n + 1 : R[X])) ^ m := by
+    (AdjoinRoot.root (X ^ n + 1 : R[X])) ^ (m % (2 * n)) =
+      (AdjoinRoot.root (X ^ n + 1 : R[X])) ^ m := by
   conv_rhs => rw [← Nat.mod_add_div m (2 * n), pow_add, pow_mul, root_pow_two_mul, one_pow,
     mul_one]
 
@@ -81,6 +83,15 @@ omit [NeZero n] in
 /-- `X^0 = 1`. -/
 theorem rootZPow_zero : (rootZPow n 0 : Negacyclic R n) = 1 := by
   simp [rootZPow]
+
+omit [NeZero n] in
+/-- A rotation depends only on its exponent modulo `2n`. -/
+theorem rootZPow_eq_of_intCast_eq {a b : ℤ} (h : (a : ZMod (2 * n)) = b) :
+    (rootZPow n a : Negacyclic R n) = rootZPow n b := by
+  rw [ZMod.intCast_eq_intCast_iff'] at h
+  simp only [rootZPow]
+  push_cast at h
+  rw [h]
 
 /-- A product of rotations is the rotation by the sum. -/
 theorem prod_rootZPow {ι : Type*} (t : Finset ι) (f : ι → ℤ) :

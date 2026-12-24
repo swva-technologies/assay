@@ -9,6 +9,8 @@
 module
 
 public import Assay.Lattice.CoeffBound
+public import Mathlib.RingTheory.ZMod.UnitsCyclic
+public import Mathlib.FieldTheory.Finite.Basic
 import Mathlib.Tactic.Ring
 
 /-!
@@ -16,9 +18,9 @@ import Mathlib.Tactic.Ring
 
 For odd `g`, `X ↦ X^g` extends to an `R`-algebra endomorphism of `R[X]/(X^n + 1)`
 (`Negacyclic.aut`), since `(X^g)^n = (X^n)^g = (-1)^g = -1`; it is an automorphism when `g` is
-coprime to `n` (for `n` a power of two, every odd `g`), and the bound results below assume that. Bootstrapping with automorphisms
-(the LMKCDEY accumulator, and the rotations of packed schemes) applies it to a ciphertext and
-switches the key back.
+coprime to `n` (for `n` a power of two, every odd `g`), and the bound results below assume that.
+Bootstrapping with automorphisms (the LMKCDEY accumulator, and the rotations of packed schemes)
+applies it to a ciphertext and switches the key back.
 
 * *The map* (`aut_root_pow`, `aut_rootZPow`, `aut_aut`, `aut_one`): it sends `X^k` to `X^(k g)`,
   also for integer exponents, and composes by multiplying the exponents.
@@ -32,6 +34,12 @@ switches the key back.
   `(0, b) + ∑ d_r • row_r` has the phase of `(a, b)` under `s'`, minus `s' δ`, plus `∑ d_r e_r`,
   under `s`. After an automorphism (`phaseOf_autSwitch`) the phase is `aut g` of the old phase,
   with the noise `∑ d_r e_r - aut g s · δ`, bounded by `coeffBound_autSwitchNoise`.
+* *Exponents modulo `2n`* (`aut_eq_of_mod`, `autOf`, `autOf_autOf`, `autOf_rootZPow`,
+  `autOf_eq_self`): the map depends only on `g mod 2n`; `autOf g` is `aut g` for odd `g` and the
+  identity otherwise, so schedules of automorphisms compose without carrying oddness proofs.
+* *Odd residues modulo powers of two* (`odd_pow_two_pow_mod`, `five_pow_two_pow_mod`,
+  `exists_five_pow_of_odd`): every odd `u` is `±5^j` modulo `2^(k+2)` for some `j < 2^k`, the
+  fact the LMKCDEY accumulator's discrete-log table rests on.
 -/
 
 @[expose] public section
@@ -100,6 +108,49 @@ theorem aut_rootZPow [NeZero n] (k : ℤ) :
     ← Int.mul_emod]
   exact dvd_refl _
 
+/-- The automorphism depends only on `g` modulo `2n`, since `X^(2n) = 1`. -/
+theorem aut_eq_of_mod {g' : ℕ} (hg' : Odd g') (h : g % (2 * n) = g' % (2 * n)) :
+    aut (R := R) (n := n) g hg = aut g' hg' := by
+  apply AdjoinRoot.algHom_ext
+  rw [aut_root, aut_root, ← root_pow_mod g, h, root_pow_mod]
+
+omit hg in
+/-- `X ↦ X^g` for odd `g`, and the identity for even `g`: `aut` for exponents computed as
+products of odd numbers, whose oddness is a lemma rather than an argument. -/
+noncomputable def autOf (g : ℕ) : Negacyclic R n →ₐ[R] Negacyclic R n :=
+  if h : Odd g then aut g h else AlgHom.id R _
+
+/-- For odd `g`, `autOf g` is `aut g`. -/
+theorem autOf_of_odd : autOf (R := R) (n := n) g = aut g hg := by
+  unfold autOf; simp [hg]
+
+include hg in
+/-- `autOf` composes by multiplying odd exponents. -/
+theorem autOf_autOf {h : ℕ} (hh : Odd h) (f : Negacyclic R n) :
+    autOf g (autOf h f) = autOf (h * g) f := by
+  rw [autOf_of_odd hg, autOf_of_odd hh, autOf_of_odd (hh.mul hg), aut_aut]
+
+include hg in
+/-- `autOf g` sends `X^k` to `X^(k g)`, for odd `g`. -/
+theorem autOf_rootZPow [NeZero n] (k : ℤ) :
+    autOf g (rootZPow n k : Negacyclic R n) = rootZPow n (k * g) := by
+  rw [autOf_of_odd hg, aut_rootZPow]
+
+omit hg in
+/-- `autOf g` is the identity when `g ≡ 1 (mod 2n)`. -/
+theorem autOf_eq_self (h1 : g % (2 * n) = 1 % (2 * n)) (f : Negacyclic R n) :
+    autOf g f = f := by
+  have hg : Odd g := by
+    rcases Nat.even_or_odd g with he | ho
+    · obtain ⟨m, rfl⟩ := he
+      rcases Nat.eq_zero_or_pos n with h0 | hpos
+      · subst h0; simp at h1; omega
+      · have := congrArg (· % 2) h1
+        simp only [Nat.mod_mod_of_dvd _ (dvd_mul_right 2 n)] at this
+        omega
+    · exact ho
+  rw [autOf_of_odd hg, aut_eq_of_mod hg odd_one h1, aut_one]
+
 section Coefficients
 
 variable [Nontrivial R] [NeZero n]
@@ -164,6 +215,50 @@ theorem CoeffBound.aut {f : Negacyclic (ZMod q) n} {B : ℕ} (hf : CoeffBound f 
     simp
 
 end Negacyclic
+
+/-! ## Odd residues modulo a power of two -/
+
+/-- Odd numbers to the power `2^(k+1)` are `1` modulo `2^(k+2)`: the units modulo `2^(k+2)` number
+`2^(k+1)`. So `g^(2^(k+1) - 1)` inverts an odd `g` modulo `2^(k+2)`. -/
+theorem odd_pow_two_pow_mod {g : ℕ} (hg : Odd g) (k : ℕ) : g ^ 2 ^ (k + 1) % 2 ^ (k + 2) = 1 := by
+  have h := Nat.ModEq.pow_totient (hg.coprime_two_right.pow_right (k + 2))
+  rw [Nat.totient_prime_pow_succ Nat.prime_two] at h
+  simpa [Nat.ModEq, Nat.one_mod_eq_one.mpr (Nat.one_lt_two_pow (n := k + 2) (by omega)).ne'] using h
+
+/-- `5^(2^k) ≡ 1 (mod 2^(k+2))`: `5` has order `2^k` there. -/
+theorem five_pow_two_pow_mod (k : ℕ) : 5 ^ 2 ^ k % 2 ^ (k + 2) = 1 := by
+  have h := pow_orderOf_eq_one (5 : ZMod (2 ^ (k + 2)))
+  rw [ZMod.orderOf_five] at h
+  have h' : ((5 ^ 2 ^ k : ℕ) : ZMod (2 ^ (k + 2))) = ((1 : ℕ) : ZMod (2 ^ (k + 2))) := by
+    push_cast; exact h
+  rw [ZMod.natCast_eq_natCast_iff'] at h'
+  rw [h', Nat.one_mod_eq_one.mpr (Nat.one_lt_two_pow (n := k + 2) (by omega)).ne']
+
+/-- Every odd residue modulo `2^(k+2)` is `5^j` or `-5^j` for some `j < 2^k`: the powers of `5`
+and `±1` are complements in the units. -/
+theorem exists_five_pow_of_odd {u : ℕ} (hu : Odd u) (k : ℕ) :
+    ∃ j < 2 ^ k, (u : ZMod (2 ^ (k + 2))) = 5 ^ j ∨ (u : ZMod (2 ^ (k + 2))) = -5 ^ j := by
+  -- Write the unit `u` as `5^a · (-1)^b`, and reduce `a` modulo the order `2^k` of `5`.
+  let U := ZMod.unitOfCoprime u (hu.coprime_two_right.pow_right (k + 2))
+  obtain ⟨⟨⟨x, hx⟩, ⟨y, hy⟩⟩, hxy, -⟩ := Subgroup.IsComplement.existsUnique
+    (Subgroup.isComplement'_def.mp (ZMod.isComplement'_zpowers_unitFive_neg_one (k + 2))) U
+  obtain ⟨a, rfl⟩ := Submonoid.mem_powers_iff _ _ |>.mp (mem_powers_iff_mem_zpowers.mpr hx)
+  obtain ⟨b, rfl⟩ := Submonoid.mem_powers_iff _ _ |>.mp (mem_powers_iff_mem_zpowers.mpr hy)
+  refine ⟨a % 2 ^ k, Nat.mod_lt _ (by positivity), ?_⟩
+  have hU : (u : ZMod (2 ^ (k + 2))) = ((ZMod.unitFive ^ a * (-1) ^ b : (ZMod (2 ^ (k + 2)))ˣ) :
+      ZMod (2 ^ (k + 2))) := by
+    rw [hxy, ZMod.coe_unitOfCoprime]
+  have h5 : ((ZMod.unitFive ^ a : (ZMod (2 ^ (k + 2)))ˣ) : ZMod (2 ^ (k + 2))) =
+      5 ^ (a % 2 ^ k) := by
+    have ho : orderOf (ZMod.unitFive : (ZMod (2 ^ (k + 2)))ˣ) = 2 ^ k := by
+      rw [ZMod.orderOf_unitFive, Nat.add_sub_cancel]
+    have hmod := pow_mod_orderOf (ZMod.unitFive : (ZMod (2 ^ (k + 2)))ˣ) a
+    rw [ho] at hmod
+    rw [← hmod, Units.val_pow_eq_pow_val, ZMod.coe_unitFive]
+  rw [Units.val_mul, h5] at hU
+  rcases neg_one_pow_eq_or (ZMod (2 ^ (k + 2)))ˣ b with h | h <;> rw [h] at hU
+  · left; simpa using hU
+  · right; simpa using hU
 
 namespace RlweCiphertext
 
