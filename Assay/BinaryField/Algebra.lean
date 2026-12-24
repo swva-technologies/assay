@@ -36,6 +36,7 @@ multiplication by `x^k`, `Assay.clmul` is the product of polynomials, and
 * `Assay.adjoinRoot_add_self`: every element of a quotient of `F_2[x]` is its own negative.
 * `Assay.monic_toPoly`, `Assay.toPoly_foldl_shift`: nonzero numbers are monic polynomials, and
   shift-and-add over the low `n` bits of `a` multiplies by `a mod 2^n`.
+* `Assay.eq_one_of_isUnit_toPoly`: the only number that is a unit of `F_2[x]` is `1`.
 * `Assay.BinaryField.elem_xor`, `Assay.BinaryField.elem_mul`: read in
   `AdjoinRoot modulus`, XOR is addition and `Assay.BinaryField.mul` is multiplication;
   `Assay.BinaryField.elem_foldl_xor` turns an XOR fold into a sum.
@@ -43,6 +44,13 @@ multiplication by `x^k`, `Assay.clmul` is the product of polynomials, and
   with an irreducible modulus `inv` is the inverse of every nonzero element.
 * `Assay.BinaryField.elem_bijective`: the numbers below `2^bits` are exactly the elements of
   `AdjoinRoot modulus`, which has `2^bits` elements (`Assay.BinaryField.natCard_quotient`).
+* `Assay.natDegree_toPoly`, `Assay.natDegree_prod_toPoly`: a nonzero number has degree its
+  binary logarithm, and a product of nonzero numbers the sum of theirs.
+* `Assay.isCoprime_toPoly_of_irreducible_ne`, `Assay.isCoprime_list_prod_left`,
+  `Assay.isCoprime_of_modByMonic_eq`, `Assay.modByMonic_modByMonic_of_dvd`: coprimality of
+  distinct irreducibles, of products, and through residues.
+* `Assay.irreducible_of_rabin`: Rabin's irreducibility test over `F₂` with the maximal proper
+  divisors of the degree.
 * `Assay.BinaryField.irreducible_modulus_of`: Rabin's irreducibility test with numbers, as
   repeated squaring and Bézout certificates the kernel checks.
 * `Assay.BinaryField.nonempty_algEquiv_galoisField`: with an irreducible modulus the quotient
@@ -355,6 +363,13 @@ def clmulBits : ℕ → ℕ → ℕ → ℕ
 theorem toPoly_one : toPoly 1 = 1 := by
   ext i; rw [coeff_toPoly, coeff_one]; rcases i with _ | i <;> simp [bitF2, Nat.testBit_succ]
 
+/-- A unit of `F₂[x]` given by a natural number is `1`: the only nonzero constant is `1`. -/
+theorem eq_one_of_isUnit_toPoly {r : ℕ} (h : IsUnit (toPoly r)) : r = 1 := by
+  obtain ⟨c, hc, hr⟩ := Polynomial.isUnit_iff.1 h
+  have hc1 : c = 1 := (by decide : ∀ c : ZMod 2, c ≠ 0 → c = 1) c hc.ne_zero
+  apply toPoly_injective
+  rw [← hr, hc1, map_one, toPoly_one]
+
 /-- A nonzero number is a monic polynomial over `F_2`. -/
 theorem monic_toPoly {a : ℕ} (ha : a ≠ 0) : (toPoly a).Monic := by
   -- The leading coefficient is a nonzero element of `ZMod 2`, so it is `1`.
@@ -426,6 +441,87 @@ theorem toPoly_clmulBits (fuel a b : ℕ) (hb : b < 2 ^ fuel) :
     rw [pow_one, Nat.shiftRight_one] at hsplit
     rw [clmulBits, toPoly_xor, toPoly_shiftLeft, ih (b / 2) (by omega), hsplit]
     rcases Nat.mod_two_eq_zero_or_one b with h | h <;> simp [h, toPoly_zero, toPoly_one] <;> ring
+
+/-! ## Degrees, coprimality and Rabin's test -/
+
+/-- The degree of a nonzero number, read as a polynomial, is its binary logarithm. -/
+theorem natDegree_toPoly {a : ℕ} (ha : a ≠ 0) : (toPoly a).natDegree = a.log2 := by
+  -- The number is below `2^(log₂ a + 1)` and not below `2^(log₂ a)`.
+  have hne : toPoly a ≠ 0 := fun h => ha (toPoly_injective (by rw [h, toPoly_zero]))
+  have h1 := (lt_two_pow_iff_degree_lt a (a.log2 + 1)).1 Nat.lt_log2_self
+  have h2 : ¬ (toPoly a).degree < (a.log2 : WithBot ℕ) := fun h =>
+    absurd ((lt_two_pow_iff_degree_lt a a.log2).2 h) (not_lt.2 (Nat.log2_self_le ha))
+  rw [Polynomial.degree_eq_natDegree hne] at h1 h2
+  have h1' : (toPoly a).natDegree < a.log2 + 1 := by exact_mod_cast h1
+  have h2' : ¬ (toPoly a).natDegree < a.log2 := fun h => h2 (by exact_mod_cast h)
+  omega
+
+/-- A product of nonzero numbers, read as polynomials, is monic, of degree the sum of the
+binary logarithms. -/
+theorem natDegree_prod_toPoly {l : List ℕ} (hl : ∀ m ∈ l, m ≠ 0) :
+    ((l.map toPoly).prod).Monic ∧ ((l.map toPoly).prod).natDegree = (l.map Nat.log2).sum := by
+  induction l with
+  | nil => simp
+  | cons x l ih =>
+    obtain ⟨hmon, hdeg⟩ := ih fun m hm => hl m (List.mem_cons_of_mem x hm)
+    have hx := monic_toPoly (hl x List.mem_cons_self)
+    rw [List.map_cons, List.prod_cons, List.map_cons, List.sum_cons]
+    exact ⟨hx.mul hmon, by rw [hx.natDegree_mul hmon, hdeg,
+      natDegree_toPoly (hl x List.mem_cons_self)]⟩
+
+/-- Distinct numbers that are irreducible polynomials are coprime polynomials: both are monic,
+so neither divides the other. -/
+theorem isCoprime_toPoly_of_irreducible_ne {a b : ℕ} (ha : Irreducible (toPoly a))
+    (hb : Irreducible (toPoly b)) (hab : a ≠ b) : IsCoprime (toPoly a) (toPoly b) := by
+  rw [ha.coprime_iff_not_dvd]
+  intro hd
+  have ha0 : a ≠ 0 := by rintro rfl; rw [toPoly_zero] at ha; exact not_irreducible_zero ha
+  have hb0 : b ≠ 0 := by rintro rfl; rw [toPoly_zero] at hb; exact not_irreducible_zero hb
+  exact hab (toPoly_injective (eq_of_monic_of_associated (monic_toPoly ha0) (monic_toPoly hb0)
+    (ha.associated_of_dvd hb hd)))
+
+/-- A product of elements each coprime to `x` is coprime to `x`. -/
+theorem isCoprime_list_prod_left {R : Type*} [CommSemiring R] {l : List R} {x : R}
+    (h : ∀ y ∈ l, IsCoprime y x) : IsCoprime l.prod x := by
+  induction l with
+  | nil => exact isCoprime_one_left
+  | cons y l ih =>
+    rw [List.prod_cons]
+    exact (h y List.mem_cons_self).mul_left (ih fun z hz => h z (List.mem_cons_of_mem y hz))
+
+/-- Residues modulo a monic divisor `d` of `M` survive reduction modulo `M`. -/
+theorem modByMonic_modByMonic_of_dvd {R : Type*} [CommRing R] {p M d : R[X]} (hd : d.Monic)
+    (hdM : d ∣ M) : (p %ₘ M) %ₘ d = p %ₘ d :=
+  Polynomial.modByMonic_eq_of_dvd_sub hd (hdM.trans (Polynomial.dvd_modByMonic_sub p M))
+
+/-- Coprimality to `f` depends only on the residue modulo `f`. -/
+theorem isCoprime_of_modByMonic_eq {R : Type*} [CommRing R] {f a b : R[X]}
+    (ha : IsCoprime f a) (hab : a %ₘ f = b %ₘ f) : IsCoprime f b := by
+  -- Pass through the common residue: `a = a mod f + f · (a / f)`, and the same for `b`.
+  have h1 : IsCoprime f (a %ₘ f) := by
+    have := Polynomial.modByMonic_add_div a f
+    exact IsCoprime.of_add_mul_left_right (by rw [this]; exact ha)
+  rw [hab] at h1
+  have := IsCoprime.add_mul_left_right h1 (b /ₘ f)
+  rwa [Polynomial.modByMonic_add_div b f] at this
+
+/-- **Rabin's test with the maximal divisors** for a polynomial `f` over `F₂` of degree
+`d > 0`: if `f` divides `x^(2^d) - x` and is coprime to `x^(2^(d/p)) - x` for each prime
+`p ∣ d`, then `f` is irreducible. Every proper divisor `m` of `d` divides some `d / p`, and then
+`x^(2^m) - x` divides `x^(2^(d/p)) - x`. -/
+theorem irreducible_of_rabin {f : (ZMod 2)[X]} (hd : 0 < f.natDegree)
+    (hdiv : f ∣ X ^ 2 ^ f.natDegree - X)
+    (hcop : ∀ p, p.Prime → p ∣ f.natDegree → IsCoprime f (X ^ 2 ^ (f.natDegree / p) - X)) :
+    Irreducible f := by
+  rw [irreducible_iff_dvd_X_pow_card_pow_sub_X_and_isCoprime hd, Nat.card_zmod]
+  refine ⟨hdiv, fun m hm hne => ?_⟩
+  -- Write `d = m · k` with `k ≠ 1` and take a prime `p ∣ k`; then `m ∣ d / p`.
+  obtain ⟨k, hk⟩ := hm
+  have hk1 : k ≠ 1 := by rintro rfl; exact hne (by rw [hk, mul_one])
+  obtain ⟨p, hp, hpk⟩ := Nat.exists_prime_and_dvd hk1
+  have hmd : m ∣ f.natDegree / p := ⟨k / p, by rw [hk, Nat.mul_div_assoc _ hpk]⟩
+  exact (hcop p hp (hk ▸ dvd_mul_of_dvd_right hpk m)).of_isCoprime_of_dvd_right
+    (dvd_pow_pow_sub_self_of_dvd hmd)
 
 namespace BinaryField
 
@@ -638,14 +734,10 @@ theorem irreducible_modulus_of_primes (hF : F.WellFormed) (h2 : 2 < 2 ^ F.bits)
     (hdiv : F.squareIter F.bits 2 = 2)
     (hcop : ∀ p, p.Prime → p ∣ F.bits → IsCoprime F.modulus (X ^ 2 ^ (F.bits / p) - X)) :
     Irreducible F.modulus := by
-  refine F.irreducible_modulus_of hF h2 hdiv fun m hm hne => ?_
-  -- Write `n = m · k` with `k ≠ 1` and take a prime `p ∣ k`; then `m ∣ n / p`.
-  obtain ⟨k, hk⟩ := hm
-  have hk1 : k ≠ 1 := by rintro rfl; exact hne (by rw [hk, mul_one])
-  obtain ⟨p, hp, hpk⟩ := Nat.exists_prime_and_dvd hk1
-  have hmd : m ∣ F.bits / p := ⟨k / p, by rw [hk, Nat.mul_div_assoc _ hpk]⟩
-  exact (hcop p hp (hk ▸ dvd_mul_of_dvd_right hpk m)).of_isCoprime_of_dvd_right
-    (dvd_pow_pow_sub_self_of_dvd hmd)
+  refine irreducible_of_rabin (by rw [F.natDegree_modulus hF]; exact hF.1) ?_ ?_ <;>
+    rw [F.natDegree_modulus hF]
+  · exact F.dvd_of_squareIter hF h2 _ hdiv
+  · exact hcop
 
 /-- A Bézout certificate for `x^(2^m) - x`, with the fuel the bounds need. -/
 theorem isCoprime_of_certificate' (hF : F.WellFormed) (h2 : 2 < 2 ^ F.bits) (m u v : ℕ)

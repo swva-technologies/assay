@@ -49,7 +49,10 @@ Scheme models use them to prove what their word-level helpers compute.
   appended block by block is that concatenation.
 * `Assay.bitBlocks` — blocks of given bit widths concatenated from bit `0`, at offsets
   `bitBlockOff`: its bound (`bitBlocks_lt`), its bits (`testBit_bitBlocks`), XOR-linearity
-  (`bitBlocks_xor`), and the folds that build it (`bitBlocks_fold`, `bitBlocks_fold₂`).
+  (`bitBlocks_xor`), the folds that build it (`bitBlocks_fold`, `bitBlocks_fold₂`), a single
+  nonzero block (`bitBlocks_single`), the block of a position (`exists_bitBlockOff`), sums of
+  widths (`sum_map_eq_bitBlockOff`, `foldl_add_eq_bitBlockOff`) and lists concatenated block by
+  block (`getElem?_flatMap_bitBlockOff`, `length_flatMap_range`).
 -/
 
 @[expose] public section
@@ -836,5 +839,92 @@ theorem bitBlocks_congr_w {w w' F : ℕ → ℕ} {n : ℕ} (h : ∀ k < n, w k =
   | zero => rfl
   | succ n ih =>
     simp only [bitBlocks, ih fun k hk => h k (by omega), bitBlockOff_congr h (Nat.le_succ n)]
+
+
+/-- A running sum of widths `f m` over a list is the offset after all its blocks. -/
+theorem foldl_add_eq_bitBlockOff (f : ℕ → ℕ) (l : List ℕ) (a : ℕ) :
+    l.foldl (fun o m => o + f m) a = a + bitBlockOff (fun i => f l[i]!) l.length := by
+  induction l generalizing a with
+  | nil => simp [bitBlockOff]
+  | cons x l ih =>
+    rw [List.foldl_cons, ih, List.length_cons]
+    simp only [bitBlockOff, Finset.sum_range_succ', List.getElem!_cons_succ,
+      List.getElem!_cons_zero]
+    omega
+
+/-- A sum of widths `f m` over a list is the offset after all its blocks. -/
+theorem sum_map_eq_bitBlockOff (f : ℕ → ℕ) :
+    ∀ l : List ℕ, (l.map f).sum = bitBlockOff (fun i => f l[i]!) l.length
+  | [] => by simp [bitBlockOff]
+  | x :: l => by
+    rw [List.map_cons, List.sum_cons, sum_map_eq_bitBlockOff f l, List.length_cons]
+    simp only [bitBlockOff, Finset.sum_range_succ', List.getElem!_cons_succ,
+      List.getElem!_cons_zero]
+    omega
+
+/-- Entry `b` of block `k` of a concatenation of lists of lengths `f m`, one per entry `m` of
+`l`. -/
+theorem getElem?_flatMap_bitBlockOff (f : ℕ → ℕ) (g : ℕ → ℕ → ℕ) :
+    ∀ (l : List ℕ) {k b : ℕ}, k < l.length → b < f l[k]! →
+      (l.flatMap fun m => (List.range (f m)).map (g m))[bitBlockOff (fun i => f l[i]!) k + b]? =
+        some (g l[k]! b)
+  | [], _, _, hk, _ => absurd hk (by simp)
+  | x :: l, 0, b, _, hb => by
+    simp only [List.getElem!_cons_zero] at hb ⊢
+    simp only [bitBlockOff, Finset.range_zero, Finset.sum_empty, Nat.zero_add, List.flatMap_cons]
+    rw [List.getElem?_append_left (by simpa using hb)]
+    simp [hb]
+  | x :: l, k + 1, b, hk, hb => by
+    simp only [List.getElem!_cons_succ] at hb ⊢
+    have ih := getElem?_flatMap_bitBlockOff f g l (by simpa using hk) hb
+    have hoff : bitBlockOff (fun i => f (x :: l)[i]!) (k + 1) =
+        f x + bitBlockOff (fun i => f l[i]!) k := by
+      simp only [bitBlockOff, Finset.sum_range_succ', List.getElem!_cons_succ,
+        List.getElem!_cons_zero]
+      omega
+    rw [hoff, List.flatMap_cons, List.getElem?_append_right (by simp; omega)]
+    simpa [Nat.add_assoc] using ih
+
+/-- A concatenation of lists of lengths `f m`, one per entry `m` of `l`, has the total width. -/
+theorem length_flatMap_range (f : ℕ → ℕ) (g : ℕ → ℕ → ℕ) (l : List ℕ) :
+    (l.flatMap fun m => (List.range (f m)).map (g m)).length =
+      bitBlockOff (fun i => f l[i]!) l.length := by
+  rw [List.length_flatMap, ← sum_map_eq_bitBlockOff]
+  simp
+
+/-- A position below the total width lies in some block. -/
+theorem exists_bitBlockOff (w : ℕ → ℕ) {n j : ℕ} (hj : j < bitBlockOff w n) :
+    ∃ k < n, ∃ b < w k, j = bitBlockOff w k + b := by
+  induction n with
+  | zero => simp [bitBlockOff] at hj
+  | succ n ih =>
+    by_cases h : j < bitBlockOff w n
+    · obtain ⟨k, hk, b, hb, rfl⟩ := ih h
+      exact ⟨k, by omega, b, hb, rfl⟩
+    · refine ⟨n, by omega, j - bitBlockOff w n, ?_, by omega⟩
+      simp only [bitBlockOff, Finset.sum_range_succ] at hj h ⊢
+      omega
+
+/-- A concatenation with one nonzero block is that block, shifted to its offset. -/
+theorem bitBlocks_single (w : ℕ → ℕ) {n k : ℕ} (hk : k < n) (x : ℕ) :
+    bitBlocks w (fun i => if i = k then x else 0) n = x <<< bitBlockOff w k := by
+  -- The blocks below `k` are zero, block `k` is `x`, and the blocks above are zero.
+  have h0 : ∀ m, m ≤ k → bitBlocks w (fun i => if i = k then x else 0) m = 0 := by
+    intro m hm
+    induction m with
+    | zero => rfl
+    | succ m ihm =>
+      rw [bitBlocks, ihm (by omega)]
+      simp only [show ¬ m = k from by omega, ↓reduceIte, Nat.zero_shiftLeft, Nat.xor_zero]
+  induction n with
+  | zero => omega
+  | succ n ih =>
+    rw [bitBlocks]
+    by_cases h : k < n
+    · rw [ih h]
+      simp only [show ¬ n = k from by omega, ↓reduceIte, Nat.zero_shiftLeft, Nat.xor_zero]
+    · obtain rfl : k = n := by omega
+      simp only [↓reduceIte]
+      rw [h0 k le_rfl, Nat.zero_xor]
 
 end Assay
