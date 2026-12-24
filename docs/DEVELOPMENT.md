@@ -910,6 +910,25 @@ reductions between them. The deterministic definitions they use live in
   hash-based signatures rest on (tweakable-hash SM-DT-TCR, DSPR, PRE) are
   VCVio's (`VCVio/CryptoFoundations/HardnessAssumptions/TweakableHash/`) and
   are not restated here.
+- **Noisy-learning encryption** (`Problem/NoisyEncryption.lean`): for any
+  VCVio `NoisyLearning.Problem`, `scheme` encrypts `μ` as a fresh noisy sample
+  `(a, f(s, a) + e)` with `encode μ` added. The assumption is the problem with
+  a sample oracle (`sampleAdvantage`): one secret, and on each query a fresh
+  real sample or a fresh reference sample; with one query it is VCVio's
+  decision game (`sampleAdvantage_oneSample`). The two named distinguishers
+  `reduction … b` answer each left-or-right query with a sample plus the
+  selected message: with real samples this is the CPA experiment at `b`
+  (`sampleRealExperiment_reduction`), with reference samples the ciphertexts no
+  longer depend on `b` when the reference value is translation-invariant
+  (`evalDist_ideal_eq`), so `IND_CPA_Advantage_le` bounds the CPA advantage by
+  their two advantages, with no query bound. `lweScheme` is LWE encryption
+  modulo `p` with the pitch `⌊q/p⌋`, any secret and error samplers (ternary or
+  Gaussian), and rounding decryption: it is `LweCiphertext.encrypt` with a
+  uniform mask (`lweScheme_encrypt`), correct when the error sampler's support
+  meets `decode_encode_add`'s threshold (`lweScheme_complete`), and CPA-secure
+  from LWE with a sample oracle (`lweScheme_IND_CPA_Advantage_le`). Circular
+  security of published bootstrapping keys concerns a scheme's keys, and is a
+  hypothesis of the scheme model that publishes them.
 - **Random self-reducibility** (`Problem/GroupAction.lean`):
   `prEvent_gaRerandomise` and `prEvent_canonRerandomise`: for a fixed base
   point, a solver that succeeds with probability `ε` on random instances of

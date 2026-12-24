@@ -16,6 +16,7 @@ public import Assay.Problem.Truncation
 public import Assay.Problem.GroupAction
 public import Assay.Problem.Leakage
 public import Assay.Problem.OneWay
+public import Assay.Problem.NoisyEncryption
 
 /-!
 # The problem library
@@ -42,6 +43,10 @@ maps, regular supports) are in `Assay.Hardness`, which builds without VCVio.
   no easier than publishing the canonical form, while a point of the orbit can fix the secret.
 * `Assay.Problem.OneWay` — key recovery for a keyed one-way function (`cipherOwfGenerable`,
   the shape of FAEST's assumption), and its link to VCVio's one-wayness experiment.
+* `Assay.Problem.NoisyEncryption` — noisy-learning (LWE) encryption, as FHEW and TFHE encrypt
+  their inputs: CPA security for multiple encryptions from the problem with a sample oracle
+  (`IND_CPA_Advantage_le`), and LWE's correctness and CPA bound (`lweScheme_complete`,
+  `lweScheme_IND_CPA_Advantage_le`).
 
 No problem here is assumed hard. A security statement names the solver whose success bounds an
 adversary's; reading it as security needs the assumption that the problem is hard *on that
