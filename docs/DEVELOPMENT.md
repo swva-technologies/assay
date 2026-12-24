@@ -750,6 +750,16 @@ against the library.
   (`sum_signedDigit_drop`, `gadget_approx` modulo `Q`): the error is the dropped digit itself,
   in `[-g/2, g - g/2)` (`signedDigit_bounds`). Below the top every digit has that range; the
   top digit is bounded by the size of `w` (`signedDigit_top_lt`).
+- **RLWE** (`Lattice/Rlwe.lean`). The ring is `AdjoinRoot (X^n + 1)` (`Negacyclic R n`), which
+  is definitionally VCVio's `NegacyclicQuotient R n`: theorems here apply to VCVio's ring and
+  its executable backends without a conversion, while the layer still imports only Mathlib.
+  Coefficients are coordinates in the basis `1, X, …, X^(n-1)` (Mathlib's power basis,
+  reindexed by `natDegree (X^n + 1) = n`), and `coeffs_mul` is the negacyclic product rule
+  stated with `i + j = k` and `i + j = k + n` rather than `mod n`, so that index arithmetic
+  stays linear. Monomial rotation multiplies the phase by `X^m` (`phaseOf_rotate`). Sample
+  extraction uses OpenFHE's mask layout (`extractMask`), and `phaseOf_sampleExtract` says the
+  extracted LWE ciphertext's phase under the coefficient vector of `s` is coefficient `k` of
+  the RLWE phase, exactly, so noise bounds on RLWE coefficients carry over.
 
 ## 7. The problem library
 
