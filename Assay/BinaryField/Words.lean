@@ -36,6 +36,11 @@ Scheme models use them to prove what their word-level helpers compute.
 * `Assay.foldl_and_iff`, `foldl_xor_init`, `foldl_xor_lt`, `foldl_xor_lt_of_mem`,
   `foldl_xor_split`, `foldl_xor_ite`, `foldl_bxor`, `foldl_xor_testBit`,
   `foldl_bxor_eq_of_nodup`, `foldl_two_pow_induction`, `foldl_check` — folds over lists.
+* `Assay.foldl_set!_getElem!`, `foldl_set!_pair`, `forIn_id_invariant` — arrays updated entry by
+  entry in a fold, and invariants of loops in `Id`.
+* `Assay.testBit_foldl_or`, `testBit_foldl_or_if`, `foldl_or_two_pow_eq_xor`,
+  `getElem?_filter_range`, `forall_mem_of_chunks` — OR folds, filtered ranges, chunked checks.
+* `Assay.eq_of_basis_add` — a map additive under XOR is fixed below `2^n` by the powers of two.
 * `Assay.testBit_foldl_setBits`, `foldl_setBits_lt`, `lt_two_pow_of_testBit`,
   `or_shiftLeft_eq_xor`, `xor_self_eq_zero_of`, `toUInt8_sum_bits` — bits of naturals and bytes.
 * `Assay.set!_or_eq_modify`, `and_testBit_getElem!`, `foldl_range_getElem!`,
@@ -926,5 +931,228 @@ theorem bitBlocks_single (w : ℕ → ℕ) {n k : ℕ} (hk : k < n) (x : ℕ) :
     · obtain rfl : k = n := by omega
       simp only [↓reduceIte]
       rw [h0 k le_rfl, Nat.zero_xor]
+
+/-! ## Folds that set bits and entries, filtered ranges, and maps additive under XOR -/
+
+/-- Shifting an XOR fold of powers of two shifts every exponent. -/
+theorem shiftLeft_foldl_two_pow (k : ℕ) : ∀ (L : List ℕ) (a : ℕ),
+    (L.foldl (fun acc b => acc ^^^ 2 ^ b) a) <<< k =
+      L.foldl (fun acc b => acc ^^^ 2 ^ (b + k)) (a <<< k)
+  | [], _ => rfl
+  | b :: L, a => by
+    rw [List.foldl_cons, shiftLeft_foldl_two_pow k L, List.foldl_cons, Nat.shiftLeft_xor_distrib,
+      Nat.shiftLeft_eq (2 ^ b), ← pow_add]
+
+/-- Writing an entry back unchanged leaves the array as it was. -/
+theorem set!_getElem!_self (a : Array ℕ) (r : ℕ) : a.set! r a[r]! = a := by
+  by_cases hr : r < a.size
+  · rw [getElem!_pos a r hr]; simp [Array.setIfInBounds, hr]
+  · simp [Array.setIfInBounds, hr]
+
+/-- Writing one entry twice keeps the second value. -/
+theorem set!_set!_self {α : Type*} (a : Array α) (r : ℕ) (v w : α) :
+    (a.set! r v).set! r w = a.set! r w :=
+  Array.setIfInBounds_setIfInBounds ..
+
+/-- A loop in `Id` that always continues is a left fold. -/
+theorem forIn_id_yield_eq_foldl {α β : Type*} (l : List α) (f : α → β → β) (init : β) :
+    forIn (m := Id) l init (fun a b => ForInStep.yield (f a b)) =
+      l.foldl (fun b a => f a b) init :=
+  List.forIn_pure_yield_eq_foldl ..
+
+/-- Updating the entries listed in `L` (without repeats), each from its old value: an entry
+reads its update when it is listed and in range, else its old value. -/
+theorem foldl_set!_getElem! (F : ℕ → ℕ → ℕ) :
+    ∀ (L : List ℕ), L.Nodup → ∀ (a : Array ℕ) (i : ℕ),
+    (L.foldl (fun a r => a.set! r (F r a[r]!)) a)[i]! =
+      if i ∈ L ∧ i < a.size then F i a[i]! else a[i]!
+  | [], _, a, i => by simp
+  | r :: L, hL, a, i => by
+    rw [List.nodup_cons] at hL
+    rw [List.foldl_cons, foldl_set!_getElem! F L hL.2, Array.size_set!]
+    by_cases hir : i = r
+    · subst hir
+      by_cases hs : i < a.size
+      · rw [Array.getElem!_set!_self _ _ _ hs]; simp [hL.1, hs]
+      · simp [hL.1, hs, Array.setIfInBounds]
+    · rw [Array.getElem!_set!_ne _ _ _ _ (Ne.symm hir)]
+      simp [hir]
+
+/-- Updating entries in a fold keeps the size. -/
+theorem foldl_set!_size (F : ℕ → ℕ → ℕ) : ∀ (L : List ℕ) (a : Array ℕ),
+    (L.foldl (fun a r => a.set! r (F r a[r]!)) a).size = a.size
+  | [], a => rfl
+  | r :: L, a => by rw [List.foldl_cons, foldl_set!_size F L, Array.size_set!]
+
+/-- A fold updating two arrays at the same indices is two folds. -/
+theorem foldl_set!_pair (F G : ℕ → ℕ → ℕ) : ∀ (L : List ℕ) (a b : Array ℕ),
+    L.foldl (fun (s : Array ℕ × Array ℕ) r =>
+        (s.1.set! r (F r s.1[r]!), s.2.set! r (G r s.2[r]!)))
+      (a, b) = (L.foldl (fun a r => a.set! r (F r a[r]!)) a,
+        L.foldl (fun b r => b.set! r (G r b[r]!)) b)
+  | [], a, b => rfl
+  | r :: L, a, b => by rw [List.foldl_cons, foldl_set!_pair F G L]; rfl
+
+/-- Setting bit `i` for every listed `i` satisfying `P`: bit `k` is set when it was, or when
+`k` is listed and satisfies `P`. -/
+theorem testBit_foldl_or_if (P : ℕ → Prop) [DecidablePred P] (k : ℕ) :
+    ∀ (L : List ℕ) (a : ℕ),
+    (L.foldl (fun acc i => if P i then acc ||| 1 <<< i else acc) a).testBit k =
+      (a.testBit k || decide (k ∈ L ∧ P k))
+  | [], a => by simp
+  | i :: L, a => by
+    rw [List.foldl_cons, testBit_foldl_or_if P k L]
+    by_cases hP : P i
+    · simp only [hP, ↓reduceIte, Nat.testBit_or, Nat.one_shiftLeft, Nat.testBit_two_pow,
+        List.mem_cons]
+      by_cases hik : i = k
+      · subst hik; simp [hP]
+      · simp [hik, Ne.symm hik]
+    · simp only [hP, ↓reduceIte, List.mem_cons]
+      by_cases hik : i = k
+      · subst hik; simp [hP]
+      · simp [Ne.symm hik]
+
+/-- An OR fold has bit `k` when the start or some listed number does. -/
+theorem testBit_foldl_or {k : ℕ} : ∀ (L : List ℕ) (a : ℕ),
+    (L.foldl (· ||| ·) a).testBit k = (a.testBit k || L.any (·.testBit k))
+  | [], a => by simp
+  | x :: L, a => by
+    rw [List.foldl_cons, testBit_foldl_or L, Nat.testBit_or, List.any_cons, Bool.or_assoc]
+
+/-- Setting distinct bits that are clear is flipping them: OR is XOR here. -/
+theorem foldl_or_two_pow_eq_xor (σ : ℕ → ℕ) : ∀ (L : List ℕ), (L.map σ).Nodup → ∀ a,
+    (∀ i ∈ L, a.testBit (σ i) = false) →
+      L.foldl (fun nr i => nr ||| 1 <<< σ i) a = L.foldl (fun nr i => nr ^^^ 1 <<< σ i) a
+  | [], _, _, _ => rfl
+  | i :: L, hnd, a, ha => by
+    rw [List.map_cons, List.nodup_cons] at hnd
+    have hor : a ||| 1 <<< σ i = a ^^^ 1 <<< σ i := by
+      apply Nat.eq_of_testBit_eq
+      intro k
+      rw [Nat.testBit_or, Nat.testBit_xor, Nat.one_shiftLeft, Nat.testBit_two_pow]
+      by_cases hk : σ i = k
+      · subst hk; simp [ha i (by simp)]
+      · simp [hk]
+    rw [List.foldl_cons, List.foldl_cons, hor]
+    apply foldl_or_two_pow_eq_xor σ L hnd.2
+    intro j hj
+    rw [Nat.testBit_xor, ha j (by simp [hj]), Nat.one_shiftLeft, Nat.testBit_two_pow]
+    have : σ i ≠ σ j := fun h => hnd.1 (h ▸ List.mem_map_of_mem hj)
+    simp [this]
+
+/-- Counting kept indices: a kept index is counted before every later one. -/
+theorem length_filter_range_lt {P : ℕ → Bool} {i j : ℕ} (hP : P i = true) (hij : i < j) :
+    ((List.range i).filter P).length < ((List.range j).filter P).length := by
+  have h1 : ((List.range (i + 1)).filter P).length = ((List.range i).filter P).length + 1 := by
+    rw [List.range_succ, List.filter_append]; simp [hP]
+  have h2 : ((List.range (i + 1)).filter P).length ≤ ((List.range j).filter P).length := by
+    apply List.Sublist.length_le
+    apply List.Sublist.filter
+    have := List.range_add (n := i + 1) (m := j - (i + 1))
+    rw [show i + 1 + (j - (i + 1)) = j by omega] at this
+    rw [this]
+    exact List.sublist_append_left _ _
+  omega
+
+/-- The kept indices below `n`, in order: a kept index `i` sits at the position given by the
+number of kept indices below it. -/
+theorem getElem?_filter_range {P : ℕ → Bool} {i n : ℕ} (hP : P i = true) (hi : i < n) :
+    ((List.range n).filter P)[((List.range i).filter P).length]? = some i := by
+  have := List.range_add (n := i + 1) (m := n - (i + 1))
+  rw [show i + 1 + (n - (i + 1)) = n by omega] at this
+  rw [this, List.range_succ, List.filter_append, List.filter_append]
+  simp [hP]
+
+/-- A set bit of a number below `2^n` is below `n`. -/
+theorem lt_of_testBit_of_lt_two_pow {x i n : ℕ} (hx : x < 2 ^ n) (h : x.testBit i = true) :
+    i < n := by
+  by_contra hi
+  rw [Nat.testBit_lt_two_pow (lt_of_lt_of_le hx (Nat.pow_le_pow_right (by omega)
+    (by omega : n ≤ i)))] at h
+  exact absurd h (by simp)
+
+/-- A loop in `Id` keeps an invariant that every step keeps, whether it continues or stops. -/
+theorem forIn_id_invariant {α β : Type*} (P : β → Prop) :
+    ∀ (l : List α) (init : β) (f : α → β → Id (ForInStep β)), P init →
+      (∀ x ∈ l, ∀ s, P s → P (Id.run (f x s)).value) → P (Id.run (forIn l init f))
+  | [], init, f, h0, _ => h0
+  | x :: l, init, f, h0, hs => by
+    rw [List.forIn_cons]
+    have h1 := hs x List.mem_cons_self init h0
+    simp only [Id.run, bind] at h1 ⊢
+    cases hfx : f x init with
+    | done b => rw [hfx] at h1; exact h1
+    | yield b =>
+      rw [hfx] at h1
+      exact forIn_id_invariant P l b f h1 fun y hy s hs' => hs y (List.mem_cons_of_mem _ hy) s hs'
+
+/-- A list with at most one nonzero entry sums to zero or to one of its entries. -/
+theorem sum_eq_zero_or_mem_of_filter_length_le_one :
+    ∀ (l : List ℕ), (l.filter (· ≠ 0)).length ≤ 1 → l.sum = 0 ∨ l.sum ∈ l
+  | [], _ => Or.inl rfl
+  | x :: t, h => by
+    by_cases hx : x = 0
+    · subst hx
+      simp only [List.filter_cons, ne_eq, not_true_eq_false, decide_false] at h
+      rcases sum_eq_zero_or_mem_of_filter_length_le_one t (by simpa using h) with h' | h'
+      · left; simpa using h'
+      · right; simp [h']
+    · simp only [List.filter_cons, ne_eq, hx, not_false_eq_true, decide_true, ite_true,
+        List.length_cons] at h
+      have ht : (t.filter fun x => decide ¬x = 0) = [] := List.eq_nil_of_length_eq_zero (by omega)
+      have hsum : t.sum = 0 := by
+        rw [List.sum_eq_zero_iff]
+        intro y hy
+        by_contra hy0
+        have : y ∈ t.filter fun x => decide ¬x = 0 :=
+          List.mem_filter.2 ⟨hy, by simpa using hy0⟩
+        rw [ht] at this
+        simp at this
+      right; simp [hsum]
+
+/-- A property of every element of a list, checked chunk by chunk: the `n` chunks of `c`
+elements cover a list of at most `c * n` elements. -/
+theorem forall_mem_of_chunks {α : Type*} {P : α → Prop} (l : List α) {c : ℕ} (hc : 0 < c)
+    (n : ℕ)
+    (h : ∀ k < n, ∀ q ∈ (l.drop (c * k)).take c, P q) (hl : l.length ≤ c * n) :
+    ∀ q ∈ l, P q := by
+  intro q hq
+  obtain ⟨i, hi, rfl⟩ := List.getElem_of_mem hq
+  have hdiv : c * (i / c) ≤ i := Nat.mul_div_le i c
+  have hmod : i - c * (i / c) < c := by rw [← Nat.mod_eq_sub_mul_div]; exact Nat.mod_lt i hc
+  have hk : i / c < n := by
+    rw [Nat.div_lt_iff_lt_mul hc]; rw [Nat.mul_comm] at hl; omega
+  apply h (i / c) hk
+  have : ((l.drop (c * (i / c))).take c)[i - c * (i / c)]'(by simp; omega) = l[i] := by
+    simp only [List.getElem_take, List.getElem_drop]; congr 1; omega
+  rw [← this]; exact List.getElem_mem _
+
+/-- An additive map out of numbers under exclusive or is determined below `2^n` by its values
+on the powers of two below `2^n`. -/
+theorem eq_of_basis_add {M : Type*} [AddCommGroup M] (φ ψ : ℕ → M)
+    (hφ : ∀ x y, φ (x ^^^ y) = φ x + φ y) (hψ : ∀ x y, ψ (x ^^^ y) = ψ x + ψ y)
+    {n c : ℕ}
+    (h : ∀ j < n, φ (2 ^ j) = ψ (2 ^ j)) (hc : c < 2 ^ n) : φ c = ψ c := by
+  -- Induction on `n`: below `2^(n+1)`, `c` is `c - 2^n` XOR `2^n` or already below `2^n`.
+  have h0 : ∀ χ : ℕ → M, (∀ x y, χ (x ^^^ y) = χ x + χ y) → χ 0 = 0 := by
+    intro χ hχ
+    have := hχ 0 0; rw [Nat.xor_self] at this; exact add_eq_left.mp this.symm
+  induction n generalizing c with
+  | zero =>
+    obtain rfl : c = 0 := by omega
+    rw [h0 φ hφ, h0 ψ hψ]
+  | succ n ih =>
+    by_cases hlt : c < 2 ^ n
+    · exact ih (fun j hj => h j (by omega)) hlt
+    · have hpow : 2 ^ (n + 1) = 2 ^ n + 2 ^ n := by rw [pow_succ]; omega
+      have hd : c - 2 ^ n < 2 ^ n := by omega
+      have hc' : c = (c - 2 ^ n) ^^^ 2 ^ n := by
+        have h1 : (c - 2 ^ n) ||| 2 ^ n = (c - 2 ^ n) ^^^ 2 ^ n := by
+          simpa [Nat.one_shiftLeft] using or_shiftLeft_eq_xor hd 1
+        have h2 : 2 ^ n + (c - 2 ^ n) = 2 ^ n ||| (c - 2 ^ n) := by
+          simpa using Nat.two_pow_add_eq_or_of_lt hd 1
+        rw [← h1, Nat.or_comm, ← h2]; omega
+      rw [hc', hφ, hψ, ih (fun j hj => h j (by omega)) hd, h n (by omega)]
 
 end Assay
