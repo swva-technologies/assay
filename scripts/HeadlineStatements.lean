@@ -1944,3 +1944,17 @@ example {n : ℕ} [NeZero n] {q : ℕ} [NeZero q] [Nontrivial (ZMod q)] {ι : Ty
       (4 * (t.card * (2 * (n * (D * E))) + (Δ + n * (Δ * S)))) :=
   Assay.Lattice.RgswCiphertext.coeffBound_ternaryNoise t hm₁ hm₂ hda hdb he₀ he₁ he₀' he₁'
     hδa hδb hs x
+
+-- LWE encryption is CPA-secure for multiple encryptions, from LWE with a sample oracle.
+example (n q p : ℕ) [NeZero q] (secretSamp : ProbComp (Fin n → ZMod q))
+    (errSamp : ProbComp (ZMod q)) {Λ : Type} [DecidableEq Λ] (leak : Fin p → Λ)
+    (adversary : (Assay.NoisyEnc.lweScheme n q p secretSamp errSamp).IND_CPA_Adversary) :
+    (Assay.NoisyEnc.lweScheme n q p secretSamp errSamp).IND_CPA_Advantage
+        ProbCompRuntime.probComp leak adversary ≤
+      Assay.NoisyEnc.sampleAdvantage (Assay.NoisyEnc.lweProblem n q secretSamp errSamp)
+          (Assay.NoisyEnc.reduction (Assay.NoisyEnc.lweProblem n q secretSamp errSamp) _ _ leak
+            adversary true) +
+        Assay.NoisyEnc.sampleAdvantage (Assay.NoisyEnc.lweProblem n q secretSamp errSamp)
+          (Assay.NoisyEnc.reduction (Assay.NoisyEnc.lweProblem n q secretSamp errSamp) _ _ leak
+            adversary false) :=
+  Assay.NoisyEnc.lweScheme_IND_CPA_Advantage_le n q p secretSamp errSamp leak adversary
