@@ -770,6 +770,17 @@ against the library.
   bounds on norms come from bounds on the digits and errors without further algebra.
   `sum_mul_algebraMap_eq` turns per-coefficient digit equations (as `gadget_approx` gives,
   with constant gadget values) into the ring equation the theorem needs.
+- **Blind rotation** (`Lattice/BlindRotation.lean`). Rotations are integer powers of `X`
+  (`rootZPow`, through `X^(2n) = 1`), so products of rotations add their exponents
+  (`prod_rootZPow`). A ternary step (`ternaryStep`) adds `(X^x - 1)` and `(X^(-x) - 1)` times the
+  external products with keys encrypting `[s = 1]` and `[s = -1]`; `ternary_factor` and
+  `phaseOf_extProd` make its phase `X^(x s)` times the accumulator's plus `ternaryNoise`, exactly
+  (`phaseOf_ternaryStep`). `phaseOf_stepChain` composes any steps of the form `μ_k φ + e_k`, with
+  each noise term evaluated at the ciphertext its step saw, so the digits may depend on the
+  accumulator; `phaseOf_blindRotate` specialises it to rotations. Coefficient `0` of `X^m t` is
+  `rotatedConstant t m`, and `decode_sampleExtract_blindRotate` combines extraction with
+  `decode_encode_add`: under its threshold, the bootstrapped sample decrypts to the message the
+  test polynomial holds at the rotation.
 
 ## 7. The problem library
 

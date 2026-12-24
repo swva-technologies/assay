@@ -1860,3 +1860,59 @@ example {R : Type} [CommRing R] {n : ℕ} {ι : Type} {s m : Assay.Lattice.Negac
       m * Assay.Lattice.RlweCiphertext.phaseOf s c + ∑ k ∈ t, (da k * e₀ k + db k * e₁ k) -
         m * (δb - δa * s) :=
   Assay.Lattice.RgswCiphertext.phaseOf_extProd hC t ha hb
+
+-- Blind rotation: ternary steps compose to the rotation by `X^(∑ x_k s_k)`.
+example {R : Type} [CommRing R] {n : ℕ} [NeZero n] (s : Assay.Lattice.Negacyclic R n)
+    {f : ℕ → Assay.Lattice.RlweCiphertext R n → Assay.Lattice.RlweCiphertext R n}
+    {x : ℕ → ℕ} {si : ℕ → ℤ}
+    {e : ℕ → Assay.Lattice.RlweCiphertext R n → Assay.Lattice.Negacyclic R n}
+    (hf : ∀ k c, Assay.Lattice.RlweCiphertext.phaseOf s (f k c) =
+      Assay.Lattice.Negacyclic.rootZPow n (x k * si k) *
+        Assay.Lattice.RlweCiphertext.phaseOf s c + e k c)
+    (c : Assay.Lattice.RlweCiphertext R n) (L : ℕ) :
+    Assay.Lattice.RlweCiphertext.phaseOf s (Assay.Lattice.stepChain f c L) =
+      Assay.Lattice.Negacyclic.rootZPow n (∑ k ∈ Finset.range L, (x k : ℤ) * si k) *
+          Assay.Lattice.RlweCiphertext.phaseOf s c +
+        ∑ k ∈ Finset.range L,
+          Assay.Lattice.Negacyclic.rootZPow n (∑ j ∈ Finset.Ico (k + 1) L, (x j : ℤ) * si j) *
+            e k (Assay.Lattice.stepChain f c k) :=
+  Assay.Lattice.phaseOf_blindRotate s hf c L
+
+-- The ternary blind-rotation step's phase.
+example {R : Type} [CommRing R] {n : ℕ} {ι : Type} {s : Assay.Lattice.Negacyclic R n} {si : ℤ}
+    (hsi : si = 0 ∨ si = 1 ∨ si = -1) {g e₀ e₁ e₀' e₁' : ι → Assay.Lattice.Negacyclic R n}
+    {C₁ C₂ : Assay.Lattice.RgswCiphertext R n ι}
+    (hC₁ : C₁.Encrypts s (if si = 1 then 1 else 0) g e₀ e₁)
+    (hC₂ : C₂.Encrypts s (if si = -1 then 1 else 0) g e₀' e₁') (t : Finset ι)
+    {c : Assay.Lattice.RlweCiphertext R n} {da db : ι → Assay.Lattice.Negacyclic R n}
+    {δa δb : Assay.Lattice.Negacyclic R n}
+    (ha : ∑ k ∈ t, da k * g k = c.1 - δa) (hb : ∑ k ∈ t, db k * g k = c.2 - δb)
+    {x : ℕ} (hx : x < 2 * n) :
+    Assay.Lattice.RlweCiphertext.phaseOf s
+        (Assay.Lattice.RgswCiphertext.ternaryStep C₁ C₂ t da db x c) =
+      Assay.Lattice.Negacyclic.rootZPow n (x * si) * Assay.Lattice.RlweCiphertext.phaseOf s c +
+        Assay.Lattice.RgswCiphertext.ternaryNoise s (if si = 1 then 1 else 0)
+          (if si = -1 then 1 else 0) e₀ e₁ e₀' e₁' t da db δa δb x :=
+  Assay.Lattice.RgswCiphertext.phaseOf_ternaryStep hsi hC₁ hC₂ t ha hb hx
+
+-- Gate correctness: under the decryption threshold the bootstrapped sample decrypts to `m`.
+example {n q : ℕ} [NeZero n] [NeZero q] [Nontrivial (ZMod q)]
+    (s : Assay.Lattice.Negacyclic (ZMod q) n)
+    {f : ℕ → Assay.Lattice.RlweCiphertext (ZMod q) n → Assay.Lattice.RlweCiphertext (ZMod q) n}
+    {x : ℕ → ℕ} {si : ℕ → ℤ}
+    {e : ℕ → Assay.Lattice.RlweCiphertext (ZMod q) n → Assay.Lattice.Negacyclic (ZMod q) n}
+    (hf : ∀ k c, Assay.Lattice.RlweCiphertext.phaseOf s (f k c) =
+      Assay.Lattice.Negacyclic.rootZPow n (x k * si k) *
+        Assay.Lattice.RlweCiphertext.phaseOf s c + e k c)
+    (c : Assay.Lattice.RlweCiphertext (ZMod q) n) (L : ℕ) {p m : ℕ} (hm : m < p)
+    (htest : Assay.Lattice.Negacyclic.rotatedConstant (Assay.Lattice.RlweCiphertext.phaseOf s c)
+      ((∑ k ∈ Finset.range L, (x k : ℤ) * si k) % (2 * n : ℤ)).toNat =
+        ((m * (q / p) : ℕ) : ZMod q))
+    {ε : ℤ} (hnoise : Assay.Lattice.Negacyclic.coeffs (∑ k ∈ Finset.range L,
+      Assay.Lattice.Negacyclic.rootZPow n (∑ j ∈ Finset.Ico (k + 1) L, (x j : ℤ) * si j) *
+        e k (Assay.Lattice.stepChain f c k)) ⟨0, NeZero.pos n⟩ = (ε : ZMod q))
+    (hε : p * (ε.natAbs + 1) + (p - 1) * (q % p) ≤ p * (q / (2 * p))) :
+    Assay.Lattice.decode p (Assay.Lattice.LweCiphertext.phaseOf (Assay.Lattice.Negacyclic.coeffs s)
+      (Assay.Lattice.RlweCiphertext.sampleExtract (Assay.Lattice.stepChain f c L)
+        ⟨0, NeZero.pos n⟩)) = m :=
+  Assay.Lattice.decode_sampleExtract_blindRotate s hf c L hm htest hnoise hε
