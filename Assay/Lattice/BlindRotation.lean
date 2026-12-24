@@ -82,6 +82,15 @@ omit [NeZero n] in
 theorem rootZPow_zero : (rootZPow n 0 : Negacyclic R n) = 1 := by
   simp [rootZPow]
 
+omit [NeZero n] in
+/-- A rotation depends only on its exponent modulo `2n`. -/
+theorem rootZPow_eq_of_intCast_eq {a b : ℤ} (h : (a : ZMod (2 * n)) = b) :
+    (rootZPow n a : Negacyclic R n) = rootZPow n b := by
+  rw [ZMod.intCast_eq_intCast_iff'] at h
+  simp only [rootZPow]
+  push_cast at h
+  rw [h]
+
 /-- A product of rotations is the rotation by the sum. -/
 theorem prod_rootZPow {ι : Type*} (t : Finset ι) (f : ι → ℤ) :
     ∏ k ∈ t, (rootZPow n (f k) : Negacyclic R n) = rootZPow n (∑ k ∈ t, f k) := by
