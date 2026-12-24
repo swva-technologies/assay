@@ -69,6 +69,7 @@ variable [Nontrivial R] [NeZero n]
 noncomputable def basis : Module.Basis (Fin n) R (Negacyclic R n) :=
   (AdjoinRoot.powerBasis' monic_modulus).basis.reindex (finCongr natDegree_modulus)
 
+/-- The basis vector `i` is `X^i`. -/
 theorem basis_apply (i : Fin n) :
     (basis i : Negacyclic R n) = (AdjoinRoot.root (X ^ n + 1 : R[X])) ^ (i : ℕ) := by
   simp only [basis, Module.Basis.reindex_apply, PowerBasis.basis_eq_pow, AdjoinRoot.powerBasis'_gen]
@@ -77,9 +78,11 @@ theorem basis_apply (i : Fin n) :
 /-- The coefficient vector of an element in the basis `1, X, …, X^(n-1)`. -/
 noncomputable def coeffs (f : Negacyclic R n) (k : Fin n) : R := basis.repr f k
 
+/-- Coefficients of a sum. -/
 theorem coeffs_add (f g : Negacyclic R n) : coeffs (f + g) = coeffs f + coeffs g := by
   funext k; simp [coeffs]
 
+/-- Coefficients of a difference. -/
 theorem coeffs_sub (f g : Negacyclic R n) : coeffs (f - g) = coeffs f - coeffs g := by
   funext k; simp [coeffs]
 
@@ -139,14 +142,17 @@ variable {R : Type*} [CommRing R] {n : ℕ}
 noncomputable def phaseOf (s : Negacyclic R n) (c : RlweCiphertext R n) : Negacyclic R n :=
   c.2 - c.1 * s
 
+/-- The phase of a sum is the sum of the phases. -/
 theorem phaseOf_add (s : Negacyclic R n) (c d : RlweCiphertext R n) :
     phaseOf s (c + d) = phaseOf s c + phaseOf s d := by
   simp only [phaseOf, Prod.fst_add, Prod.snd_add]; ring
 
+/-- The phase of a difference is the difference of the phases. -/
 theorem phaseOf_sub (s : Negacyclic R n) (c d : RlweCiphertext R n) :
     phaseOf s (c - d) = phaseOf s c - phaseOf s d := by
   simp only [phaseOf, Prod.fst_sub, Prod.snd_sub]; ring
 
+/-- The phase of a negation is the negated phase. -/
 theorem phaseOf_neg (s : Negacyclic R n) (c : RlweCiphertext R n) :
     phaseOf s (-c) = -phaseOf s c := by
   simp only [phaseOf, Prod.fst_neg, Prod.snd_neg]; ring
@@ -159,6 +165,7 @@ theorem phaseOf_mul (s r : Negacyclic R n) (c : RlweCiphertext R n) :
 /-- Encryption of `μ` with mask `a` and error `e`: `(a, a s + μ + e)`. -/
 noncomputable def encrypt (s a μ e : Negacyclic R n) : RlweCiphertext R n := (a, a * s + μ + e)
 
+/-- An encryption's phase is the message plus the error. -/
 theorem phaseOf_encrypt (s a μ e : Negacyclic R n) : phaseOf s (encrypt s a μ e) = μ + e := by
   simp only [phaseOf, encrypt]; ring
 
