@@ -32,6 +32,10 @@ Run with `lake exe assay_test` (CI does). Any failure raises an error.
   byte past the signed message, one that leaks (reported by LeakSanitizer at exit), and an
   unknown parameter set. A rejection case that moves a byte between the message and the
   signature, leaving the signed message unchanged, is refused by both.
+* **The line runner.** The stream agrees with `differential/stream.h` at two points; the
+  comparison counts rejected inputs, differing lines and a length difference; a C driver on
+  the header (`differential/lines_example.c`, built with AddressSanitizer and UBSan) agrees with
+  its Lean model, and the runner reports a wrong line and a driver that reads out of bounds.
 -/
 
 namespace KatSelfTest
@@ -300,6 +304,57 @@ def differential : IO Unit := do
     Differential.run { cfg with only := ["X"] } []
   IO.println "differential: the toy model agrees with its C version, and each fault is reported"
 
+/-- The model of `differential/lines_example.c`: line `i` is `i x x²` modulo `1000003` for
+`x = draw(seed, 7, i) mod 1000003`, or `i -` for an even `x`. -/
+def exampleLines (count seed : Nat) : Array String :=
+  (Array.range count).map fun i =>
+    let x := Lines.drawNat seed.toUInt64 7 i.toUInt64 % 1000003
+    if x % 2 = 0 then s!"{i} -" else s!"{i} {x} {x * x % 1000003}"
+
+/-- The line runner: the stream against `differential/stream.h`, the comparison, and a C
+driver built on the header with AddressSanitizer and UBSan, with each of its faults. -/
+def lines : IO Unit := do
+  -- The stream at two points, as `differential/stream.h` computes it.
+  check (Lines.draw 1 2 3 == 17066230161461156958 &&
+      Lines.draw 0xffffffffffffffff 30 12345 == 17554137701780754120)
+    "lines: the stream differs from differential/stream.h"
+  -- The comparison.
+  let r := Lines.compare #["a", "b -", "c"] #["a", "b -", "c"]
+  check (r.lines == 3 && r.rejected == 1 && r.failures == 0 && r.mismatches.isEmpty)
+    s!"lines: equal lists reported as {repr r}"
+  let r := Lines.compare #["a", "x", "c", "y"] #["a", "b", "c"] (keep := 1)
+  check (r.failures == 3 && r.mismatches == #[⟨1, "x", "b"⟩])
+    s!"lines: a differing line and an extra one reported as {repr r}"
+  -- The example driver, built with the sanitizers, and its faults.
+  let dir : System.FilePath := ".lake" / "differential"
+  IO.FS.createDirAll dir
+  let build (name : String) (defs : Array String) : IO String := do
+    let driver := (dir / name).toString
+    let cc ← IO.Process.output { cmd := "cc", args := #["-O1", "-g", "-Wall", "-Wextra",
+      "-Werror", "-fsanitize=address,undefined", "-fno-sanitize-recover=all",
+      "-Idifferential"] ++ defs ++ #["-o", driver, "differential/lines_example.c"] }
+    check (cc.exitCode == 0) s!"lines: {name} does not compile:\n{cc.stderr}"
+    return driver
+  let good ← build "lines_example" #[]
+  let r := Lines.compare (← Lines.runDriver good #["40", "9"]) (exampleLines 40 9)
+  check (r.lines == 40 && r.failures == 0 && 0 < r.rejected && r.rejected < 40)
+    s!"lines: the example driver reported as {repr r}"
+  let code ← Lines.run good #["40", "9"] (fun _ => exampleLines 40 9)
+    (fun r => s!"{r.lines} lines, {r.failures} differences")
+  check (code == 0) "lines: run fails on the example driver"
+  let wrong ← build "lines_example_wrong" #["-DEXAMPLE_FAULT=1"]
+  let r := Lines.compare (← Lines.runDriver wrong #["40", "9"]) (exampleLines 40 9)
+  -- Line 3 differs unless its input is rejected (an even `x`).
+  let line3 := (exampleLines 40 9)[3]!
+  check (if line3.endsWith " -" then r.failures == 0 else r.failures == 1 &&
+      r.mismatches.map (·.index) == #[3]) s!"lines: a wrong line reported as {repr r}"
+  let crash ← build "lines_example_crash" #["-DEXAMPLE_FAULT=2"]
+  expectFailure "a driver that reads out of bounds" "exited with" <|
+    discard <| Lines.runDriver crash #["40", "9"]
+  let code ← Lines.run crash #["40", "9"] (fun _ => exampleLines 40 9) (fun _ => "")
+  check (code == 1) "lines: run passes a crashing driver"
+  IO.println "lines: the example driver agrees with its model, and each fault is reported"
+
 end KatSelfTest
 
 /-- Run every self-test; any failure raises an error. -/
@@ -309,3 +364,4 @@ def main : IO Unit := do
   KatSelfTest.runner
   KatSelfTest.acvp
   KatSelfTest.differential
+  KatSelfTest.lines

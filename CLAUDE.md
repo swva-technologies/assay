@@ -259,6 +259,7 @@ Assay/
   Kat/Runner.lean                   The runner: layout, keys, signatures, verification, rejection; env config
   Kat/Acvp.lean                     NIST ACVP vector sets (JSON): header and count checks, per-test checks, env config
   Kat/Differential.lean             Differential tests: the model against its C reference on random and modified inputs
+  Kat/Lines.lean                    Line-by-line differential tests of deterministic operations: a counter stream, driver lines against the model's
   Vole.lean                         Import file of the VOLE-in-the-head layer (Mathlib only)
   Vole/HeapOrder.lean               Seed-tree nodes in heap order: ancestors, siblings, paths above hidden leaves
   Vole/Halving.lean                 Rows by halving for leaves labelled by their bits; the relabelling x ⊕ δ; bit vectors over ZMod 2
@@ -290,7 +291,8 @@ Assay/
   Lattice/Rlwe.lean                 RLWE in R[X]/(X^n+1): coefficients, the negacyclic product, rotation, sample extraction
   Lattice/Switching.lean            Modulus switching (rounding error per coordinate) and key switching with base-B digits
   SecurityLevel.lean                NIST categories; a bound as terms count / space; the check that it is at most 2^-λ
-differential/                       Driver of the NIST signature API for the differential tests; toy scheme in C
+differential/                       Driver of the NIST signature API for the differential tests; toy scheme in C;
+                                    stream.h (the line runner's counter stream for C and C++ drivers), an example line driver
 gates/                              Shared CI gates (also used by scheme repositories)
   check_no_sorry.sh                 Comment-aware no-sorry grep
   check_no_axiom_decls.sh           No axiom declarations

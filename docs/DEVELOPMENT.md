@@ -373,6 +373,24 @@ ends the driver, and the runner reports the request it died on, which it also wr
 `DIFF_SEED`, `DIFF_MAX_MLEN` and `DIFF_FILES` bound a run. The self-test checks the runner
 against a toy scheme written in C (`differential/toy/`), built with the sanitizers.
 
+### 4.3c Line-by-line differential tests of deterministic operations
+
+A library without known-answer tests or a signature API, such as an FHE library, is checked
+operation by operation. `Assay.Kat.Lines` runs a driver that calls the library's operations on
+inputs it draws itself and prints one line per output, and compares those lines with the lines
+the model renders for the same inputs. Both sides draw from one counter stream: word `idx` of
+stream `tag` under `seed` is splitmix64's finalizer applied to
+`seed · 0x9e3779b97f4a7c15 + tag · 0xd1b54a32d192ed03 + idx` modulo `2^64`
+(`Lines.draw`), and `differential/stream.h` computes the same words for C and C++ drivers, so
+no inputs need to be passed between the processes. `Lines.compare` counts the lines, the
+rejected inputs (lines ending in ` -` by default, which the model must reject too), the
+differing lines and a length difference, and keeps the first few mismatches; `Lines.run` runs
+the driver, fails if it exits with a nonzero status (a sanitizer report), and returns the exit
+code of the comparison. `Lines.envNat` reads a run's bounds from the environment. The
+self-test checks the stream against the header at fixed points and runs an example driver
+(`differential/lines_example.c`), built with AddressSanitizer and UBSan, against its model, with
+a wrong line and an out-of-bounds read injected.
+
 A mismatch or a crash found this way is a finding about the reference. It goes to the
 scheme's maintainers privately, and stays out of this public repository until it is
 disclosed.
