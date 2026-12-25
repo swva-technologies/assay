@@ -839,7 +839,7 @@ against the library.
   on integers; on polynomials they apply coefficient by coefficient. BGV's modulus reduction adds
   `t δ` with `δ = [x_k (-t⁻¹)]_{q_k}` before dividing, so that the quotient is exact
   (`dvd_add_mul_modReduceCorrection`) and keeps `x` modulo `t` up to the factor `q_k⁻¹`
-  (`add_mul_modReduceCorrection_modEq`); `modReduce_residues` computes it residue by residue.
+  (`add_mul_modReduceCorrection_modEq`, `mul_modReduceQuotient_modEq`); `modReduce_residues` computes it residue by residue.
 - **BGV** (`Lattice/Bgv.lean`). The message `m` modulo `t` sits in the phase `m + t e`; a
   coefficient whose integer value `m + t e` satisfies `2 |m + t e| < Q` has that value as its
   centred representative, which is `m` modulo `t` (`decode_centred`). The tensor product

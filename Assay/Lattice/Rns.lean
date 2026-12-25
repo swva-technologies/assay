@@ -290,4 +290,14 @@ theorem add_mul_modReduceCorrection_modEq (q : Fin (k + 1) → ℕ) (t : ℕ) (x
     x + t * modReduceCorrection q t (residues q x) ≡ x [ZMOD t] :=
   (Int.modEq_iff_dvd.2 ⟨-modReduceCorrection q t (residues q x), by ring⟩)
 
+/-- The exact quotient of BGV's modulus reduction is `q_k⁻¹ x` modulo `t`: multiplied by the last
+modulus, it is congruent to `x`. -/
+theorem mul_modReduceQuotient_modEq {q : Fin (k + 1) → ℕ} (hq : ∀ i, 0 < q i) {t : ℕ}
+    (ht : Nat.Coprime t (q (Fin.last k))) (x : ℤ) :
+    (q (Fin.last k) : ℤ) * ((x + t * modReduceCorrection q t (residues q x)) /
+      q (Fin.last k)) ≡ x [ZMOD t] := by
+  -- The quotient is exact, so `q_k` times it is the numerator `x + t δ`.
+  rw [Int.mul_ediv_cancel' (dvd_add_mul_modReduceCorrection hq ht x)]
+  exact add_mul_modReduceCorrection_modEq q t x
+
 end Assay.Lattice.Rns
