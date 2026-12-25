@@ -2016,3 +2016,17 @@ example {R : Type*} [CommRing R] {n : ℕ} [NeZero n] {a b : ℤ}
     (Assay.Lattice.Negacyclic.rootZPow n a : Assay.Lattice.Negacyclic R n) =
       Assay.Lattice.Negacyclic.rootZPow n b :=
   Assay.Lattice.Negacyclic.rootZPow_eq_of_intCast_eq h
+
+-- Residue number systems: fast basis extension's CRT sum is `[x]_Q + u Q` with `u < k`.
+example {k : ℕ} {q : Fin k → ℕ} (hq : ∀ i, 0 < q i)
+    (hcop : Pairwise (Function.onFun Nat.Coprime q)) (hk : 0 < k) (x : ℤ) :
+    ∃ u : ℕ, u < k ∧ Assay.Lattice.Rns.fastBConv q (Assay.Lattice.Rns.residues q x) =
+      x % Assay.Lattice.Rns.modulus q + u * Assay.Lattice.Rns.modulus q :=
+  Assay.Lattice.Rns.fastBConv_residues hq hcop hk x
+
+-- Residue number systems: rescaling the residues of `x` gives those of `⌊x / q_k⌋`.
+example {k : ℕ} {q : Fin (k + 1) → ℕ} (hq : ∀ i, 0 < q i)
+    (hcop : Pairwise (Function.onFun Nat.Coprime q)) (x : ℤ) (i : Fin k) :
+    Assay.Lattice.Rns.rescale q (Assay.Lattice.Rns.residues q x) i =
+      x / q (Fin.last k) % q i.castSucc :=
+  Assay.Lattice.Rns.rescale_residues hq hcop x i

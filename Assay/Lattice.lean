@@ -16,6 +16,7 @@ public import Assay.Lattice.Lwe
 public import Assay.Lattice.Modulus
 public import Assay.Lattice.Rgsw
 public import Assay.Lattice.Rlwe
+public import Assay.Lattice.Rns
 public import Assay.Lattice.Switching
 
 /-!
@@ -49,6 +50,9 @@ BGV, BFV and CKKS share. It imports only Mathlib.
 * `Assay.Lattice.Rlwe` — RLWE ciphertexts in `R[X]/(X^n + 1)` (definitionally VCVio's
   `NegacyclicQuotient`): coefficients and the negacyclic product rule, the phase, monomial
   rotation, and sample extraction to an LWE ciphertext.
+* `Assay.Lattice.Rns` — residue number systems: reconstruction from the residues modulo
+  pairwise coprime moduli, fast basis extension with its overshoot `[x]_Q + u Q`, `u < k`, and
+  rescaling by the last modulus, which gives the residues of `⌊x / q_k⌋`.
 * `Assay.Lattice.Switching` — modulus switching (the phase moves by at most half a step per
   rounded coordinate) and key switching with base-`B` digits (the phase loses the selected
   key errors).

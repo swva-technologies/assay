@@ -826,6 +826,17 @@ against the library.
   (`autOf_autOf`). Modulo `2^(k+2)`, `5` has order `2^k`, and every odd residue is `±5^j`
   (`exists_five_pow_of_odd`, from the order of `5` among the units modulo `2^(k+2)`): the
   decomposition behind LMKCDEY's discrete-log table.
+- **Residue number systems** (`Lattice/Rns.lean`). An integer modulo `Q = ∏ qᵢ`, for pairwise
+  coprime `qᵢ > 0`, is held as its residues `xᵢ = x mod qᵢ`. With `q̂ᵢ = ∏_{j ≠ i} qⱼ` and
+  `q̂ᵢ⁻¹` its inverse modulo `qᵢ` (from `ZMod`), the CRT sum `S = ∑ [xᵢ q̂ᵢ⁻¹]_{qᵢ} q̂ᵢ` is
+  `x` modulo every `qᵢ` and hence modulo `Q` (`fastBConv_modEq_modulus`), so `S mod Q` recovers
+  `x mod Q` (`reconstruct_residues`). Fast basis extension reduces `S` modulo another basis
+  without reducing it modulo `Q`; each term lies in `[0, Q)`, so `S = [x]_Q + u Q` with
+  `0 ≤ u < k` (`fastBConv_residues`), one `u` for every new modulus (`extend_residues`): the
+  overshoot that BEHZ corrects with an extra modulus and HPS with a floating-point estimate of
+  `u`. Rescaling by the last modulus, `(xᵢ - x_k) q_k⁻¹ mod qᵢ`, gives the residues of
+  `⌊x / q_k⌋` (`rescale_residues`); rounding is the same on `x + ⌊q_k / 2⌋`. The statements are
+  on integers; on polynomials they apply coefficient by coefficient.
 
 ## 7. The problem library
 

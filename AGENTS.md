@@ -83,7 +83,9 @@ The library has these parts:
    from the digits, key errors and secret (`CoeffBound.mul`, `coeffBound_ternaryNoise`,
    `coeffBound_blindRotateNoise`), and the ring automorphisms `X ↦ X^g` with key switching
    back to the original secret (`phaseOf_aut`, `phaseOf_autSwitch`,
-   `coeffBound_autSwitchNoise`). The plan, towards checking OpenFHE, is
+   `coeffBound_autSwitchNoise`), and residue number systems: CRT reconstruction, fast basis
+   extension with its overshoot and rescaling (`reconstruct_residues`, `fastBConv_residues`,
+   `rescale_residues`). The plan, towards checking OpenFHE, is
    `docs/planning/PLAN_2026-12_LATTICE_FHE.md`.
 
 **This repository is public.** Never put unpublished findings about a
@@ -289,6 +291,7 @@ Assay/
   Lattice/Modulus.lean              NTT-friendly primes as a search returns them; digit counts of decompositions
   Lattice/Rgsw.lean                 RGSW: the external product and its exact noise, CMUX; coefficient-wise digits
   Lattice/Rlwe.lean                 RLWE in R[X]/(X^n+1): coefficients, the negacyclic product, rotation, sample extraction
+  Lattice/Rns.lean                  Residue number systems: CRT reconstruction, fast basis extension and its overshoot, rescaling
   Lattice/Switching.lean            Modulus switching (rounding error per coordinate) and key switching with base-B digits
   SecurityLevel.lean                NIST categories; a bound as terms count / space; the check that it is at most 2^-λ
 differential/                       Driver of the NIST signature API for the differential tests; toy scheme in C;
