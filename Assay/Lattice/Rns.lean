@@ -9,6 +9,7 @@
 module
 
 public import Mathlib.Data.ZMod.Basic
+public import Mathlib.Data.ZMod.ValMinAbs
 public import Mathlib.RingTheory.Coprime.Lemmas
 public import Mathlib.Data.Nat.GCD.BigOperators
 public import Mathlib.Algebra.Order.BigOperators.Ring.Finset
@@ -228,14 +229,11 @@ theorem rescale_residues {q : Fin (k + 1) → ℕ} (hq : ∀ i, 0 < q i)
       = ((L : ℤ) : ZMod n) * ((lastInv q i : ℤ) : ZMod n) * ((x / L : ℤ) : ZMod n) := by ring
     _ = ((x / L : ℤ) : ZMod n) := by rw [hinv, one_mul]
 
-/-- The negated inverse `-t⁻¹` of the plaintext modulus modulo the last modulus, as a natural
-number below it. -/
-def negTInv (q : Fin (k + 1) → ℕ) (t : ℕ) : ℕ := ((-(t : ZMod (q (Fin.last k))))⁻¹).val
-
-/-- The correction of BGV's modulus reduction: `δ = [x_k · (-t⁻¹)]_{q_k}`, which makes
-`x + t δ` divisible by `q_k` without changing it modulo `t`. -/
+/-- The correction of BGV's modulus reduction: `δ = [x_k · (-t⁻¹)]_{q_k}`, centred (in
+`(-q_k/2, q_k/2]`, as OpenFHE switches it to the other moduli), which makes `x + t δ` divisible by
+`q_k` without changing it modulo `t`. -/
 def modReduceCorrection (q : Fin (k + 1) → ℕ) (t : ℕ) (x : Fin (k + 1) → ℤ) : ℤ :=
-  x (Fin.last k) * negTInv q t % q (Fin.last k)
+  ZMod.valMinAbs ((x (Fin.last k) : ZMod (q (Fin.last k))) * (-(t : ZMod (q (Fin.last k))))⁻¹)
 
 /-- BGV's modulus reduction by the last modulus: `(xᵢ + t δ) q_k⁻¹ mod qᵢ` for `i < k`. -/
 def modReduce (q : Fin (k + 1) → ℕ) (t : ℕ) (x : Fin (k + 1) → ℤ) (i : Fin k) : ℤ :=
@@ -254,8 +252,8 @@ theorem dvd_add_mul_modReduceCorrection {q : Fin (k + 1) → ℕ} (hq : ∀ i, 0
   have hinv : (t : ZMod L) * (-(t : ZMod L))⁻¹ = -1 := by
     have h := ZMod.mul_inv_of_unit _ hunit
     linear_combination -h
-  simp only [modReduceCorrection, residues, negTInv, Int.cast_add, Int.cast_mul,
-    ZMod.intCast_mod, Int.cast_natCast, ZMod.natCast_zmod_val]
+  simp only [modReduceCorrection, residues, Int.cast_add, Int.cast_mul, ZMod.coe_valMinAbs,
+    ZMod.intCast_mod, Int.cast_natCast]
   linear_combination (x : ZMod L) * hinv
 
 /-- BGV's modulus reduction of the residues of `x` gives the residues of `(x + t δ) / q_k`, an
