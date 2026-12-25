@@ -53,7 +53,8 @@ Each step is one pull request.
 | A7b | `Assay.Problem.KeyHint`: CPA security with a key-dependent hint (the evaluation keys): the hinted advantage is at most the scheme's CPA advantage plus two swap advantages, real hint against the hint of an independent key, which circular security bounds; the LWE form. **Done** (PR 197). |
 | A7c | `Assay.Lattice.Automorphism`: the automorphisms `X ↦ X^g` of the negacyclic ring (on powers of `X`, coefficients and ciphertexts) and RLWE key switching back to the original secret, with the switched phase and a bound on its noise; the step of the LMKCDEY accumulator. **Done** (PR 198). |
 | A8 | `Assay.Kat.Lines`: a differential runner for deterministic operations: a counter stream shared with C and C++ drivers (`differential/stream.h`), the line comparison and the driver run, with an example driver in the self-test. **Done** (PR 200). |
-| C1 | `Assay.Lattice.Rns`: CRT reconstruction, fast basis extension and its overshoot `u < k`, rescaling by the last modulus. **Done in this PR.** |
+| C1 | `Assay.Lattice.Rns`: CRT reconstruction, fast basis extension and its overshoot `u < k`, rescaling by the last modulus. **Done** (PR 201). |
+| C2a | `Assay.Lattice.Bgv` and BGV's modulus reduction in `Assay.Lattice.Rns`: decoding `m + t e`, the tensor product's degree-2 phase, relinearization, the exact quotient `(x + t δ) / q_k`. **Done in this PR.** |
 
 The scheme repository then models OpenFHE's FHEW code (parameter sets, LWE operations, the
 CGGI, DM and LMKCDEY accumulators, `EvalBinGate`, functional bootstrapping), BGV and BFV, and
