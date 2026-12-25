@@ -55,7 +55,7 @@ public.
 | Binary fields | `Assay.BinaryField` | Executable `F_2[x] / (modulus)`, proved to be `GaloisField 2 bits`, moduli of AES, FAEST and SDitH proved irreducible |
 | Lattice-based encryption | `Assay.Lattice` | LWE ciphertexts, their phase and noise, slot encoding and rounding decryption with its noise threshold, modulus and key switching, signed gadget decomposition, RLWE ciphertexts with monomial rotation and sample extraction, RGSW and the external product: the start of a noise theory for FHE schemes, towards checking OpenFHE ([plan](docs/planning/PLAN_2026-12_LATTICE_FHE.md)) |
 | Security levels | `Assay.SecurityLevel` | NIST categories; a kernel-decided check that a bound's terms reach `2^-λ` |
-| Test harness | `Assay.Kat` | NIST `.rsp` KATs, ACVP vector sets, and differential tests against a C reference built under ASan and UBSan; no Mathlib |
+| Test harness | `Assay.Kat` | NIST `.rsp` KATs, ACVP vector sets, and differential tests against a C or C++ reference built under ASan and UBSan, of signature APIs or operation by operation; no Mathlib |
 | CI gates and template | `gates/`, `template/` | The reusable workflow every scheme repository runs, and `scripts/new_scheme_repo.sh` to create one |
 
 The design of each part is in [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md).

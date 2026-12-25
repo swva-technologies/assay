@@ -51,8 +51,8 @@ Each step is one pull request.
 | A6b | `Assay.Lattice.CoeffBound`: centred coefficient bounds in the negacyclic ring (sums, scalars, rotations, products at most `n` times the bounds), and bounds on the external product's, the ternary step's and the blind rotation's noise from bounds on digits, key errors and the secret. **Done** (PR 195). |
 | A7 | `Assay.Problem.NoisyEncryption`: noisy-learning encryption for any `NoisyLearning` problem, CPA security for multiple encryptions from the problem with a sample oracle; LWE with any secret and error samplers (ternary, Gaussian), its correctness and CPA bound. Circular security of bootstrapping keys is a hypothesis of the scheme model. **Done** (PR 196). |
 | A7b | `Assay.Problem.KeyHint`: CPA security with a key-dependent hint (the evaluation keys): the hinted advantage is at most the scheme's CPA advantage plus two swap advantages, real hint against the hint of an independent key, which circular security bounds; the LWE form. **Done** (PR 197). |
-| A7c | `Assay.Lattice.Automorphism`: the automorphisms `X ↦ X^g` of the negacyclic ring (on powers of `X`, coefficients and ciphertexts) and RLWE key switching back to the original secret, with the switched phase and a bound on its noise; the step of the LMKCDEY accumulator. **Done in this PR.** |
-| A8 | Harness: a differential runner for deterministic operations, with a C++ driver template |
+| A7c | `Assay.Lattice.Automorphism`: the automorphisms `X ↦ X^g` of the negacyclic ring (on powers of `X`, coefficients and ciphertexts) and RLWE key switching back to the original secret, with the switched phase and a bound on its noise; the step of the LMKCDEY accumulator. **Done** (PR 198). |
+| A8 | `Assay.Kat.Lines`: a differential runner for deterministic operations: a counter stream shared with C and C++ drivers (`differential/stream.h`), the line comparison and the driver run, with an example driver in the self-test. **Done in this PR.** |
 | C1 | RNS: CRT bases, fast basis extension and its overshoot, RNS rescaling (here or in VCVio) |
 
 The scheme repository then models OpenFHE's FHEW code (parameter sets, LWE operations, the
