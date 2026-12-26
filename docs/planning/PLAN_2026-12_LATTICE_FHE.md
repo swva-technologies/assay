@@ -54,7 +54,8 @@ Each step is one pull request.
 | A7c | `Assay.Lattice.Automorphism`: the automorphisms `X ↦ X^g` of the negacyclic ring (on powers of `X`, coefficients and ciphertexts) and RLWE key switching back to the original secret, with the switched phase and a bound on its noise; the step of the LMKCDEY accumulator. **Done** (PR 198). |
 | A8 | `Assay.Kat.Lines`: a differential runner for deterministic operations: a counter stream shared with C and C++ drivers (`differential/stream.h`), the line comparison and the driver run, with an example driver in the self-test. **Done** (PR 200). |
 | C1 | `Assay.Lattice.Rns`: CRT reconstruction, fast basis extension and its overshoot `u < k`, rescaling by the last modulus. **Done** (PR 201). |
-| C2a | `Assay.Lattice.Bgv` and BGV's modulus reduction in `Assay.Lattice.Rns`: decoding `m + t e`, the tensor product's degree-2 phase, relinearization, the exact quotient `(x + t δ) / q_k`. **Done in this PR.** |
+| C2a | `Assay.Lattice.Bgv` and BGV's modulus reduction in `Assay.Lattice.Rns`: decoding `m + t e`, the tensor product's degree-2 phase, relinearization, the exact quotient `(x + t δ) / q_k`. **Done** (PR 202). |
+| C3a | `Assay.Lattice.Bfv`: scale-and-round decryption and its RNS form after Halevi, Polyakov and Shoup (an integer sum plus the rounding of a fractional sum), as OpenFHE's BFV decrypts. **Done in this PR.** |
 
 The scheme repository then models OpenFHE's FHEW code (parameter sets, LWE operations, the
 CGGI, DM and LMKCDEY accumulators, `EvalBinGate`, functional bootstrapping), BGV and BFV, and

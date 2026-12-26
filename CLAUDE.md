@@ -86,8 +86,9 @@ The library has these parts:
    `coeffBound_autSwitchNoise`), and residue number systems: CRT reconstruction, fast basis
    extension with its overshoot and rescaling (`reconstruct_residues`, `fastBConv_residues`,
    `rescale_residues`, `modReduce_residues`), and BGV's decoding, tensor product and
-   relinearization (`decode_centred`, `phaseDeg2_tensor`, `phaseOf_relinearize`). The plan, towards checking OpenFHE, is
-   `docs/planning/PLAN_2026-12_LATTICE_FHE.md`.
+   relinearization (`decode_centred`, `phaseDeg2_tensor`, `phaseOf_relinearize`), and BFV's
+   scale-and-round decryption and its RNS form (`decode_scaleRound`, `scaleRound_hps`). The
+   plan, towards checking OpenFHE, is `docs/planning/PLAN_2026-12_LATTICE_FHE.md`.
 
 **This repository is public.** Never put unpublished findings about a
 reference implementation (counterexamples, crashes, vulnerabilities) here;
@@ -285,6 +286,7 @@ Assay/
   BinaryField/Bytes.lean            Little-endian ofLE / toLE: bits, bounds, inverse bijections on fixed lengths
   Lattice.lean                      Import file of the lattice layer (Mathlib only)
   Lattice/Automorphism.lean         Automorphisms X ↦ X^g: on powers, coefficients and ciphertexts; key switching back, its noise
+  Lattice/Bfv.lean                  BFV: scale-and-round decryption; its RNS form (Halevi–Polyakov–Shoup)
   Lattice/Bgv.lean                  BGV: decoding m + t e, the tensor product's degree-2 phase, relinearization
   Lattice/BlindRotation.lean        Blind rotation: ternary CMUX steps rotate the phase by X^(∑ x s); the extracted sample decrypts
   Lattice/CoeffBound.lean           Centred coefficient bounds: sums, rotations, products ≤ n·B·C; bootstrapping noise bounds
