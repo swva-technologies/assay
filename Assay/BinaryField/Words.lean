@@ -9,7 +9,10 @@
 module
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Data.Fintype.Basic
+public import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
+import Mathlib.Algebra.BigOperators.Group.Finset.Piecewise
+import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Tactic.IntervalCases
 import Mathlib.Tactic.Linarith
 
@@ -1221,5 +1224,56 @@ theorem sum_range_two_mul_add_one {M : Type*} [AddCommMonoid M] (f : ℕ → M) 
     rw [show 2 * (n + 1) + 1 = 2 * n + 1 + 1 + 1 by omega, Finset.sum_range_succ,
       Finset.sum_range_succ, sum_range_two_mul_add_one f n, Finset.sum_range_succ]
     simp only [add_assoc]
+
+
+/-- The number of marked entries among the first `n` of a Boolean array. -/
+def markSum (n : ℕ) (s : Array Bool) : ℕ := ∑ β ∈ range n, if s[β]! then 1 else 0
+
+/-- Marking an entry adds at most one marked entry. -/
+theorem markSum_set!_le (n : ℕ) (s : Array Bool) (j : ℕ) :
+    markSum n (s.set! j true) ≤ markSum n s + 1 := by
+  -- Pointwise, the new marks are the old ones plus at most entry `j`.
+  unfold markSum
+  calc ∑ β ∈ range n, (if (s.set! j true)[β]! then 1 else 0)
+      ≤ ∑ β ∈ range n, ((if s[β]! then 1 else 0) + if β = j then 1 else 0) := by
+        refine Finset.sum_le_sum fun β _ => ?_
+        by_cases hβ : β = j
+        · subst hβ; split_ifs <;> simp_all
+        · rw [Array.getElem!_set!_ne _ _ _ _ (Ne.symm hβ)]; simp [hβ]
+    _ ≤ ∑ β ∈ range n, (if s[β]! then 1 else 0) + 1 := by
+        rw [Finset.sum_add_distrib, Finset.sum_ite_eq']
+        split_ifs <;> omega
+
+/-- **Marks of a tree in heap order, counted**: for marks closed upwards (a marked node's parent
+`(β - 1) / 2` is marked) and downwards on the first `n` nodes (a marked node has a marked child),
+with the root marked, the nodes `i < n` with exactly one marked child, plus twice the marked
+nodes in `n, …, 2n`, number the marked nodes in `0, …, 2n` plus one: each marked node but the
+root is a marked node's child. -/
+theorem oneMarkedChild_add_two_mul_markSum (n : ℕ) (s : Array Bool)
+    (hpc : ∀ β : ℕ, s[β]! = true → 0 < β → s[(β - 1) / 2]! = true)
+    (hcc : ∀ i < n, s[i]! = true → s[2 * i + 1]! = true ∨ s[2 * i + 2]! = true)
+    (hroot : s[0]! = true) :
+    (∑ i ∈ range n, if (s[2 * i + 1]! != s[2 * i + 2]!) = true then 1 else 0) +
+        2 * ∑ β ∈ Ico n (2 * n + 1), (if s[β]! then 1 else 0) =
+      markSum (2 * n + 1) s + 1 := by
+  -- Each internal node's marked children, plus one if exactly one is marked, are twice its mark.
+  have hnode : ∀ i < n, ((if s[2 * i + 1]! then 1 else 0) + (if s[2 * i + 2]! then 1 else 0)) +
+      (if (s[2 * i + 1]! != s[2 * i + 2]!) = true then 1 else 0) =
+        2 * (if s[i]! then 1 else 0) := by
+    intro i hi
+    have h1 : s[2 * i + 1]! = true → s[i]! = true := fun h => by
+      have := hpc _ h (by omega); rwa [show (2 * i + 1 - 1) / 2 = i by omega] at this
+    have h2 : s[2 * i + 2]! = true → s[i]! = true := fun h => by
+      have := hpc _ h (by omega); rwa [show (2 * i + 2 - 1) / 2 = i by omega] at this
+    have h3 := hcc i hi
+    cases ha : s[2 * i + 1]! <;> cases hb : s[2 * i + 2]! <;> cases hc : s[i]! <;> simp_all
+  have hsplit := Finset.sum_range_add_sum_Ico (fun β => if s[β]! then 1 else 0)
+    (show n ≤ 2 * n + 1 by omega)
+  have hch := sum_range_two_mul_add_one (fun β => if s[β]! then 1 else 0) n
+  have hsum := Finset.sum_congr rfl fun i hi => hnode i (Finset.mem_range.1 hi)
+  rw [Finset.sum_add_distrib, ← Finset.mul_sum] at hsum
+  unfold markSum
+  simp only [hroot, ite_true] at hch
+  omega
 
 end Assay
