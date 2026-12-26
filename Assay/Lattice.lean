@@ -9,6 +9,7 @@
 module
 
 public import Assay.Lattice.Automorphism
+public import Assay.Lattice.Bgv
 public import Assay.Lattice.BlindRotation
 public import Assay.Lattice.CoeffBound
 public import Assay.Lattice.Gadget
@@ -30,6 +31,9 @@ BGV, BFV and CKKS share. It imports only Mathlib.
   to `n`), on ciphertexts (the phase moves to `aut g s`), and key switching back to the original
   secret with the phase and noise of the switched ciphertext; the map depends only on `g` modulo
   `2n`, and every odd residue modulo `2^(k+2)` is `±5^j`.
+* `Assay.Lattice.Bgv` — BGV: decoding a phase coefficient `m + t e` to `m mod t`, the tensor
+  product of two ciphertexts (its degree-2 phase is the product of the phases) and
+  relinearization by a key switch from `s²`.
 * `Assay.Lattice.BlindRotation` — integer powers of `X`, the ternary blind-rotation step and its
   phase `X^(x s)` times the accumulator's, chains of steps rotating by `X^(∑ x_k s_k)`, the
   constant coefficient of a rotated test polynomial, and gate correctness of the extracted sample
@@ -52,7 +56,8 @@ BGV, BFV and CKKS share. It imports only Mathlib.
   rotation, and sample extraction to an LWE ciphertext.
 * `Assay.Lattice.Rns` — residue number systems: reconstruction from the residues modulo
   pairwise coprime moduli, fast basis extension with its overshoot `[x]_Q + u Q`, `u < k`, and
-  rescaling by the last modulus, which gives the residues of `⌊x / q_k⌋`.
+  rescaling by the last modulus, which gives the residues of `⌊x / q_k⌋`, and BGV's modulus
+  reduction, which gives those of the exact quotient `(x + t δ) / q_k`.
 * `Assay.Lattice.Switching` — modulus switching (the phase moves by at most half a step per
   rounded coordinate) and key switching with base-`B` digits (the phase loses the selected
   key errors).

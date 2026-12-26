@@ -836,7 +836,18 @@ against the library.
   overshoot that BEHZ corrects with an extra modulus and HPS with a floating-point estimate of
   `u`. Rescaling by the last modulus, `(xᵢ - x_k) q_k⁻¹ mod qᵢ`, gives the residues of
   `⌊x / q_k⌋` (`rescale_residues`); rounding is the same on `x + ⌊q_k / 2⌋`. The statements are
-  on integers; on polynomials they apply coefficient by coefficient.
+  on integers; on polynomials they apply coefficient by coefficient. BGV's modulus reduction adds
+  `t δ` with `δ = [x_k (-t⁻¹)]_{q_k}`, centred as OpenFHE takes it, before dividing, so that the
+  quotient is exact (`dvd_add_mul_modReduceCorrection`) and keeps `x` modulo `t` up to the factor
+  `q_k⁻¹` (`add_mul_modReduceCorrection_modEq`, `mul_modReduceQuotient_modEq`); `modReduce_residues`
+  computes it residue by residue.
+- **BGV** (`Lattice/Bgv.lean`). The message `m` modulo `t` sits in the phase `m + t e`; a
+  coefficient whose integer value `m + t e` satisfies `2 |m + t e| < Q` has that value as its
+  centred representative, which is `m` modulo `t` (`decode_centred`). The tensor product
+  `(b b', a b' + a' b, a a')` has the degree-2 phase `d₀ - d₁ s + d₂ s²` equal to the product
+  of the phases (`phaseDeg2_tensor`), and relinearization, `(d₁, d₀)` plus a key switch with rows
+  for `s²` and digits recomposing `-d₂ + δ`, keeps that phase up to `-s² δ + ∑ d_r e_r`
+  (`phaseOf_relinearize`, from `phaseOf_switchKey`).
 
 ## 7. The problem library
 

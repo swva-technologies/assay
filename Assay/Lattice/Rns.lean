@@ -9,9 +9,11 @@
 module
 
 public import Mathlib.Data.ZMod.Basic
+public import Mathlib.Data.ZMod.ValMinAbs
 public import Mathlib.RingTheory.Coprime.Lemmas
 public import Mathlib.Data.Nat.GCD.BigOperators
 public import Mathlib.Algebra.Order.BigOperators.Ring.Finset
+import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
 
@@ -226,5 +228,74 @@ theorem rescale_residues {q : Fin (k + 1) → ℕ} (hq : ∀ i, 0 < q i)
   calc ((x : ZMod n) - (x - (L : ℤ) * ((x / L : ℤ) : ZMod n))) * ((lastInv q i : ℤ) : ZMod n)
       = ((L : ℤ) : ZMod n) * ((lastInv q i : ℤ) : ZMod n) * ((x / L : ℤ) : ZMod n) := by ring
     _ = ((x / L : ℤ) : ZMod n) := by rw [hinv, one_mul]
+
+/-- The correction of BGV's modulus reduction: `δ = [x_k · (-t⁻¹)]_{q_k}`, centred (in
+`(-q_k/2, q_k/2]`, as OpenFHE switches it to the other moduli), which makes `x + t δ` divisible by
+`q_k` without changing it modulo `t`. -/
+def modReduceCorrection (q : Fin (k + 1) → ℕ) (t : ℕ) (x : Fin (k + 1) → ℤ) : ℤ :=
+  ZMod.valMinAbs ((x (Fin.last k) : ZMod (q (Fin.last k))) * (-(t : ZMod (q (Fin.last k))))⁻¹)
+
+/-- BGV's modulus reduction by the last modulus: `(xᵢ + t δ) q_k⁻¹ mod qᵢ` for `i < k`. -/
+def modReduce (q : Fin (k + 1) → ℕ) (t : ℕ) (x : Fin (k + 1) → ℤ) (i : Fin k) : ℤ :=
+  (x i.castSucc + t * modReduceCorrection q t x) * lastInv q i % q i.castSucc
+
+/-- The corrected value `x + t δ` is divisible by the last modulus. -/
+theorem dvd_add_mul_modReduceCorrection {q : Fin (k + 1) → ℕ} (hq : ∀ i, 0 < q i) {t : ℕ}
+    (ht : Nat.Coprime t (q (Fin.last k))) (x : ℤ) :
+    (q (Fin.last k) : ℤ) ∣ x + t * modReduceCorrection q t (residues q x) := by
+  -- Modulo `q_k`: `x + t · x · (-t)⁻¹ = x - x = 0`.
+  set L := q (Fin.last k)
+  have : NeZero L := ⟨(hq _).ne'⟩
+  rw [← ZMod.intCast_zmod_eq_zero_iff_dvd]
+  have hunit : IsUnit (-(t : ZMod L)) :=
+    (ZMod.unitOfCoprime t ht).isUnit.neg
+  have hinv : (t : ZMod L) * (-(t : ZMod L))⁻¹ = -1 := by
+    have h := ZMod.mul_inv_of_unit _ hunit
+    linear_combination -h
+  simp only [modReduceCorrection, residues, Int.cast_add, Int.cast_mul, ZMod.coe_valMinAbs,
+    ZMod.intCast_mod, Int.cast_natCast]
+  linear_combination (x : ZMod L) * hinv
+
+/-- BGV's modulus reduction of the residues of `x` gives the residues of `(x + t δ) / q_k`, an
+exact quotient (`dvd_add_mul_modReduceCorrection`) congruent to `q_k⁻¹ x` modulo `t`. -/
+theorem modReduce_residues {q : Fin (k + 1) → ℕ} (hq : ∀ i, 0 < q i)
+    (hcop : Pairwise (Nat.Coprime on q)) {t : ℕ} (ht : Nat.Coprime t (q (Fin.last k)))
+    (x : ℤ) (i : Fin k) :
+    modReduce q t (residues q x) i =
+      (x + t * modReduceCorrection q t (residues q x)) / q (Fin.last k) % q i.castSucc := by
+  -- `y = x + t δ = q_k (y / q_k)`, so modulo `qᵢ`, `(xᵢ + t δ) q_k⁻¹ = (y / q_k) q_k q_k⁻¹`.
+  set n := q i.castSucc
+  set L := q (Fin.last k)
+  set y := x + t * modReduceCorrection q t (residues q x)
+  have : NeZero n := ⟨(hq _).ne'⟩
+  have hinv : ((L : ℤ) : ZMod n) * ((lastInv q i : ℤ) : ZMod n) = 1 := by
+    simp only [Int.cast_natCast, lastInv, ZMod.natCast_zmod_val]
+    exact ZMod.coe_mul_inv_eq_one _ (hcop (Fin.castSucc_lt_last i).ne')
+  have hy : y = L * (y / L) :=
+    (Int.mul_ediv_cancel' (dvd_add_mul_modReduceCorrection hq ht x)).symm
+  have hcast : ((x % n : ℤ) : ZMod n) + ((t * modReduceCorrection q t (residues q x) : ℤ) :
+      ZMod n) = ((L : ℤ) : ZMod n) * ((y / L : ℤ) : ZMod n) := by
+    rw [ZMod.intCast_mod, ← Int.cast_add, ← Int.cast_mul, ← hy]
+  simp only [modReduce, residues] at hcast ⊢
+  rw [← ZMod.intCast_eq_intCast_iff', Int.cast_mul, Int.cast_add, hcast]
+  calc ((L : ℤ) : ZMod n) * ((y / L : ℤ) : ZMod n) * ((lastInv q i : ℤ) : ZMod n)
+      = ((L : ℤ) : ZMod n) * ((lastInv q i : ℤ) : ZMod n) * ((y / L : ℤ) : ZMod n) := by ring
+    _ = ((y / L : ℤ) : ZMod n) := by rw [hinv, one_mul]
+
+/-- The corrected value is `x` modulo `t`: BGV's modulus reduction keeps the message, scaled by
+`q_k⁻¹` modulo `t`. -/
+theorem add_mul_modReduceCorrection_modEq (q : Fin (k + 1) → ℕ) (t : ℕ) (x : ℤ) :
+    x + t * modReduceCorrection q t (residues q x) ≡ x [ZMOD t] :=
+  (Int.modEq_iff_dvd.2 ⟨-modReduceCorrection q t (residues q x), by ring⟩)
+
+/-- The exact quotient of BGV's modulus reduction is `q_k⁻¹ x` modulo `t`: multiplied by the last
+modulus, it is congruent to `x`. -/
+theorem mul_modReduceQuotient_modEq {q : Fin (k + 1) → ℕ} (hq : ∀ i, 0 < q i) {t : ℕ}
+    (ht : Nat.Coprime t (q (Fin.last k))) (x : ℤ) :
+    (q (Fin.last k) : ℤ) * ((x + t * modReduceCorrection q t (residues q x)) /
+      q (Fin.last k)) ≡ x [ZMOD t] := by
+  -- The quotient is exact, so `q_k` times it is the numerator `x + t δ`.
+  rw [Int.mul_ediv_cancel' (dvd_add_mul_modReduceCorrection hq ht x)]
+  exact add_mul_modReduceCorrection_modEq q t x
 
 end Assay.Lattice.Rns

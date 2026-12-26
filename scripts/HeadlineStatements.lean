@@ -2030,3 +2030,19 @@ example {k : ℕ} {q : Fin (k + 1) → ℕ} (hq : ∀ i, 0 < q i)
     Assay.Lattice.Rns.rescale q (Assay.Lattice.Rns.residues q x) i =
       x / q (Fin.last k) % q i.castSucc :=
   Assay.Lattice.Rns.rescale_residues hq hcop x i
+
+-- BGV: the tensor product's degree-2 phase is the product of the phases.
+example {R : Type} [CommRing R] {n : ℕ} (s : Assay.Lattice.Negacyclic R n)
+    (c c' : Assay.Lattice.RlweCiphertext R n) :
+    Assay.Lattice.RlweCiphertext.phaseDeg2 s (Assay.Lattice.RlweCiphertext.tensor c c') =
+      Assay.Lattice.RlweCiphertext.phaseOf s c * Assay.Lattice.RlweCiphertext.phaseOf s c' :=
+  Assay.Lattice.RlweCiphertext.phaseDeg2_tensor s c c'
+
+-- BGV's modulus reduction gives the residues of the exact quotient `(x + t δ) / q_k`.
+example {k : ℕ} {q : Fin (k + 1) → ℕ} (hq : ∀ i, 0 < q i)
+    (hcop : Pairwise (Function.onFun Nat.Coprime q)) {t : ℕ}
+    (ht : Nat.Coprime t (q (Fin.last k))) (x : ℤ) (i : Fin k) :
+    Assay.Lattice.Rns.modReduce q t (Assay.Lattice.Rns.residues q x) i =
+      (x + t * Assay.Lattice.Rns.modReduceCorrection q t (Assay.Lattice.Rns.residues q x)) /
+        q (Fin.last k) % q i.castSucc :=
+  Assay.Lattice.Rns.modReduce_residues hq hcop ht x i
