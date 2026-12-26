@@ -2060,3 +2060,23 @@ example {k : ℕ} {q : Fin k → ℕ} (hq : ∀ i, 0 < q i)
       ∑ i, (x % q i) * Assay.Lattice.Bfv.hpsInt q t i +
         ⌊∑ i, ((x % q i * Assay.Lattice.Bfv.hpsFrac q t i : ℤ) : ℚ) / q i + 1 / 2⌋ [ZMOD t] :=
   Assay.Lattice.Bfv.scaleRound_hps hq hcop t x
+
+-- Exact basis switching (HPS) gives the residues of a centred integer in the new basis.
+example {k m : ℕ} {q : Fin k → ℕ} (hq : ∀ i, 0 < q i)
+    (hcop : Pairwise (Function.onFun Nat.Coprime q)) (p : Fin m → ℕ) {x : ℤ}
+    (hlo : -(Assay.Lattice.Rns.modulus q : ℤ) ≤ 2 * x)
+    (hhi : 2 * x < Assay.Lattice.Rns.modulus q) :
+    Assay.Lattice.Rns.switchBasis q p (Assay.Lattice.Rns.residues q x) =
+      Assay.Lattice.Rns.residues p x :=
+  Assay.Lattice.Rns.switchBasis_residues hq hcop p hlo hhi
+
+-- BFV multiplication in RNS: the rounding of `t x / Q` modulo each modulus of a second basis.
+example {k m : ℕ} {q : Fin k → ℕ} {r : Fin m → ℕ} (hq : ∀ i, 0 < Fin.append q r i)
+    (hcop : Pairwise (Function.onFun Nat.Coprime (Fin.append q r))) (t : ℕ) (x : ℤ)
+    (j : Fin m) :
+    Assay.Lattice.Bfv.scaleRound (Assay.Lattice.Rns.modulus q) t x ≡
+      ∑ i, (x % q i) * Assay.Lattice.Bfv.hpsBasisInt q r t i +
+        (x % r j) * Assay.Lattice.Bfv.hpsBasisOwn q r t j +
+        ⌊∑ i, ((x % q i * Assay.Lattice.Bfv.hpsBasisFrac q r t i : ℤ) : ℚ) / q i + 1 / 2⌋
+          [ZMOD r j] :=
+  Assay.Lattice.Bfv.scaleRound_hpsBasis hq hcop t x j

@@ -840,7 +840,11 @@ against the library.
   `t δ` with `δ = [x_k (-t⁻¹)]_{q_k}`, centred as OpenFHE takes it, before dividing, so that the
   quotient is exact (`dvd_add_mul_modReduceCorrection`) and keeps `x` modulo `t` up to the factor
   `q_k⁻¹` (`add_mul_modReduceCorrection_modEq`, `mul_modReduceQuotient_modEq`); `modReduce_residues`
-  computes it residue by residue.
+  computes it residue by residue. Exact basis switching (Halevi, Polyakov and Shoup) subtracts
+  the rounded overshoot instead: `S / Q = ∑ [xᵢ q̂ᵢ⁻¹]_{qᵢ} / qᵢ` (`roundCount_eq_floor`), and
+  for `-Q ≤ 2 x < Q`, `S - ⌊S / Q + 1/2⌋ Q` is `x` itself (`fastBConv_sub_roundCount`), so
+  reducing it modulo another basis gives the residues of the centred `x`
+  (`switchBasis_residues`). Implementations compute the sum of fractions in floating point.
 - **BGV** (`Lattice/Bgv.lean`). The message `m` modulo `t` sits in the phase `m + t e`; a
   coefficient whose integer value `m + t e` satisfies `2 |m + t e| < Q` has that value as its
   centred representative, which is `m` modulo `t` (`decode_centred`). The tensor product
@@ -856,7 +860,12 @@ against the library.
   `∑ xᵢ Iᵢ + ⌊∑ xᵢ Fᵢ / qᵢ + 1/2⌋` modulo `t` (`scaleRound_hps`), because the unreduced CRT sum
   `∑ xᵢ [q̂ᵢ⁻¹]_{qᵢ} q̂ᵢ` is `[x]_Q + v Q` and `t v` vanishes modulo `t`. The fractional sum is
   exact here; implementations compute it in floating point, so a model of one copies its
-  rounding.
+  rounding. Multiplication scales a tensor product by `t / Q` into a second basis `r` before
+  switching back: with residues of `x` modulo `q` and `r`, `ŝ` the cofactors in the joint basis
+  and `t R [ŝᵢ⁻¹]_{qᵢ} = Iᵢ qᵢ + Fᵢ`, the rounding of `t x / Q` is
+  `∑ xᵢ Iᵢ + x_{rⱼ} Oⱼ + ⌊∑ xᵢ Fᵢ / qᵢ + 1/2⌋` modulo `rⱼ`, with
+  `Oⱼ = t (R / rⱼ) [ŝ_{rⱼ}⁻¹]_{rⱼ}` (`scaleRound_hpsBasis`): the terms of the other `r_l` and the
+  multiple `t R v` of the overshoot vanish modulo `rⱼ`.
 
 ## 7. The problem library
 

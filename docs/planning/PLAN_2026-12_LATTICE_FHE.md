@@ -55,7 +55,8 @@ Each step is one pull request.
 | A8 | `Assay.Kat.Lines`: a differential runner for deterministic operations: a counter stream shared with C and C++ drivers (`differential/stream.h`), the line comparison and the driver run, with an example driver in the self-test. **Done** (PR 200). |
 | C1 | `Assay.Lattice.Rns`: CRT reconstruction, fast basis extension and its overshoot `u < k`, rescaling by the last modulus. **Done** (PR 201). |
 | C2a | `Assay.Lattice.Bgv` and BGV's modulus reduction in `Assay.Lattice.Rns`: decoding `m + t e`, the tensor product's degree-2 phase, relinearization, the exact quotient `(x + t δ) / q_k`. **Done** (PR 202). |
-| C3a | `Assay.Lattice.Bfv`: scale-and-round decryption and its RNS form after Halevi, Polyakov and Shoup (an integer sum plus the rounding of a fractional sum), as OpenFHE's BFV decrypts. **Done in this PR.** |
+| C3a | `Assay.Lattice.Bfv`: scale-and-round decryption and its RNS form after Halevi, Polyakov and Shoup (an integer sum plus the rounding of a fractional sum), as OpenFHE's BFV decrypts. **Done** (PR 205). |
+| C3b | `Assay.Lattice.Rns` and `Assay.Lattice.Bfv`: exact basis switching (the rounded overshoot) and scale-and-round into a second basis, the two RNS steps of HPS multiplication. **Done in this PR.** |
 
 The scheme repository then models OpenFHE's FHEW code (parameter sets, LWE operations, the
 CGGI, DM and LMKCDEY accumulators, `EvalBinGate`, functional bootstrapping), BGV and BFV, and
