@@ -2046,3 +2046,17 @@ example {k : ℕ} {q : Fin (k + 1) → ℕ} (hq : ∀ i, 0 < q i)
       (x + t * Assay.Lattice.Rns.modReduceCorrection q t (Assay.Lattice.Rns.residues q x)) /
         q (Fin.last k) % q i.castSucc :=
   Assay.Lattice.Rns.modReduce_residues hq hcop ht x i
+
+-- BFV: scale and round recovers the message modulo `t` from `⌊Q m / t⌋ + e + k Q`.
+example {Q t : ℕ} (ht : 0 < t) (m e k : ℤ) (hsmall : 2 * (t * |e| + t) ≤ Q) :
+    Assay.Lattice.Bfv.scaleRound Q t ((Q : ℤ) * m / t + e + k * Q) % t = m % t :=
+  Assay.Lattice.Bfv.decode_scaleRound ht m e k hsmall
+
+-- BFV in RNS: the rounding of `t [x]_Q / Q` is an integer sum plus a rounded fractional sum.
+example {k : ℕ} {q : Fin k → ℕ} (hq : ∀ i, 0 < q i)
+    (hcop : Pairwise (Function.onFun Nat.Coprime q)) (t : ℕ) (x : ℤ) :
+    Assay.Lattice.Bfv.scaleRound (Assay.Lattice.Rns.modulus q) t
+        (x % Assay.Lattice.Rns.modulus q) ≡
+      ∑ i, (x % q i) * Assay.Lattice.Bfv.hpsInt q t i +
+        ⌊∑ i, ((x % q i * Assay.Lattice.Bfv.hpsFrac q t i : ℤ) : ℚ) / q i + 1 / 2⌋ [ZMOD t] :=
+  Assay.Lattice.Bfv.scaleRound_hps hq hcop t x

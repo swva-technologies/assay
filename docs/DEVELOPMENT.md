@@ -848,6 +848,15 @@ against the library.
   of the phases (`phaseDeg2_tensor`), and relinearization, `(d₁, d₀)` plus a key switch with rows
   for `s²` and digits recomposing `-d₂ + δ`, keeps that phase up to `-s² δ + ∑ d_r e_r`
   (`phaseOf_relinearize`, from `phaseOf_switchKey`).
+- **BFV** (`Lattice/Bfv.lean`). The message `m` modulo `t` sits in the phase `⌊Q m / t⌋ + e`;
+  decryption rounds `t x / Q` half up, `scaleRound Q t x = ⌊(2 t x + Q) / (2 Q)⌋`, which on
+  `⌊Q m / t⌋ + e + k Q` with `2 (t |e| + t) ≤ Q` is `m + t k` (`scaleRound_delta_add`), so `m`
+  modulo `t` (`decode_scaleRound`). In RNS (Halevi, Polyakov and Shoup) write
+  `t [q̂ᵢ⁻¹]_{qᵢ} = Iᵢ qᵢ + Fᵢ`; then the rounding of `t [x]_Q / Q` is
+  `∑ xᵢ Iᵢ + ⌊∑ xᵢ Fᵢ / qᵢ + 1/2⌋` modulo `t` (`scaleRound_hps`), because the unreduced CRT sum
+  `∑ xᵢ [q̂ᵢ⁻¹]_{qᵢ} q̂ᵢ` is `[x]_Q + v Q` and `t v` vanishes modulo `t`. The fractional sum is
+  exact here; implementations compute it in floating point, so a model of one copies its
+  rounding.
 
 ## 7. The problem library
 

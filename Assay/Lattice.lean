@@ -9,6 +9,7 @@
 module
 
 public import Assay.Lattice.Automorphism
+public import Assay.Lattice.Bfv
 public import Assay.Lattice.Bgv
 public import Assay.Lattice.BlindRotation
 public import Assay.Lattice.CoeffBound
@@ -31,6 +32,9 @@ BGV, BFV and CKKS share. It imports only Mathlib.
   to `n`), on ciphertexts (the phase moves to `aut g s`), and key switching back to the original
   secret with the phase and noise of the switched ciphertext; the map depends only on `g` modulo
   `2n`, and every odd residue modulo `2^(k+2)` is `±5^j`.
+* `Assay.Lattice.Bfv` — BFV: scale-and-round decryption of `⌊Q m / t⌋ + e` to `m mod t`, and
+  its RNS form after Halevi, Polyakov and Shoup, an integer sum plus the rounding of a
+  fractional sum over the residues.
 * `Assay.Lattice.Bgv` — BGV: decoding a phase coefficient `m + t e` to `m mod t`, the tensor
   product of two ciphertexts (its degree-2 phase is the product of the phases) and
   relinearization by a key switch from `s²`.
