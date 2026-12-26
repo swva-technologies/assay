@@ -944,7 +944,8 @@ theorem shiftLeft_foldl_two_pow (k : ℕ) : ∀ (L : List ℕ) (a : ℕ),
       Nat.shiftLeft_eq (2 ^ b), ← pow_add]
 
 /-- Writing an entry back unchanged leaves the array as it was. -/
-theorem set!_getElem!_self (a : Array ℕ) (r : ℕ) : a.set! r a[r]! = a := by
+theorem set!_getElem!_self {α : Type*} [Inhabited α] (a : Array α) (r : ℕ) :
+    a.set! r a[r]! = a := by
   by_cases hr : r < a.size
   · rw [getElem!_pos a r hr]; simp [Array.setIfInBounds, hr]
   · simp [Array.setIfInBounds, hr]
@@ -1167,5 +1168,58 @@ theorem eq_of_basis_add {M : Type*} [AddCommGroup M] (φ ψ : ℕ → M)
           simpa using Nat.two_pow_add_eq_or_of_lt hd 1
         rw [← h1, Nat.or_comm, ← h2]; omega
       rw [hc', hφ, hψ, ih (fun j hj => h j (by omega)) hd, h n (by omega)]
+
+/-- Setting the entries at positions `P i`, for `i ∈ l`, to `true`: an entry is set when it was,
+or when it is in range and one of those positions; the size does not change. -/
+theorem getElem!_foldl_set!_true (P : ℕ → ℕ) :
+    ∀ (l : List ℕ) (s : Array Bool) (c : ℕ),
+      ((l.foldl (fun s i => s.set! (P i) true) s)[c]! = true ↔
+        s[c]! = true ∨ (c < s.size ∧ ∃ i ∈ l, c = P i)) ∧
+      (l.foldl (fun s i => s.set! (P i) true) s).size = s.size
+  | [], s, c => by simp
+  | i :: l, s, c => by
+    rw [List.foldl_cons]
+    obtain ⟨h1, h2⟩ := getElem!_foldl_set!_true P l (s.set! (P i) true) c
+    rw [Array.size_set!] at h1 h2
+    refine ⟨?_, h2⟩
+    rw [h1]
+    by_cases hc : c = P i
+    · subst hc
+      by_cases hs : P i < s.size
+      · rw [Array.getElem!_set!_self _ _ _ hs]; simp [hs]
+      · simp only [Array.set!, Array.setIfInBounds, hs, ↓reduceDIte]
+        rw [getElem!_neg s _ hs]; simp
+    · rw [Array.getElem!_set!_ne _ _ _ _ (Ne.symm hc)]
+      simp only [List.mem_cons]
+      constructor
+      · rintro (h | ⟨hcs, j, hj, rfl⟩)
+        · exact Or.inl h
+        · exact Or.inr ⟨hcs, j, Or.inr hj, rfl⟩
+      · rintro (h | ⟨hcs, j, rfl | hj, rfl⟩)
+        · exact Or.inl h
+        · exact absurd rfl hc
+        · exact Or.inr ⟨hcs, j, hj, rfl⟩
+
+/-- The `filterMap` of `0, …, n - 1` has one entry for each index that maps to some value. -/
+theorem length_filterMap_range' {β : Type*} (g : ℕ → Option β) :
+    ∀ n, ((List.range' 0 n).filterMap g).length =
+      ∑ r ∈ range n, if (g r).isSome then 1 else 0
+  | 0 => rfl
+  | n + 1 => by
+    rw [List.range'_concat, List.filterMap_append, List.length_append,
+      length_filterMap_range' g n, Finset.sum_range_succ, Nat.zero_add]
+    congr 1
+    cases hg : g n <;> simp [hg]
+
+/-- A sum over `0, …, 2n` is the term at `0` plus the pairs `2i + 1, 2i + 2` for `i < n` (in
+heap order, the root and the children of the first `n` nodes). -/
+theorem sum_range_two_mul_add_one {M : Type*} [AddCommMonoid M] (f : ℕ → M) :
+    ∀ n, ∑ β ∈ range (2 * n + 1), f β =
+      f 0 + ∑ i ∈ range n, (f (2 * i + 1) + f (2 * i + 2))
+  | 0 => by simp
+  | n + 1 => by
+    rw [show 2 * (n + 1) + 1 = 2 * n + 1 + 1 + 1 by omega, Finset.sum_range_succ,
+      Finset.sum_range_succ, sum_range_two_mul_add_one f n, Finset.sum_range_succ]
+    simp only [add_assoc]
 
 end Assay
