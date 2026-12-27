@@ -1969,6 +1969,23 @@ example {M K C H : Type} {Λ : Type} [DecidableEq Λ] (encAlg : SymmEncAlg ProbC
         Assay.KeyHint.swapAdvantage encAlg hint leak adversary false :=
   Assay.KeyHint.hintedAdvantage_le encAlg hint leak adversary
 
+-- IND-CPA^D with flooded decryption: IND-CPA of the named reduction, `2 qD δ`, and the noise
+-- failures at both bits.
+example {M PK SK C G V : Type} [DecidableEq M] [AddCommGroup V]
+    (encAlg : AsymmEncAlg ProbComp M PK SK C) (hom : Assay.ApproxDec.HomEval M PK SK C G V)
+    (flood : ProbComp V) (noiseOK : V → Prop) [DecidablePred noiseOK] {δ : ENNReal}
+    (hFlood : ∀ e, noiseOK e →
+      letI : MeasurableSpace V := ⊤
+      measureETVDist ((e + ·) <$> flood) flood ≤ δ)
+    (adversary : Assay.ApproxDec.Adversary M PK C G V) {qD : ℕ}
+    (hq : ∀ pk, (adversary pk).IsQueryBoundP
+      (fun t => Assay.ApproxDec.isDecryption M C G V t = true) qD) :
+    Assay.ApproxDec.IND_CPAD_Advantage encAlg hom flood adversary ≤
+      encAlg.IND_CPA_Advantage (Assay.ApproxDec.reduction encAlg hom flood adversary) +
+        2 * (qD * δ) + Assay.ApproxDec.noiseFailure encAlg hom flood noiseOK adversary true +
+        Assay.ApproxDec.noiseFailure encAlg hom flood noiseOK adversary false :=
+  Assay.ApproxDec.IND_CPAD_Advantage_le encAlg hom flood noiseOK hFlood adversary hq
+
 -- Automorphisms: `X ↦ X^g`, then a key switch back to `s`, gives the automorphism of the phase
 -- plus the noise `∑ d_r e_r - aut g s · δ`.
 example {R : Type} [CommRing R] {n g : ℕ} (hg : Odd g) {ι : Type} {t : Finset ι}
