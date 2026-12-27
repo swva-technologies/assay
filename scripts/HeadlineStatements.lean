@@ -2113,3 +2113,13 @@ example {n : ℕ} [NeZero n] {ζ : ℂ} (hζ : ζ ^ n + 1 = 0) (hζ1 : ‖ζ‖ 
     ‖Assay.Lattice.Negacyclic.evalAt (Int.castRingHom ℂ) ζ hζ c -
       Δ * Assay.Lattice.Negacyclic.evalAt Complex.ofRealHom ζ hζ v‖ ≤ n / 2 :=
   Assay.Lattice.Negacyclic.norm_evalAt_sub_le hζ hζ1 Δ v c hc
+
+-- A run against a caching handler is replayed by answers agreeing with its final cache.
+open OracleSpec OracleComp in
+example {ι σ α : Type} {spec : OracleSpec ι} {impl : QueryImpl spec (StateT σ ProbComp)}
+    {cacheOf : σ → spec.QueryCache} (himpl : Assay.RandomOracle.Caches impl cacheOf)
+    (oa : OracleComp spec α) (s : σ) {z : α × σ} (hz : z ∈ support ((simulateQ impl oa).run s))
+    (ans : QueryImpl spec Id) (hans : ∀ t u, cacheOf z.2 t = some u → ans t = u) :
+    evalWithAnswerFn ans oa = z.1 ∧ (∀ e ∈ runLog ans oa, cacheOf z.2 e.1 = some e.2) ∧
+      cacheOf s ≤ cacheOf z.2 :=
+  Assay.RandomOracle.replay_of_mem_support_run himpl oa s hz ans hans
