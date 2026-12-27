@@ -51,6 +51,7 @@ def oilSpace (O : Matrix v o F) : Submodule F (v ⊕ o → F) where
     exact ⟨c • y, by funext i; cases i <;> simp [oilVector, mulVec_smul]⟩
 
 omit [Fintype v] in
+/-- Every vector `(O y, y)` lies in the oil space of `O`. -/
 theorem oilVector_mem (O : Matrix v o F) (y : o → F) : oilVector O y ∈ oilSpace O := ⟨y, rfl⟩
 
 /-- The quadratic form of a block matrix at a vector `(a, b)`. -/

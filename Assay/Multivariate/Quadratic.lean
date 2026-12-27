@@ -56,10 +56,6 @@ def eval (P : QuadSystem F n m) (x : n → F) : m → F := fun k => x ⬝ᵥ (P 
 def polar (P : QuadSystem F n m) (x y : n → F) : m → F :=
   fun k => x ⬝ᵥ ((P k + (P k)ᵀ) *ᵥ y)
 
-theorem dotProduct_transpose_mulVec (A : Matrix n n F) (x y : n → F) :
-    x ⬝ᵥ (Aᵀ *ᵥ y) = y ⬝ᵥ (A *ᵥ x) := by
-  rw [dotProduct_mulVec, vecMul_transpose, dotProduct_comm]
-
 /-- `P(x + y) = P(x) + P(y) + P'(x, y)`. -/
 theorem eval_add (P : QuadSystem F n m) (x y : n → F) :
     P.eval (x + y) = P.eval x + P.eval y + P.polar x y := by
@@ -93,6 +89,7 @@ def polarLinear (P : QuadSystem F n m) (x : n → F) : (n → F) →ₗ[F] (m �
   map_add' := P.polar_add_right x
   map_smul' c y := P.polar_smul_right x y c
 
+/-- `polarLinear` applies as the polar form. -/
 @[simp] theorem polarLinear_apply (P : QuadSystem F n m) (x y : n → F) :
     P.polarLinear x y = P.polar x y := rfl
 
