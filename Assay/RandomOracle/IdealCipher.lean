@@ -104,30 +104,36 @@ def lookup (t : Table K B) : (q : K × (B ⊕ B)) → Option B
 /-- **The answers the edges give**, as a cache. -/
 def cacheOf (t : Table K B) : (spec K B).QueryCache := ⟨lookup t⟩
 
+/-- A forward lookup fails exactly when no edge has the input. -/
 theorem lookupFwd_eq_none_iff (l : List (B × B)) (x : B) :
     lookupFwd l x = none ↔ x ∉ l.map Prod.fst := by
   simp only [lookupFwd, Option.map_eq_none_iff, List.find?_eq_none, decide_eq_true_eq,
     List.mem_map, not_exists, not_and]
 
+/-- An inverse lookup fails exactly when no edge has the output. -/
 theorem lookupInv_eq_none_iff (l : List (B × B)) (y : B) :
     lookupInv l y = none ↔ y ∉ l.map Prod.snd := by
   simp only [lookupInv, Option.map_eq_none_iff, List.find?_eq_none, decide_eq_true_eq,
     List.mem_map, not_exists, not_and]
 
+/-- An edge with another input does not change a forward lookup. -/
 theorem lookupFwd_cons_of_ne (l : List (B × B)) {x x' y : B} (h : x' ≠ x) :
     lookupFwd ((x, y) :: l) x' = lookupFwd l x' := by
   simp [lookupFwd, Ne.symm h]
 
+/-- An edge with another output does not change an inverse lookup. -/
 theorem lookupInv_cons_of_ne (l : List (B × B)) {x y y' : B} (h : y' ≠ y) :
     lookupInv ((x, y) :: l) y' = lookupInv l y' := by
   simp [lookupInv, Ne.symm h]
 
+/-- An output that an inverse lookup finds is the output of an edge. -/
 theorem mem_snd_of_lookupInv_eq_some {l : List (B × B)} {y x : B} (h : lookupInv l y = some x) :
     y ∈ l.map Prod.snd := by
   by_contra hy
   rw [(lookupInv_eq_none_iff l y).2 hy] at h
   cases h
 
+/-- An input that a forward lookup finds is the input of an edge. -/
 theorem mem_fst_of_lookupFwd_eq_some {l : List (B × B)} {x y : B} (h : lookupFwd l x = some y) :
     x ∈ l.map Prod.fst := by
   by_contra hx
@@ -144,9 +150,11 @@ def unusedOut (l : List (B × B)) : Finset B := Finset.univ \ (l.map Prod.snd).t
 /-- The inputs that no edge of the key uses. -/
 def unusedIn (l : List (B × B)) : Finset B := Finset.univ \ (l.map Prod.fst).toFinset
 
+/-- A block is an unused output exactly when no edge has it as output. -/
 theorem mem_unusedOut {l : List (B × B)} {y : B} : y ∈ unusedOut l ↔ y ∉ l.map Prod.snd := by
   simp [unusedOut]
 
+/-- A block is an unused input exactly when no edge has it as input. -/
 theorem mem_unusedIn {l : List (B × B)} {x : B} : x ∈ unusedIn l ↔ x ∉ l.map Prod.fst := by
   simp [unusedIn]
 
