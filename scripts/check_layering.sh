@@ -21,6 +21,8 @@
 #   (Assay/BinaryField/Basic.lean) only Lean's core;
 # * the lattice layer (Assay/Lattice/, Assay/Lattice.lean) imports only Mathlib
 #   and itself;
+# * the multivariate layer (Assay/Multivariate/, Assay/Multivariate.lean) imports
+#   only Mathlib and itself;
 # * the security-level check (Assay/SecurityLevel.lean) imports only Mathlib.
 #
 # Usage (from the repository root): scripts/check_layering.sh
@@ -52,5 +54,7 @@ check "the binary-field layer" 'Mathlib(\.|$)|Assay\.BinaryField\.' \
   Assay/BinaryField Assay/BinaryField.lean
 check "the lattice layer" 'Mathlib(\.|$)|Assay\.Lattice\.' \
   Assay/Lattice Assay/Lattice.lean
+check "the multivariate layer" 'Mathlib(\.|$)|Assay\.Multivariate\.' \
+  Assay/Multivariate Assay/Multivariate.lean
 check "the security-level check" 'Mathlib(\.|$)' Assay/SecurityLevel.lean
 exit "$fail"

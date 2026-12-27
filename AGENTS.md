@@ -96,6 +96,11 @@ The library has these parts:
    error and rounded rescaling (`norm_evalAt_sub_le`, `rescaleRound_residues`,
    `coeffs_phaseOf_of_isRounding`). The
    plan, towards checking OpenFHE, is `docs/planning/PLAN_2026-12_LATTICE_FHE.md`.
+9. **Multivariate quadratic systems** (`Assay.Multivariate`, Mathlib only):
+   quadratic systems, their polar form, oil spaces and the oil-and-vinegar
+   trapdoor, and UOV's compact public keys, which vanish on their oil space in
+   characteristic two (`publicSystem_vanishesOn`, `eval_signature_eq`), shared
+   by the UOV and MAYO models.
 
 **This repository is public.** Never put unpublished findings about a
 reference implementation (counterexamples, crashes, vulnerabilities) here;
@@ -178,7 +183,8 @@ VCVio or a signature module, and the modules under `Assay/Kat/` import only
 Lean's core, Lean's JSON parser (`Lean.Data.Json`), VCVio's pure algorithms
 (`VCVio.Algorithms.*`) and each other
 (`scripts/check_layering.sh`); the modules under `Assay/Vole/`,
-`Assay/BinaryField/` and `Assay/Lattice/` import only Mathlib and each other, and
+`Assay/BinaryField/`, `Assay/Lattice/` and `Assay/Multivariate/` import only Mathlib and
+each other, and
 `Assay/BinaryField/Basic.lean` only Lean's core; `Assay/SecurityLevel.lean`
 imports only Mathlib.
 
@@ -290,10 +296,13 @@ Assay/
   BinaryField.lean                  Import file of the binary-field layer (Mathlib only)
   BinaryField/Basic.lean            Executable F_2[x]/(modulus) on natural numbers, byte encodings (no Mathlib)
   BinaryField/Algebra.lean          It is polynomial arithmetic, GaloisField 2 bits; Rabin's test with certificates
-  BinaryField/Moduli.lean           The fields of AES, FAEST and SDitH, moduli proved irreducible
+  BinaryField/Moduli.lean           The fields of UOV, AES, FAEST and SDitH, moduli proved irreducible
   BinaryField/Words.lean            UInt64 XOR, shifts and low bits; arrays built by folds or Array.modify
   BinaryField/Horner.lean           Horner's rule in several lanes at once, on natural numbers; what it computes
   BinaryField/Bytes.lean            Little-endian ofLE / toLE: bits, bounds, inverse bijections on fixed lengths
+  Multivariate.lean                 Import file of the multivariate layer (Mathlib only)
+  Multivariate/Quadratic.lean       Quadratic systems, polar forms, oil spaces and the trapdoor; upper-triangular forms
+  Multivariate/OilVinegar.lean      UOV's compact keys: the public system vanishes on {(O y, y)}; the signing identity
   Lattice.lean                      Import file of the lattice layer (Mathlib only)
   Lattice/Automorphism.lean         Automorphisms X ↦ X^g: on powers, coefficients and ciphertexts; key switching back, its noise
   Lattice/Bfv.lean                  BFV: scale-and-round decryption; its RNS forms (Halevi–Polyakov–Shoup), into t and another basis
@@ -612,7 +621,7 @@ this repository's own checks:
    (`gates/check_naming.sh`).
 9. Import layering (`scripts/check_layering.sh`): the reductions import only
    Mathlib and each other; the harness only Lean's core, Lean's JSON parser,
-   VCVio's pure algorithms and itself; the VOLE, binary-field and lattice layers only
+   VCVio's pure algorithms and itself; the VOLE, binary-field, lattice and multivariate layers only
    Mathlib and themselves, the executable binary-field arithmetic only Lean's core, the
    security-level check only Mathlib.
 10. Harness self-test (`lake exe kat_selftest`), built with no warnings.
