@@ -49,6 +49,8 @@ flooring is the same operation on `x + ⌊q_k / 2⌋`.
   fast basis extension.
 * `Assay.Lattice.Rns.roundCount`, `switchBasis` — the rounded overshoot, exact basis switching.
 * `Assay.Lattice.Rns.rescale` — division by the last modulus.
+* `Assay.Lattice.Rns.roundDiv`, `rescaleRound` — rounded division, and rescaling rounded as CKKS
+  rounds.
 
 ## Main results
 
@@ -58,6 +60,8 @@ flooring is the same operation on `x + ⌊q_k / 2⌋`.
 * `Assay.Lattice.Rns.switchBasis_residues` — exact basis switching gives the residues of a
   centred `x`.
 * `Assay.Lattice.Rns.rescale_residues` — rescaling gives the residues of `⌊x / q_k⌋`.
+* `Assay.Lattice.Rns.rescaleRound_residues` — rounded rescaling gives the residues of `x / q_k`
+  rounded to the nearest integer (`abs_sub_mul_roundDiv_le`).
 -/
 
 @[expose] public section
@@ -365,5 +369,56 @@ theorem switchBasis_residues {m : ℕ} {q : Fin k → ℕ} (hq : ∀ i, 0 < q i)
     switchBasis q p (residues q x) = residues p x := by
   funext j
   simp only [switchBasis, fastBConv_sub_roundCount hq hcop hlo hhi, residues]
+
+/-! ## Rounded rescaling -/
+
+/-- Division by `L` rounded to the nearest integer, through the centred residue:
+`(x - [x]_L) / L` with `[x]_L` the representative of `x` modulo `L` in `(-L/2, L/2]`. -/
+def roundDiv (x : ℤ) (L : ℕ) : ℤ := (x - ((x : ZMod L).valMinAbs)) / L
+
+/-- `L` times the rounded quotient is `x` minus its centred residue. -/
+theorem mul_roundDiv (x : ℤ) (L : ℕ) : (L : ℤ) * roundDiv x L = x - ((x : ZMod L).valMinAbs) := by
+  -- `x - [x]_L ≡ 0 (mod L)` since the centred residue lifts the class of `x`.
+  apply Int.mul_ediv_cancel'
+  rw [← ZMod.intCast_zmod_eq_zero_iff_dvd, Int.cast_sub, ZMod.coe_valMinAbs, sub_self]
+
+/-- The rounded quotient is within half a step: `2 |x - L ⌊x / L⌉| ≤ L`. -/
+theorem abs_sub_mul_roundDiv_le (x : ℤ) (L : ℕ) [NeZero L] :
+    2 * |x - L * roundDiv x L| ≤ L := by
+  -- The difference is the centred residue, of absolute value at most `L / 2`.
+  rw [mul_roundDiv, sub_sub_cancel, ← Int.natCast_natAbs]
+  have := ZMod.natAbs_valMinAbs_le (x : ZMod L)
+  have h2 := Nat.mul_div_le L 2
+  omega
+
+/-- Rescaling rounded to the nearest integer, as CKKS rescales:
+`(xᵢ - [x_k]_{q_k}) q_k⁻¹ mod qᵢ` for `i < k`, with the centred residue of the last modulus. -/
+def rescaleRound (q : Fin (k + 1) → ℕ) (x : Fin (k + 1) → ℤ) (i : Fin k) : ℤ :=
+  (x i.castSucc - ((x (Fin.last k) : ZMod (q (Fin.last k))).valMinAbs)) * lastInv q i %
+    q i.castSucc
+
+/-- Rounded rescaling of the residues of `x` gives the residues of `x / q_k` rounded to the
+nearest integer (`roundDiv`) modulo the other moduli. -/
+theorem rescaleRound_residues {q : Fin (k + 1) → ℕ} (hq : ∀ i, 0 < q i)
+    (hcop : Pairwise (Nat.Coprime on q)) (x : ℤ) (i : Fin k) :
+    rescaleRound q (residues q x) i = roundDiv x (q (Fin.last k)) % q i.castSucc := by
+  -- `[x mod q_k]` and `[x]` have the same centred residue, and `xᵢ - [x]_{q_k}` is
+  -- `q_k ⌊x / q_k⌉` modulo `qᵢ`; then `q_k q_k⁻¹ ≡ 1`.
+  set n := q i.castSucc
+  set L := q (Fin.last k)
+  have : NeZero n := ⟨(hq _).ne'⟩
+  have hinv : ((L : ℤ) : ZMod n) * ((lastInv q i : ℤ) : ZMod n) = 1 := by
+    simp only [Int.cast_natCast, lastInv, ZMod.natCast_zmod_val]
+    exact ZMod.coe_mul_inv_eq_one _ (hcop (Fin.castSucc_lt_last i).ne')
+  simp only [rescaleRound, residues]
+  rw [ZMod.intCast_mod x (q (Fin.last k))]
+  rw [← ZMod.intCast_eq_intCast_iff', Int.cast_mul, Int.cast_sub, ZMod.intCast_mod]
+  have hm := congrArg (fun z : ℤ => (z : ZMod n)) (mul_roundDiv x L)
+  simp only [Int.cast_mul, Int.cast_sub] at hm
+  rw [← hm]
+  calc ((L : ℤ) : ZMod n) * ((roundDiv x L : ℤ) : ZMod n) * ((lastInv q i : ℤ) : ZMod n)
+      = ((L : ℤ) : ZMod n) * ((lastInv q i : ℤ) : ZMod n) * ((roundDiv x L : ℤ) : ZMod n) := by
+        ring
+    _ = ((roundDiv x L : ℤ) : ZMod n) := by rw [hinv, one_mul]
 
 end Assay.Lattice.Rns

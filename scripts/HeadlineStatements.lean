@@ -2080,3 +2080,19 @@ example {k m : ℕ} {q : Fin k → ℕ} {r : Fin m → ℕ} (hq : ∀ i, 0 < Fin
         ⌊∑ i, ((x % q i * Assay.Lattice.Bfv.hpsBasisFrac q r t i : ℤ) : ℚ) / q i + 1 / 2⌋
           [ZMOD r j] :=
   Assay.Lattice.Bfv.scaleRound_hpsBasis hq hcop t x j
+
+-- CKKS rescaling in RNS: rounded division by the last modulus, residue by residue.
+example {k : ℕ} {q : Fin (k + 1) → ℕ} (hq : ∀ i, 0 < q i)
+    (hcop : Pairwise (Function.onFun Nat.Coprime q)) (x : ℤ) (i : Fin k) :
+    Assay.Lattice.Rns.rescaleRound q (Assay.Lattice.Rns.residues q x) i =
+      Assay.Lattice.Rns.roundDiv x (q (Fin.last k)) % q i.castSucc :=
+  Assay.Lattice.Rns.rescaleRound_residues hq hcop x i
+
+-- CKKS encoding error: rounding the coefficients of `Δ v` moves each slot by at most `n / 2`.
+example {n : ℕ} [NeZero n] {ζ : ℂ} (hζ : ζ ^ n + 1 = 0) (hζ1 : ‖ζ‖ = 1) (Δ : ℝ)
+    (v : Assay.Lattice.Negacyclic ℝ n) (c : Assay.Lattice.Negacyclic ℤ n)
+    (hc : ∀ i, |((Assay.Lattice.Negacyclic.coeffs c i : ℤ) : ℝ) -
+      Δ * Assay.Lattice.Negacyclic.coeffs v i| ≤ 1 / 2) :
+    ‖Assay.Lattice.Negacyclic.evalAt (Int.castRingHom ℂ) ζ hζ c -
+      Δ * Assay.Lattice.Negacyclic.evalAt Complex.ofRealHom ζ hζ v‖ ≤ n / 2 :=
+  Assay.Lattice.Negacyclic.norm_evalAt_sub_le hζ hζ1 Δ v c hc

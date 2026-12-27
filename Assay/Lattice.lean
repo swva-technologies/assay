@@ -12,6 +12,7 @@ public import Assay.Lattice.Automorphism
 public import Assay.Lattice.Bfv
 public import Assay.Lattice.Bgv
 public import Assay.Lattice.BlindRotation
+public import Assay.Lattice.Ckks
 public import Assay.Lattice.CoeffBound
 public import Assay.Lattice.Gadget
 public import Assay.Lattice.Lwe
@@ -42,6 +43,10 @@ BGV, BFV and CKKS share. It imports only Mathlib.
   phase `X^(x s)` times the accumulator's, chains of steps rotating by `X^(∑ x_k s_k)`, the
   constant coefficient of a rotated test polynomial, and gate correctness of the extracted sample
   under a noise threshold.
+* `Assay.Lattice.Ckks` — CKKS: slots as evaluations at roots of `X^n + 1` (ring homomorphisms to
+  `ℂ`), the encoding error (`n / 2` per slot before scaling) and the error a bounded phase error
+  puts in a slot, and rescaling, whose rounded division moves each phase coefficient by at most
+  `(1 + ∑ |sᵢ|) / 2`.
 * `Assay.Lattice.CoeffBound` — centred coefficient bounds in the negacyclic ring: sums, scalar
   multiples, rotations (which keep them) and products (at most `n` times the bounds); bounds on
   the external product's, the ternary step's and the blind rotation's noise.

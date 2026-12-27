@@ -866,6 +866,21 @@ against the library.
   `∑ xᵢ Iᵢ + x_{rⱼ} Oⱼ + ⌊∑ xᵢ Fᵢ / qᵢ + 1/2⌋` modulo `rⱼ`, with
   `Oⱼ = t (R / rⱼ) [ŝ_{rⱼ}⁻¹]_{rⱼ}` (`scaleRound_hpsBasis`): the terms of the other `r_l` and the
   multiple `t R v` of the overshoot vanish modulo `rⱼ`.
+- **CKKS** (`Lattice/Ckks.lean`). A plaintext `m ∈ ℤ[X]/(X^n + 1)` carries the complex numbers
+  `m(ζⱼ) / Δ` for roots `ζⱼ` of `X^n + 1` and the scaling factor `Δ`. Evaluation at a root is a
+  ring homomorphism to `ℂ` (`evalAt`, the sum of the coefficients times the powers of `ζ`,
+  `evalAt_eq_sum`), so slots add and multiply with the plaintexts. On the unit circle a slot is
+  at most the sum of the coefficients' sizes (`norm_evalAt_le`): a phase `Δ m + e` with
+  coefficients of `e` at most `B` decodes within `n B / Δ` of `m`'s slots
+  (`norm_evalAt_le_of_coeffs`), and encoding, which rounds the coefficients of `Δ v` for the
+  inverse embedding `v` of the input, is off by at most `n / 2` before scaling back
+  (`norm_evalAt_sub_le`). These are worst-case bounds; the canonical-embedding error is usually
+  near `√n` times the coefficient size. Rescaling divides by the last modulus rounding to the
+  nearest integer: `roundDiv x L = (x - [x]_L) / L` with the centred residue, computed residue
+  by residue as `(xᵢ - [x_k]_{q_k}) q_k⁻¹` (`rescaleRound_residues`); it rounds from `q L` to
+  `q` (`isRounding_roundDiv`), so through sample extraction and the LWE bound each phase
+  coefficient `φ` becomes `r` with `2 |L r - φ| ≤ L (1 + ∑ |sᵢ|)`
+  (`coeffs_phaseOf_of_isRounding`).
 
 ## 7. The problem library
 
