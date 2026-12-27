@@ -56,7 +56,8 @@ Each step is one pull request.
 | C1 | `Assay.Lattice.Rns`: CRT reconstruction, fast basis extension and its overshoot `u < k`, rescaling by the last modulus. **Done** (PR 201). |
 | C2a | `Assay.Lattice.Bgv` and BGV's modulus reduction in `Assay.Lattice.Rns`: decoding `m + t e`, the tensor product's degree-2 phase, relinearization, the exact quotient `(x + t δ) / q_k`. **Done** (PR 202). |
 | C3a | `Assay.Lattice.Bfv`: scale-and-round decryption and its RNS form after Halevi, Polyakov and Shoup (an integer sum plus the rounding of a fractional sum), as OpenFHE's BFV decrypts. **Done** (PR 205). |
-| C3b | `Assay.Lattice.Rns` and `Assay.Lattice.Bfv`: exact basis switching (the rounded overshoot) and scale-and-round into a second basis, the two RNS steps of HPS multiplication. **Done in this PR.** |
+| C3b | `Assay.Lattice.Rns` and `Assay.Lattice.Bfv`: exact basis switching (the rounded overshoot) and scale-and-round into a second basis, the two RNS steps of HPS multiplication. **Done** (PR 206). |
+| D1a | `Assay.Lattice.Ckks` and rounded rescaling in `Assay.Lattice.Rns`: slots as evaluations at roots of `X^n + 1`, the encoding error and the error a bounded phase error puts in a slot, and rescaling's rounding error per phase coefficient, residue by residue as CKKS computes it. **Done in this PR.** |
 
 The scheme repository then models OpenFHE's FHEW code (parameter sets, LWE operations, the
 CGGI, DM and LMKCDEY accumulators, `EvalBinGate`, functional bootstrapping), BGV and BFV, and

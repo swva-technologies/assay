@@ -88,7 +88,9 @@ The library has these parts:
    `fastBConv_residues`, `switchBasis_residues`, `rescale_residues`, `modReduce_residues`), and BGV's decoding, tensor product and
    relinearization (`decode_centred`, `phaseDeg2_tensor`, `phaseOf_relinearize`), and BFV's
    scale-and-round decryption and its RNS forms, into `t` and into another basis
-   (`decode_scaleRound`, `scaleRound_hps`, `scaleRound_hpsBasis`). The
+   (`decode_scaleRound`, `scaleRound_hps`, `scaleRound_hpsBasis`), and CKKS's slots, encoding
+   error and rounded rescaling (`norm_evalAt_sub_le`, `rescaleRound_residues`,
+   `coeffs_phaseOf_of_isRounding`). The
    plan, towards checking OpenFHE, is `docs/planning/PLAN_2026-12_LATTICE_FHE.md`.
 
 **This repository is public.** Never put unpublished findings about a
@@ -290,13 +292,14 @@ Assay/
   Lattice/Bfv.lean                  BFV: scale-and-round decryption; its RNS forms (Halevi–Polyakov–Shoup), into t and another basis
   Lattice/Bgv.lean                  BGV: decoding m + t e, the tensor product's degree-2 phase, relinearization
   Lattice/BlindRotation.lean        Blind rotation: ternary CMUX steps rotate the phase by X^(∑ x s); the extracted sample decrypts
+  Lattice/Ckks.lean                 CKKS: slots as evaluations at roots of X^n+1, encoding error, rescaling's rounding error
   Lattice/CoeffBound.lean           Centred coefficient bounds: sums, rotations, products ≤ n·B·C; bootstrapping noise bounds
   Lattice/Gadget.lean               Signed gadget decomposition (excess-H): exact, and approximate without the lowest digit
   Lattice/Lwe.lean                  LWE ciphertexts: phase, slot encoding, rounding decryption and its noise threshold
   Lattice/Modulus.lean              NTT-friendly primes as a search returns them; digit counts of decompositions
   Lattice/Rgsw.lean                 RGSW: the external product and its exact noise, CMUX; coefficient-wise digits
   Lattice/Rlwe.lean                 RLWE in R[X]/(X^n+1): coefficients, the negacyclic product, rotation, sample extraction
-  Lattice/Rns.lean                  Residue number systems: CRT reconstruction, fast and exact basis extension, rescaling, BGV modulus reduction
+  Lattice/Rns.lean                  Residue number systems: CRT reconstruction, fast and exact basis extension, rescaling (floor and rounded), BGV modulus reduction
   Lattice/Switching.lean            Modulus switching (rounding error per coordinate) and key switching with base-B digits
   SecurityLevel.lean                NIST categories; a bound as terms count / space; the check that it is at most 2^-λ
 differential/                       Driver of the NIST signature API for the differential tests; toy scheme in C;
