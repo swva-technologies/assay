@@ -84,10 +84,11 @@ The library has these parts:
    `coeffBound_blindRotateNoise`), and the ring automorphisms `X ↦ X^g` with key switching
    back to the original secret (`phaseOf_aut`, `phaseOf_autSwitch`,
    `coeffBound_autSwitchNoise`), and residue number systems: CRT reconstruction, fast basis
-   extension with its overshoot and rescaling (`reconstruct_residues`, `fastBConv_residues`,
-   `rescale_residues`, `modReduce_residues`), and BGV's decoding, tensor product and
+   extension with its overshoot, exact basis switching and rescaling (`reconstruct_residues`,
+   `fastBConv_residues`, `switchBasis_residues`, `rescale_residues`, `modReduce_residues`), and BGV's decoding, tensor product and
    relinearization (`decode_centred`, `phaseDeg2_tensor`, `phaseOf_relinearize`), and BFV's
-   scale-and-round decryption and its RNS form (`decode_scaleRound`, `scaleRound_hps`). The
+   scale-and-round decryption and its RNS forms, into `t` and into another basis
+   (`decode_scaleRound`, `scaleRound_hps`, `scaleRound_hpsBasis`). The
    plan, towards checking OpenFHE, is `docs/planning/PLAN_2026-12_LATTICE_FHE.md`.
 
 **This repository is public.** Never put unpublished findings about a
@@ -286,7 +287,7 @@ Assay/
   BinaryField/Bytes.lean            Little-endian ofLE / toLE: bits, bounds, inverse bijections on fixed lengths
   Lattice.lean                      Import file of the lattice layer (Mathlib only)
   Lattice/Automorphism.lean         Automorphisms X ↦ X^g: on powers, coefficients and ciphertexts; key switching back, its noise
-  Lattice/Bfv.lean                  BFV: scale-and-round decryption; its RNS form (Halevi–Polyakov–Shoup)
+  Lattice/Bfv.lean                  BFV: scale-and-round decryption; its RNS forms (Halevi–Polyakov–Shoup), into t and another basis
   Lattice/Bgv.lean                  BGV: decoding m + t e, the tensor product's degree-2 phase, relinearization
   Lattice/BlindRotation.lean        Blind rotation: ternary CMUX steps rotate the phase by X^(∑ x s); the extracted sample decrypts
   Lattice/CoeffBound.lean           Centred coefficient bounds: sums, rotations, products ≤ n·B·C; bootstrapping noise bounds
@@ -295,7 +296,7 @@ Assay/
   Lattice/Modulus.lean              NTT-friendly primes as a search returns them; digit counts of decompositions
   Lattice/Rgsw.lean                 RGSW: the external product and its exact noise, CMUX; coefficient-wise digits
   Lattice/Rlwe.lean                 RLWE in R[X]/(X^n+1): coefficients, the negacyclic product, rotation, sample extraction
-  Lattice/Rns.lean                  Residue number systems: CRT reconstruction, fast basis extension and its overshoot, rescaling, BGV modulus reduction
+  Lattice/Rns.lean                  Residue number systems: CRT reconstruction, fast and exact basis extension, rescaling, BGV modulus reduction
   Lattice/Switching.lean            Modulus switching (rounding error per coordinate) and key switching with base-B digits
   SecurityLevel.lean                NIST categories; a bound as terms count / space; the check that it is at most 2^-λ
 differential/                       Driver of the NIST signature API for the differential tests; toy scheme in C;

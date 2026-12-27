@@ -10,6 +10,7 @@ module
 
 public import Assay.Lattice.Rns
 public import Mathlib.Data.Rat.Floor
+public import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Linarith
@@ -28,6 +29,8 @@ rounding `t x / Q` and reducing modulo `t`.
   modulo pairwise coprime `qᵢ` and `t [q̂ᵢ⁻¹]_{qᵢ} = Iᵢ qᵢ + Fᵢ`, the rounding of `t [x]_Q / Q`
   is `∑ xᵢ Iᵢ + ⌊∑ xᵢ Fᵢ / qᵢ + 1/2⌋` modulo `t`. Implementations compute the fractional sum in
   floating point.
+* `scaleRound_hpsBasis` — the same rounding computed modulo each `rⱼ` of a second basis from the
+  residues modulo `q` and `r`, as BFV's multiplication scales a tensor product by `t / Q`.
 -/
 
 @[expose] public section
@@ -161,3 +164,128 @@ theorem scaleRound_hps {q : Fin k → ℕ} (hq : ∀ i, 0 < q i)
     linarith
   rw [scaleRound_eq_floor hQ, hrat, Int.floor_intCast_add]
   refine Int.modEq_iff_dvd.2 ⟨v, by ring⟩
+
+section Basis
+
+variable {m : ℕ}
+
+/-- The integer part `⌊t R [ŝᵢ⁻¹]_{qᵢ} / qᵢ⌋` of HPS's scale-and-round into the basis `r`, where
+`ŝᵢ = Q R / qᵢ` in the joint basis `q, r`. -/
+def hpsBasisInt (q : Fin k → ℕ) (r : Fin m → ℕ) (t : ℕ) (i : Fin k) : ℤ :=
+  (t * modulus r * qHatInv (Fin.append q r) (Fin.castAdd m i) : ℤ) / q i
+
+/-- The numerator `[t R [ŝᵢ⁻¹]_{qᵢ}]_{qᵢ}` of the fractional part of HPS's scale-and-round into
+the basis `r`. -/
+def hpsBasisFrac (q : Fin k → ℕ) (r : Fin m → ℕ) (t : ℕ) (i : Fin k) : ℤ :=
+  (t * modulus r * qHatInv (Fin.append q r) (Fin.castAdd m i) : ℤ) % q i
+
+/-- The coefficient `t (R / rⱼ) [ŝ_{rⱼ}⁻¹]_{rⱼ}` of the residue modulo `rⱼ` itself in HPS's
+scale-and-round into the basis `r`. -/
+def hpsBasisOwn (q : Fin k → ℕ) (r : Fin m → ℕ) (t : ℕ) (j : Fin m) : ℤ :=
+  (t * qHat r j * qHatInv (Fin.append q r) (Fin.natAdd k j) : ℤ)
+
+/-- The product of the joint basis `q, r` is `Q R`. -/
+theorem modulus_append (q : Fin k → ℕ) (r : Fin m → ℕ) :
+    modulus (Fin.append q r) = modulus q * modulus r := by
+  simp [modulus, Fin.prod_univ_add]
+
+/-- HPS's scale-and-round into another basis, as BFV's multiplication uses it: for residues of
+`x` modulo `q` and `r` (pairwise coprime together), the rounding of `t x / Q` is
+`∑ᵢ xᵢ Iᵢ + x_{rⱼ} Oⱼ + ⌊∑ᵢ xᵢ Fᵢ / qᵢ + 1/2⌋` modulo `rⱼ`, with `Iᵢ = hpsBasisInt`,
+`Fᵢ = hpsBasisFrac` and `Oⱼ = hpsBasisOwn`. Any `x` with these residues gives the same value. -/
+theorem scaleRound_hpsBasis {q : Fin k → ℕ} {r : Fin m → ℕ} (hq : ∀ i, 0 < Fin.append q r i)
+    (hcop : Pairwise (Function.onFun Nat.Coprime (Fin.append q r))) (t : ℕ) (x : ℤ)
+    (j : Fin m) :
+    scaleRound (modulus q) t x ≡
+      ∑ i, (x % q i) * hpsBasisInt q r t i + (x % r j) * hpsBasisOwn q r t j +
+        ⌊∑ i, ((x % q i * hpsBasisFrac q r t i : ℤ) : ℚ) / q i + 1 / 2⌋ [ZMOD r j] := by
+  -- In the joint basis `s`, `∑ᵤ xᵤ wᵤ ŝᵤ = x + Q R v`. Times `t / Q`, the term of `qᵢ` is
+  -- `xᵢ Iᵢ + xᵢ Fᵢ / qᵢ`, the term of `r_l` is the integer `x_l O_l`, and `Q R v` gives `t R v`.
+  -- Modulo `rⱼ`, `t R v` and the terms of `r_l` for `l ≠ j` vanish (`rⱼ ∣ R / r_l`).
+  set s := Fin.append q r
+  set Q := modulus q
+  set R := modulus r
+  have hqpos : ∀ i, 0 < q i := fun i => by simpa [s] using hq (Fin.castAdd m i)
+  have hrpos : ∀ l, 0 < r l := fun l => by simpa [s] using hq (Fin.natAdd k l)
+  have hQ : 0 < Q := Finset.prod_pos fun i _ => hqpos i
+  have hQq : (0 : ℚ) < Q := by exact_mod_cast hQ
+  have hP : (modulus s : ℚ) = Q * R := by exact_mod_cast modulus_append q r
+  obtain ⟨v, hv⟩ : (modulus s : ℤ) ∣ ∑ u, (x % s u) * qHatInv s u * qHat s u - x :=
+    Int.ModEq.dvd (sum_residues_mul_qHatInv_modEq hq hcop x).symm
+  have hhat : ∀ u, (qHat s u : ℚ) * s u = Q * R := fun u => by
+    rw [← hP]; exact_mod_cast qHat_mul s u
+  have htermQ : ∀ i, (t : ℚ) * (((x % s (Fin.castAdd m i)) * qHatInv s (Fin.castAdd m i) *
+      qHat s (Fin.castAdd m i) : ℤ) : ℚ) / Q =
+      (((x % q i) * hpsBasisInt q r t i : ℤ) : ℚ) +
+        ((x % q i * hpsBasisFrac q r t i : ℤ) : ℚ) / q i := by
+    intro i
+    have hs : s (Fin.castAdd m i) = q i := by simp [s]
+    have hqi : (q i : ℚ) ≠ 0 := by exact_mod_cast (hqpos i).ne'
+    have hh := hhat (Fin.castAdd m i)
+    rw [hs] at hh ⊢
+    have hsplit : ((t * R * qHatInv s (Fin.castAdd m i) : ℤ) : ℚ) =
+        q i * (hpsBasisInt q r t i : ℚ) + (hpsBasisFrac q r t i : ℚ) := by
+      have := Int.mul_ediv_add_emod ((t * R * qHatInv s (Fin.castAdd m i) : ℤ)) (q i)
+      simp only [hpsBasisInt, hpsBasisFrac]
+      exact_mod_cast this.symm
+    have hhatq : (qHat s (Fin.castAdd m i) : ℚ) = Q * R / q i := by
+      rw [← hh]; field_simp
+    push_cast at hsplit ⊢
+    rw [hhatq]
+    have h1 : (t : ℚ) * ((x % q i : ℤ) * qHatInv s (Fin.castAdd m i) * (Q * R / q i)) / Q =
+        ((x % q i : ℤ) : ℚ) * (t * R * qHatInv s (Fin.castAdd m i)) / q i := by
+      field_simp
+    rw [h1, hsplit]
+    field_simp
+  have htermR : ∀ l, (t : ℚ) * (((x % s (Fin.natAdd k l)) * qHatInv s (Fin.natAdd k l) *
+      qHat s (Fin.natAdd k l) : ℤ) : ℚ) / Q = (((x % r l) * hpsBasisOwn q r t l : ℤ) : ℚ) := by
+    intro l
+    have hs : s (Fin.natAdd k l) = r l := by simp [s]
+    have hrl : (r l : ℚ) ≠ 0 := by exact_mod_cast (hrpos l).ne'
+    have hh := hhat (Fin.natAdd k l)
+    rw [hs] at hh ⊢
+    have hRl : (qHat r l : ℚ) * r l = R := by exact_mod_cast qHat_mul r l
+    have hhatr : (qHat s (Fin.natAdd k l) : ℚ) = Q * qHat r l := by
+      apply mul_right_cancel₀ hrl; rw [hh, mul_assoc, hRl]
+    simp only [hpsBasisOwn]
+    push_cast
+    rw [hhatr]
+    field_simp
+    ring
+  have hsum : (t : ℚ) * ((∑ u, (x % s u) * qHatInv s u * qHat s u : ℤ) : ℚ) / Q =
+      ∑ i, ((((x % q i) * hpsBasisInt q r t i : ℤ) : ℚ) +
+        ((x % q i * hpsBasisFrac q r t i : ℤ) : ℚ) / q i) +
+      ∑ l, (((x % r l) * hpsBasisOwn q r t l : ℤ) : ℚ) := by
+    rw [← Finset.sum_congr rfl fun i _ => htermQ i, ← Finset.sum_congr rfl fun l _ => htermR l]
+    rw [Int.cast_sum, Fin.sum_univ_add, mul_add, add_div, Finset.mul_sum, Finset.mul_sum]
+    simp only [div_eq_mul_inv, Finset.sum_mul]
+  have hS : ((∑ u, (x % s u) * qHatInv s u * qHat s u : ℤ) : ℚ) = (x : ℚ) + Q * R * v := by
+    have : (∑ u, (x % s u) * qHatInv s u * qHat s u : ℤ) = x + modulus s * v := by linarith
+    rw [this]; push_cast; rw [hP]
+  rw [hS, Finset.sum_add_distrib] at hsum
+  have hsplitQ : (t : ℚ) * ((x : ℚ) + Q * R * v) / Q = t * x / Q + t * R * v := by
+    field_simp
+  rw [hsplitQ] at hsum
+  have hrat : (t : ℚ) * x / Q + 1 / 2 =
+      ((∑ i, (x % q i) * hpsBasisInt q r t i + ∑ l, (x % r l) * hpsBasisOwn q r t l -
+        t * R * v : ℤ) : ℚ) +
+        (∑ i, ((x % q i * hpsBasisFrac q r t i : ℤ) : ℚ) / q i + 1 / 2) := by
+    push_cast at hsum ⊢
+    linarith
+  rw [scaleRound_eq_floor hQ, hrat, Int.floor_intCast_add]
+  -- Modulo `rⱼ`: drop `t R v` and the terms of `r_l`, `l ≠ j`.
+  have hRj : (r j : ℤ) ∣ R := by
+    exact_mod_cast Finset.dvd_prod_of_mem r (Finset.mem_univ j)
+  have hother : (r j : ℤ) ∣ ∑ l ∈ Finset.univ.erase j, (x % r l) * hpsBasisOwn q r t l :=
+    Finset.dvd_sum fun l hl => by
+      refine Dvd.dvd.mul_left ?_ _
+      simp only [hpsBasisOwn]
+      have h := Int.natCast_dvd_natCast.2 (dvd_qHat r (Finset.ne_of_mem_erase hl))
+      exact (h.mul_left _).mul_right _
+  rw [← Finset.add_sum_erase _ _ (Finset.mem_univ j)]
+  obtain ⟨a, ha⟩ := hother
+  obtain ⟨b, hb⟩ := hRj
+  refine Int.modEq_iff_dvd.2 ⟨-(a - t * b * v), ?_⟩
+  rw [ha, hb]; ring
+
+end Basis

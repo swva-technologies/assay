@@ -13,6 +13,8 @@ public import Mathlib.Data.ZMod.ValMinAbs
 public import Mathlib.RingTheory.Coprime.Lemmas
 public import Mathlib.Data.Nat.GCD.BigOperators
 public import Mathlib.Algebra.Order.BigOperators.Ring.Finset
+public import Mathlib.Data.Rat.Floor
+import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
@@ -32,7 +34,8 @@ never form `x` itself. This file proves the three RNS algorithms those libraries
 reducing it modulo `Q` first (FastBConv, Bajard–Eynard–Hasan–Zucca; Halevi–Polyakov–Shoup).
 Each term lies in `[0, Q)`, so `S = [x]_Q + u Q` for an overshoot `0 ≤ u < k`
 (`fastBConv_residues`): the extended residues are those of `[x]_Q + u Q`, the same `u` for every
-`pⱼ` (`extend_residues`).
+`pⱼ` (`extend_residues`). Exact basis switching (Halevi–Polyakov–Shoup) subtracts the rounded
+overshoot `⌊S / Q + 1/2⌋ Q` instead, which leaves a centred `x` itself (`switchBasis_residues`).
 
 *Rescaling.* Dividing by the last modulus `q_k` works residue by residue:
 `(xᵢ - x_k) q_k⁻¹ mod qᵢ` is `⌊x / q_k⌋ mod qᵢ` (`rescale_residues`). Rounding instead of
@@ -44,6 +47,7 @@ flooring is the same operation on `x + ⌊q_k / 2⌋`.
 * `Assay.Lattice.Rns.residues` — the RNS representation of an integer.
 * `Assay.Lattice.Rns.fastBConv`, `reconstruct`, `extend` — the CRT sum, exact reconstruction,
   fast basis extension.
+* `Assay.Lattice.Rns.roundCount`, `switchBasis` — the rounded overshoot, exact basis switching.
 * `Assay.Lattice.Rns.rescale` — division by the last modulus.
 
 ## Main results
@@ -51,6 +55,8 @@ flooring is the same operation on `x + ⌊q_k / 2⌋`.
 * `Assay.Lattice.Rns.reconstruct_residues` — reconstruction recovers `x mod Q`.
 * `Assay.Lattice.Rns.fastBConv_residues` — the CRT sum is `[x]_Q + u Q` with `u < k`.
 * `Assay.Lattice.Rns.extend_residues` — fast basis extension gives the residues of `[x]_Q + u Q`.
+* `Assay.Lattice.Rns.switchBasis_residues` — exact basis switching gives the residues of a
+  centred `x`.
 * `Assay.Lattice.Rns.rescale_residues` — rescaling gives the residues of `⌊x / q_k⌋`.
 -/
 
@@ -297,5 +303,67 @@ theorem mul_modReduceQuotient_modEq {q : Fin (k + 1) → ℕ} (hq : ∀ i, 0 < q
   -- The quotient is exact, so `q_k` times it is the numerator `x + t δ`.
   rw [Int.mul_ediv_cancel' (dvd_add_mul_modReduceCorrection hq ht x)]
   exact add_mul_modReduceCorrection_modEq q t x
+
+/-- The rounded overshoot `⌊S / Q + 1/2⌋ = ⌊(2 S + Q) / (2 Q)⌋` of the CRT sum `S`. -/
+def roundCount (q : Fin k → ℕ) (x : Fin k → ℤ) : ℤ :=
+  (2 * fastBConv q x + modulus q) / (2 * modulus q)
+
+/-- Exact basis switching (Halevi, Polyakov and Shoup): the CRT sum minus its rounded overshoot
+times `Q`, modulo each `pⱼ`. -/
+def switchBasis {m : ℕ} (q : Fin k → ℕ) (p : Fin m → ℕ) (x : Fin k → ℤ) : Fin m → ℤ :=
+  fun j => (fastBConv q x - roundCount q x * modulus q) % p j
+
+/-- The rounded overshoot as a floor of rationals: `⌊∑ᵢ [xᵢ q̂ᵢ⁻¹]_{qᵢ} / qᵢ + 1/2⌋`, the sum
+implementations compute in floating point. -/
+theorem roundCount_eq_floor {q : Fin k → ℕ} (hq : ∀ i, 0 < q i) (x : Fin k → ℤ) :
+    roundCount q x = ⌊∑ i, (crtTerm q x i : ℚ) / q i + 1 / 2⌋ := by
+  -- `S / Q = ∑ᵢ cᵢ q̂ᵢ / Q = ∑ᵢ cᵢ / qᵢ`, and the integer quotient is the floor.
+  have hQ : (0 : ℚ) < modulus q := by exact_mod_cast Finset.prod_pos fun j _ => hq j
+  have h := Rat.floor_intCast_div_natCast (2 * fastBConv q x + modulus q) (2 * modulus q)
+  push_cast at h
+  rw [roundCount, ← h]
+  congr 1
+  have hterm : ∀ i, ((crtTerm q x i * qHat q i : ℤ) : ℚ) / modulus q = crtTerm q x i / q i := by
+    intro i
+    have hqi : (q i : ℚ) ≠ 0 := by exact_mod_cast (hq i).ne'
+    have hQi : (modulus q : ℚ) = qHat q i * q i := by exact_mod_cast (qHat_mul q i).symm
+    have hhat : (qHat q i : ℚ) ≠ 0 := by
+      intro h; rw [h, zero_mul] at hQi; linarith
+    rw [hQi]; push_cast; field_simp
+  have hsum : (fastBConv q x : ℚ) / modulus q = ∑ i, (crtTerm q x i : ℚ) / q i := by
+    rw [← Finset.sum_congr rfl fun i _ => hterm i]
+    simp only [fastBConv, Int.cast_sum, div_eq_mul_inv, Finset.sum_mul]
+  rw [← hsum]
+  field_simp
+
+/-- Exact basis switching recovers a centred integer: for `-Q ≤ 2 x < Q`, the CRT sum of the
+residues of `x` minus its rounded overshoot times `Q` is `x` itself. -/
+theorem fastBConv_sub_roundCount {q : Fin k → ℕ} (hq : ∀ i, 0 < q i)
+    (hcop : Pairwise (Nat.Coprime on q)) {x : ℤ} (hlo : -(modulus q : ℤ) ≤ 2 * x)
+    (hhi : 2 * x < modulus q) :
+    fastBConv q (residues q x) - roundCount q (residues q x) * modulus q = x := by
+  -- `S = x + w Q` for some `w`; then `(2 S + Q) / (2 Q) = w + (2 x + Q) / (2 Q) = w`.
+  set S := fastBConv q (residues q x)
+  set Q := (modulus q : ℤ)
+  have hQ : 0 < Q := by
+    simp only [Q, modulus]; exact_mod_cast Finset.prod_pos fun j _ => hq j
+  obtain ⟨w, hw⟩ := Int.ModEq.dvd (fastBConv_modEq_modulus hq hcop x).symm
+  have hS : S = x + Q * w := by linarith
+  have hdiv : (2 * S + Q) / (2 * Q) = w := by
+    rw [hS, show 2 * (x + Q * w) + Q = (2 * x + Q) + w * (2 * Q) by ring,
+      Int.add_mul_ediv_right _ _ (by omega)]
+    have : (2 * x + Q) / (2 * Q) = 0 := Int.ediv_eq_zero_of_lt (by omega) (by omega)
+    omega
+  simp only [roundCount]
+  change S - (2 * S + Q) / (2 * Q) * Q = x
+  rw [hdiv, hS]; ring
+
+/-- Exact basis switching gives the residues of a centred `x` in the new basis. -/
+theorem switchBasis_residues {m : ℕ} {q : Fin k → ℕ} (hq : ∀ i, 0 < q i)
+    (hcop : Pairwise (Nat.Coprime on q)) (p : Fin m → ℕ) {x : ℤ}
+    (hlo : -(modulus q : ℤ) ≤ 2 * x) (hhi : 2 * x < modulus q) :
+    switchBasis q p (residues q x) = residues p x := by
+  funext j
+  simp only [switchBasis, fastBConv_sub_roundCount hq hcop hlo hhi, residues]
 
 end Assay.Lattice.Rns
