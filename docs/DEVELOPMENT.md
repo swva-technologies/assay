@@ -665,6 +665,13 @@ steps, stated once.
   is a table game again (`prEvent_domainImpl_judge_eq_table`). In a keyed tree's hybrid view, what
   an ideally drawn node shows can be changed by any map that keeps its outputs' law and the
   children's keys (`hybridView_mapAt_evalDistEq`).
+- **Runs replayed from the cache** (`RandomOracle/CachedRun.lean`). A handler caches its answers
+  when each answer is cached at its query and cached entries never change (`Caches`); the lazy
+  random oracle does (`caches_randomOracle`). A run against such a handler returns what the run
+  with fixed answers agreeing with its final cache returns, and each query of that run is cached
+  (`replay_of_mem_support_run`). A verifier written once with its hash calls as queries is then,
+  on an accepting run in the random-oracle model, the deterministic verifier on the hash functions
+  read from the final cache.
 
 A scheme fits the generic proof by giving its field, its blocks `ι` (the leaf labels read
 through its basis) and its constraint polynomials, and by proving that its reference
