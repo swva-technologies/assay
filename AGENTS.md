@@ -64,7 +64,9 @@ The library has these parts:
    encryption from the problem with a sample oracle (`NoisyEnc.IND_CPA_Advantage_le`,
    `NoisyEnc.lweScheme_IND_CPA_Advantage_le`), also with a key-dependent hint such as
    an evaluation key, under circular security as a named hypothesis
-   (`KeyHint.hintedAdvantage_le`). No problem is assumed hard.
+   (`KeyHint.hintedAdvantage_le`), and IND-CPA^D, security when decryption results of
+   approximate homomorphic encryption are shared, from IND-CPA with flooded decryption
+   (`ApproxDec.IND_CPAD_Advantage_le`). No problem is assumed hard.
 7. **Security levels** (`Assay.SecurityLevel`, Mathlib only): the NIST
    categories and a bound written as a sum of terms `count / space`, with a
    kernel-decidable check per parameter set that the bound is at most `2^-λ`
@@ -257,6 +259,7 @@ Assay/
   Problem/OneWay.lean               Key recovery for a keyed one-way function; VCVio's one-wayness experiment
   Problem/NoisyEncryption.lean      Noisy-learning (LWE) encryption: CPA security from the problem with a sample oracle; LWE correctness
   Problem/KeyHint.lean              CPA security with a key-dependent hint (evaluation keys): CPA plus the circular-security swap terms
+  Problem/ApproxDecryption.lean     IND-CPA^D with flooded decryption: IND-CPA + 2 qD δ (flooding) + the probability of noise beyond a bound
   Kat.lean                          Import file of the known-answer-test harness (no Mathlib)
   Kat/Hex.lean                      Hexadecimal decoding and encoding, decode_encode
   Kat/Bytes.lean                    ByteArray lemmas: folding ++, get! inside and after a prefix, suffixes, block slices, blocks of a concatenation (of arrays and of lists), slices of a concatenation, prefixes and suffixes of known length, cancelling parts of equal length

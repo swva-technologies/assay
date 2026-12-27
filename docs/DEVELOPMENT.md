@@ -1029,6 +1029,20 @@ reductions between them. The deterministic definitions they use live in
   by the two swap advantages plus that CPA advantage, and
   `lweScheme_hintedAdvantage_le` replaces the last by LWE with a sample oracle.
   The scheme model supplies the hint: a bootstrapping-key generator.
+- **IND-CPA^D** (`Problem/ApproxDecryption.lean`): Li and Micciancio's notion for
+  approximate homomorphic encryption, whose decrypted values carry their noise.
+  The adversary has left-or-right encryption, evaluation of circuits on the
+  ciphertexts so far (the game applies the circuit to both plaintext lists), and
+  decryption of a ciphertext whose two plaintexts agree. A scheme is a VCVio
+  `AsymmEncAlg` with a `HomEval`; decryption is flooded, the raw value plus a
+  sample of `flood`. `IND_CPAD_Advantage_le` bounds the advantage by the IND-CPA
+  advantage of `reduction`, which answers decryptions with the noiseless value
+  plus flooding, plus `2 qD δ` and `noiseFailure` at both bits. Two hops: answers
+  whose noise lies in `noiseOK` are swapped at `δ` each (VCVio's query-bounded
+  budget), and the rest are identical until a flag that such a query raises
+  (VCVio's identical-until-bad lemma). The bound is in total variation; a
+  per-query `δ` near `2^-λ` needs flooding noise near `2^λ` times the noise, more
+  than divergence-based analyses ask.
 - **Random self-reducibility** (`Problem/GroupAction.lean`):
   `prEvent_gaRerandomise` and `prEvent_canonRerandomise`: for a fixed base
   point, a solver that succeeds with probability `ε` on random instances of

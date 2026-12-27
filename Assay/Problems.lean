@@ -18,6 +18,7 @@ public import Assay.Problem.Leakage
 public import Assay.Problem.OneWay
 public import Assay.Problem.NoisyEncryption
 public import Assay.Problem.KeyHint
+public import Assay.Problem.ApproxDecryption
 
 /-!
 # The problem library
@@ -51,6 +52,10 @@ maps, regular supports) are in `Assay.Hardness`, which builds without VCVio.
 * `Assay.Problem.KeyHint` — CPA security with a key-dependent hint (an FHE scheme's evaluation
   keys): CPA security of the scheme plus the swap advantages that circular security bounds
   (`hintedAdvantage_le`, `lweScheme_hintedAdvantage_le`).
+* `Assay.Problem.ApproxDecryption` — IND-CPA^D, security when decryption results of approximate
+  homomorphic encryption (CKKS) are shared: with flooded decryption, IND-CPA plus a
+  total-variation term per decryption query and the probability of noise beyond a bound
+  (`IND_CPAD_Advantage_le`).
 
 No problem here is assumed hard. A security statement names the solver whose success bounds an
 adversary's; reading it as security needs the assumption that the problem is hard *on that
