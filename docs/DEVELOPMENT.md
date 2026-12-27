@@ -693,7 +693,8 @@ with: AES's `F_{2^8}` and the `F_{2^λ}` of FAEST and SDitH. Elements are natura
   `bits / p` for primes `p` suffice (`irreducible_modulus_of_primes`), and long squarings are
   checked through checkpoints, one link per declaration (`squareIter_chain`), which bounds the
   kernel's memory.
-- **The fields in use** (`BinaryField/Moduli.lean`): `field8` (`x^8 + x^4 + x^3 + x + 1`),
+- **The fields in use** (`BinaryField/Moduli.lean`): `field4` (`x^4 + x + 1`, the `GF(16)` of
+  UOV and MAYO), `field8` (`x^8 + x^4 + x^3 + x + 1`, also UOV's `GF(256)`),
   `field128` and `field192` (`x^λ + x^7 + x^2 + x + 1`) and `field256`
   (`x^256 + x^10 + x^5 + x^2 + 1`), and the fields `F_{2^{3λ}}` of FAEST's leaf commitments,
   `field384` (`x^384 + x^12 + x^3 + x^2 + 1`), `field576` (`x^576 + x^13 + x^4 + x^3 + 1`) and
@@ -714,6 +715,28 @@ with: AES's `F_{2^8}` and the `F_{2^λ}` of FAEST and SDitH. Elements are natura
   bijections with the numbers below `2^(8n)` (`byteStringEquivFin`), and a string of length
   `m + n` is a pair of strings (`byteStringAppendEquiv`). Scheme models count challenges read
   from uniform bytes through these.
+
+## 6b. Multivariate quadratic systems
+
+`Assay.Multivariate` is the algebra that the oil-and-vinegar signatures (UOV, MAYO, and later
+QR-UOV and SNOVA) share, over any commutative ring, on Mathlib alone.
+
+- **Quadratic systems** (`Multivariate/Quadratic.lean`). A system is one matrix per output
+  coordinate, `P(x)ₖ = xᵀ Aₖ x`; its polar form `P'(x, y)ₖ = xᵀ (Aₖ + Aₖᵀ) y` is bilinear and
+  `P(x + y) = P(x) + P(y) + P'(x, y)`. An oil space is a subspace on which `P` vanishes; then
+  `P'` vanishes on pairs of oil vectors, and `P(x + o) = P(x) + P'(x, o)`, linear in `o`. So a
+  preimage of `t` is found by fixing a vinegar point `v` and solving the linear system
+  `P'(v, o) = t - P(v)` over the oil space (`eval_add_of_polar`). References store a form by
+  its upper-triangular matrix (`upper`), which defines the same form.
+- **UOV's compact keys** (`Multivariate/OilVinegar.lean`). With `v` vinegar and `o` oil
+  variables, the secret `O : Matrix v o F` has oil space `{(O y, y)}`. The public system is,
+  per coordinate, `[[P₁, P₂], [0, P₃]]` with `P₃ = upper(Oᵀ P₁ O + Oᵀ P₂)`; at `(O y, y)` its
+  value is `c + c` for `c = (Oy)ᵀ P₁ (Oy) + (Oy)ᵀ P₂ y`, zero in characteristic two
+  (`publicSystem_vanishesOn`). Signing fixes the vinegar vector `x_v` and solves
+  `(x_vᵀ Sₖ) y = tₖ - x_vᵀ P₁ₖ x_v` with `Sₖ = (P₁ₖ + P₁ₖᵀ) O + P₂ₖ`; the signature
+  `(x_v + O y, y)` is then a preimage of `t` (`eval_signature_eq`). This is exactly the
+  computation of the UOV reference's `ov_sign`; the byte-level bridge belongs to the scheme
+  model.
 
 ## 6a. Lattice-based encryption
 

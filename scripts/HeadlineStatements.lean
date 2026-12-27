@@ -1434,6 +1434,7 @@ example (F : Assay.BinaryField) (hF : F.WellFormed) :
   F.elem_bijective hF
 
 -- The moduli in use are irreducible.
+example : Irreducible Assay.BinaryField.field4.modulus := Assay.BinaryField.irreducible_field4
 example : Irreducible Assay.BinaryField.field8.modulus := Assay.BinaryField.irreducible_field8
 example : Irreducible Assay.BinaryField.field128.modulus := Assay.BinaryField.irreducible_field128
 example : Irreducible Assay.BinaryField.field192.modulus := Assay.BinaryField.irreducible_field192
@@ -1781,6 +1782,36 @@ example {κ : Type} [DecidableEq κ] {hs : OracleSpec κ} [∀ t, SampleableType
   prEvent_worldRun_repeat_le signer main judge ρ κ' hρ hsign hgrow hS hH st₀
 
 end TableOracle
+
+section Multivariate
+
+open Matrix in
+example {F n m : Type*} [CommRing F] [Fintype n] (P : m → Matrix n n F)
+    (O : Submodule F (n → F)) (hP : ∀ o ∈ O, (fun k => o ⬝ᵥ (P k *ᵥ o)) = 0) (v : n → F)
+    {o : n → F} (ho : o ∈ O) {t : m → F}
+    (h : (fun k => v ⬝ᵥ ((P k + (P k)ᵀ) *ᵥ o)) = t - fun k => v ⬝ᵥ (P k *ᵥ v)) :
+    (fun k => (v + o) ⬝ᵥ (P k *ᵥ (v + o))) = t :=
+  Assay.Multivariate.QuadSystem.eval_add_of_polar (P := P) hP v ho h
+
+open Matrix in
+example {F v o m : Type*} [CommRing F] [CharP F 2] [Fintype v] [Fintype o] [LinearOrder o]
+    (O : Matrix v o F) (P1 : m → Matrix v v F) (P2 : m → Matrix v o F) (y : o → F) :
+    (fun k => Sum.elim (O *ᵥ y) y ⬝ᵥ
+      (fromBlocks (P1 k) (P2 k) 0 (Assay.Multivariate.upper (Oᵀ * P1 k * O + Oᵀ * P2 k)) *ᵥ
+        Sum.elim (O *ᵥ y) y)) = 0 :=
+  Assay.Multivariate.publicSystem_vanishesOn O P1 P2 _ (Assay.Multivariate.oilVector_mem O y)
+
+open Matrix in
+example {F v o m : Type*} [CommRing F] [CharP F 2] [Fintype v] [Fintype o] [LinearOrder o]
+    (O : Matrix v o F) (P1 : m → Matrix v v F) (P2 : m → Matrix v o F) (xv : v → F)
+    (y : o → F) (t : m → F)
+    (h : ∀ k, xv ⬝ᵥ (((P1 k + (P1 k)ᵀ) * O + P2 k) *ᵥ y) = t k - xv ⬝ᵥ (P1 k *ᵥ xv)) :
+    (fun k => (Sum.elim xv 0 + Sum.elim (O *ᵥ y) y) ⬝ᵥ
+      (fromBlocks (P1 k) (P2 k) 0 (Assay.Multivariate.upper (Oᵀ * P1 k * O + Oᵀ * P2 k)) *ᵥ
+        (Sum.elim xv 0 + Sum.elim (O *ᵥ y) y))) = t :=
+  Assay.Multivariate.eval_signature_eq O P1 P2 xv y t h
+
+end Multivariate
 
 section Lattice
 

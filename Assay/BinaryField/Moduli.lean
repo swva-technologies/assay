@@ -13,15 +13,15 @@ public import Assay.BinaryField.Algebra
 /-!
 # The binary fields in use
 
-`F_{2^8}` (AES), `F_{2^128}`, `F_{2^192}`, `F_{2^256}` (FAEST, SDitH) and `F_{2^384}`,
-`F_{2^576}`, `F_{2^768}` (FAEST's leaf commitments), each with its modulus
+`F_{2^4}` (UOV and MAYO), `F_{2^8}` (AES, UOV), `F_{2^128}`, `F_{2^192}`, `F_{2^256}` (FAEST,
+SDitH) and `F_{2^384}`, `F_{2^576}`, `F_{2^768}` (FAEST's leaf commitments), each with its modulus
 proved irreducible, so that `Assay.BinaryField.nonempty_algEquiv_galoisField` identifies the
 executable arithmetic with `GaloisField 2 bits`.
 
 ## Main results
 
-* `Assay.BinaryField.irreducible_field8`, `irreducible_field128`, `irreducible_field192`,
-  `irreducible_field256`: the moduli are irreducible.
+* `Assay.BinaryField.irreducible_field4`, `irreducible_field8`, `irreducible_field128`,
+  `irreducible_field192`, `irreducible_field256`: the moduli are irreducible.
 * `Assay.BinaryField.irreducible_field384`, `irreducible_field576`, `irreducible_field768`: the
   moduli of FAEST's leaf commitments, `F_{2^{3λ}}`, are irreducible.
 -/
@@ -33,6 +33,38 @@ namespace Assay
 open Polynomial
 
 namespace BinaryField
+
+/-! ## `F_{2^4}`, the field of UOV and MAYO -/
+
+/-- The field `F_{2^4}` of the oil-and-vinegar schemes (UOV's `GF(16)`, MAYO), modulo
+`x^4 + x + 1`. -/
+def field4 : BinaryField := ⟨4, 0x3⟩
+
+/-- `field4` has a positive degree and a low part below `x^4`. -/
+theorem field4_wellFormed : field4.WellFormed := ⟨by decide, by decide⟩
+
+/-- The modulus of `field4` is `x^4 + x + 1`. -/
+theorem modulus_field4 : field4.modulus = X ^ 4 + X + 1 := by
+  -- `0x3` is `x + 1` bit by bit.
+  have h : (0x3 : ℕ) = 1 <<< 1 ^^^ 1 := by decide
+  simp only [modulus, field4, h, toPoly_xor, toPoly_shiftLeft, toPoly_one]
+  ring
+
+/-- The proper divisors of 4. -/
+theorem properDivisors_4 : Nat.properDivisors 4 = {1, 2} := by
+  decide +kernel
+
+/-- The modulus of `F_{2^4}` is irreducible (Rabin's test, checked by the kernel). -/
+theorem irreducible_field4 : Irreducible field4.modulus := by
+  have h2 : 2 < 2 ^ field4.bits := by decide +kernel
+  refine field4.irreducible_modulus_of field4_wellFormed h2 (by decide +kernel)
+    fun m hm hne => ?_
+  have hmem : m ∈ Nat.properDivisors 4 :=
+    Nat.mem_properDivisors.2 ⟨hm, lt_of_le_of_ne (Nat.le_of_dvd (by decide) hm) hne⟩
+  simp only [properDivisors_4, Finset.mem_insert, Finset.mem_singleton] at hmem
+  rcases hmem with rfl|rfl
+  · exact field4.isCoprime_of_certificate' field4_wellFormed h2 1 0x1 0x7 (by decide +kernel)
+  · exact field4.isCoprime_of_certificate' field4_wellFormed h2 2 0x0 0x1 (by decide +kernel)
 
 /-! ## `F_{2^8}`, the field of AES -/
 

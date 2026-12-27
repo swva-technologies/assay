@@ -14,6 +14,7 @@ public import Assay.Problems
 public import Assay.Kat
 public import Assay.Vole
 public import Assay.BinaryField
+public import Assay.Multivariate
 public import Assay.Lattice
 public import Assay.SecurityLevel
 
@@ -22,7 +23,7 @@ public import Assay.SecurityLevel
 
 Root import file. Assay is a framework for machine-checking cryptographic reference
 specifications: executable models of schemes checked against their known-answer tests, with
-theorems on the same definitions. The library has seven parts so far:
+theorems on the same definitions. The library has these parts so far:
 
 * `Assay.Reductions` — finite group actions, canonical forms, and the isomorphism reductions
   (graph isomorphism to code equivalence and to tensor isomorphism), without VCVio.
@@ -36,7 +37,9 @@ theorems on the same definitions. The library has seven parts so far:
 * `Assay.Vole` — the generic VOLE-in-the-head layer: VOLE from seed-tree leaves, the VOLE
   correlation, linear hashing and the QuickSilver degree check, on Mathlib alone.
 * `Assay.BinaryField` — binary fields `F_2[x] / (modulus)`: executable arithmetic on natural
-  numbers, proved to be `GaloisField 2 bits` for the moduli of AES, FAEST and SDitH.
+  numbers, proved to be `GaloisField 2 bits` for the moduli of AES, FAEST, SDitH and UOV.
+* `Assay.Multivariate` — multivariate quadratic systems, oil spaces and the oil-and-vinegar
+  trapdoor, with UOV's compact keys, on Mathlib alone.
 * `Assay.Lattice` — LWE-based encryption: ciphertexts, their phase and noise, slot encoding
   and rounding decryption with its noise threshold, on Mathlib alone.
 * `Assay.SecurityLevel` — the NIST categories and a bound written as a sum of terms
