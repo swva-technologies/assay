@@ -1050,6 +1050,18 @@ reductions between them. The deterministic definitions they use live in
   (VCVio's identical-until-bad lemma). The bound is in total variation; a
   per-query `δ` near `2^-λ` needs flooding noise near `2^λ` times the noise, more
   than divergence-based analyses ask.
+- **Gaussian flooding** (`Problem/GaussianShift.lean`): the flooding term of
+  IND-CPA^D for a discrete Gaussian. The weights of `D_σ` increase up to `0` and
+  decrease after it, so the positive parts of `p(x - 1) - p(x)` telescope to
+  `p(0) = 1/S`, and a unit shift moves `D_σ` by at most `1/S`; a shift by `c`
+  costs `|c|/S` by the triangle inequality, and `S ≥ ⌊σ⌋ + 1/2 > σ - 1/2`. The
+  product `gaussianVec σ n` is built coordinate by coordinate, and a shift by a
+  vector costs the sum over coordinates. A real sampler is a `ProbComp`, which
+  cannot be an exact discrete Gaussian, so it enters as a hypothesis that it lies
+  within `ε` of `D_σ^n`; reading modulo `Q` and lifting the noise to centred
+  integers gives `δ = B/(σ - 1/2) + 2ε` for noise of centred ℓ1 norm at most `B`
+  (`IND_CPAD_Advantage_le_of_gaussian`). The true unit-shift distance is about
+  `1/(√(2π) σ)`, so the bound is loose by a factor near 2.5.
 - **Random self-reducibility** (`Problem/GroupAction.lean`):
   `prEvent_gaRerandomise` and `prEvent_canonRerandomise`: for a fixed base
   point, a solver that succeeds with probability `ε` on random instances of
