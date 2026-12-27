@@ -1986,6 +1986,23 @@ example {M PK SK C G V : Type} [DecidableEq M] [AddCommGroup V]
         Assay.ApproxDec.noiseFailure encAlg hom flood noiseOK adversary false :=
   Assay.ApproxDec.IND_CPAD_Advantage_le encAlg hom flood noiseOK hFlood adversary hq
 
+-- Gaussian flooding: a shift by `c` moves `D_σ^n` by at most `(∑ⱼ |cⱼ|) / (σ - 1/2)`.
+example {σ : ℝ} (hσ : 1 / 2 < σ) (n : ℕ) (c : Fin n → ℤ) :
+    ((Assay.GaussianShift.gaussianVec σ n).map (· + c)).statEDist
+        (Assay.GaussianShift.gaussianVec σ n) ≤
+      ENNReal.ofReal ((∑ j, (c j).natAbs : ℕ) / (σ - 1 / 2)) :=
+  Assay.GaussianShift.statEDist_gaussianVec_map_add_le hσ n c
+
+-- A sampler within `ε` of `D_σ^n`, read modulo `Q`, shifted by noise of centred ℓ1 norm `≤ B`.
+example {σ : ℝ} {n Q : ℕ} [NeZero Q] (hσ : 1 / 2 < σ) (sample : ProbComp (Fin n → ℤ))
+    {ε : ENNReal} (hsample : 𝒟[sample].statEDist (Assay.GaussianShift.gaussianVec σ n) ≤ ε)
+    (e : Fin n → ZMod Q) {B : ℕ} (he : ∑ j, (e j).valMinAbs.natAbs ≤ B) :
+    letI : MeasurableSpace (Fin n → ZMod Q) := ⊤
+    measureETVDist ((e + ·) <$> ((fun v j => (v j : ZMod Q)) <$> sample))
+        ((fun v j => (v j : ZMod Q)) <$> sample) ≤
+      ENNReal.ofReal (B / (σ - 1 / 2)) + 2 * ε :=
+  Assay.GaussianShift.measureETVDist_add_flood_le hσ sample hsample e he
+
 -- Automorphisms: `X ↦ X^g`, then a key switch back to `s`, gives the automorphism of the phase
 -- plus the noise `∑ d_r e_r - aut g s · δ`.
 example {R : Type} [CommRing R] {n g : ℕ} (hg : Odd g) {ι : Type} {t : Finset ι}

@@ -58,7 +58,8 @@ Each step is one pull request.
 | C3a | `Assay.Lattice.Bfv`: scale-and-round decryption and its RNS form after Halevi, Polyakov and Shoup (an integer sum plus the rounding of a fractional sum), as OpenFHE's BFV decrypts. **Done** (PR 205). |
 | C3b | `Assay.Lattice.Rns` and `Assay.Lattice.Bfv`: exact basis switching (the rounded overshoot) and scale-and-round into a second basis, the two RNS steps of HPS multiplication. **Done** (PR 206). |
 | D1a | `Assay.Lattice.Ckks` and rounded rescaling in `Assay.Lattice.Rns`: slots as evaluations at roots of `X^n + 1`, the encoding error and the error a bounded phase error puts in a slot, and rescaling's rounding error per phase coefficient, residue by residue as CKKS computes it. **Done** (PR 207). |
-| D1c | `Assay.Problem.ApproxDecryption`: IND-CPA^D (Li and Micciancio) with flooded decryption: IND-CPA of a named reduction, plus a total-variation term per decryption query, plus the probability that a decrypted ciphertext's noise exceeds a bound. **Done in this PR.** |
+| D1c | `Assay.Problem.ApproxDecryption`: IND-CPA^D (Li and Micciancio) with flooded decryption: IND-CPA of a named reduction, plus a total-variation term per decryption query, plus the probability that a decrypted ciphertext's noise exceeds a bound. **Done** (PR 208). |
+| D1d | `Assay.Problem.GaussianShift`: shifting the discrete Gaussian `D_σ^n` by `c` costs at most `(∑ⱼ \|cⱼ\|) / (σ - 1/2)` in total variation, so a sampler within `ε` of `D_σ^n` meets D1c's flooding hypothesis. **Done in this PR.** |
 
 The scheme repository then models OpenFHE's FHEW code (parameter sets, LWE operations, the
 CGGI, DM and LMKCDEY accumulators, `EvalBinGate`, functional bootstrapping), BGV and BFV, and
