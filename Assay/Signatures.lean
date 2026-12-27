@@ -38,6 +38,7 @@ public import Assay.RandomOracle.TableOracle
 public import Assay.RandomOracle.RepeatFlag
 public import Assay.RandomOracle.FreshTable
 public import Assay.RandomOracle.CachedRun
+public import Assay.RandomOracle.IdealCipher
 public import Assay.SyncEncoding
 public import Assay.SyncHierarchy
 

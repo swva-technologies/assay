@@ -672,6 +672,13 @@ steps, stated once.
   (`replay_of_mem_support_run`). A verifier written once with its hash calls as queries is then,
   on an accepting run in the random-oracle model, the deterministic verifier on the hash functions
   read from the final cache.
+- **The ideal cipher** (`RandomOracle/IdealCipher.lean`). Independent uniform permutations of
+  the blocks, one per key, with forward and inverse queries, sampled lazily: the state keeps each
+  key's edges, with distinct inputs and outputs, and a fresh query draws a uniform block that no
+  edge of its key uses (`IdealCipher.impl`). The edges form a cache in which the handler caches
+  its answers (`caches_impl`), so runs against it replay from the final table, and a fresh answer
+  lands in a set `T` with probability at most `|T| / (|B| - n)` (`prEvent_impl_mem_le`), which
+  VCVio's hazard bound sums over a query-bounded run.
 
 A scheme fits the generic proof by giving its field, its blocks `ι` (the leaf labels read
 through its basis) and its constraint polynomials, and by proving that its reference
