@@ -711,6 +711,14 @@ steps, stated once.
   (`withExtraState`) leave the law of the output unchanged
   (`Commutes.evalDist_run'_simulateQ_withExtraState`), so a reduction can fix values, such as the
   cipher calls behind a commitment, before its adversary would.
+- **Queries that commute in pairs** (`RandomOracle/CommutingOn.lean`). A handler commutes on a
+  relation `C` when every related pair of queries commutes (`CommutesOn`); two computations whose
+  queries lie in `P` and `Q`, with `C` on `P × Q`, then commute in distribution
+  (`CommutesOn.simulateQ_run_bind_simulateQ_run_swap`). The random oracle with some points
+  resampled (each answer a fresh draw written over the cache, as a programming signer does)
+  commutes unless both queries ask one resampled point (`commutesOn_resampleOracle`), and a cache
+  write carries every query away from its entry (`carriesOn_resampleOracle_cacheQuery`,
+  `CarriesOn.map_run_simulateQ`), so a signer can ask its later challenges before its commitment.
 - **A trace of the fresh queries** (`RandomOracle/TracedRun.lean`). `traced impl rec` records the
   queries that `rec` selects, with their answers and in order, beside the handler's state; it keeps
   a handler caching and records at most the program's query bound. Read as a graph game

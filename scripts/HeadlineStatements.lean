@@ -2468,3 +2468,52 @@ example {ι σ α : Type} {spec : OracleSpec ι} (impl : QueryImpl spec (StateT 
     (oa : OracleComp spec α) (hq : IsQueryBoundP oa P 0) (s : σ) (hs : Q s) :
     ∀ z ∈ support ((simulateQ impl oa).run s), Q z.2 :=
   Assay.RandomOracle.of_mem_support_run_of_isQueryBoundP_zero impl Q P hQ oa hq s hs
+
+-- Two computations commute against a handler whose queries commute on a relation `C`, when one
+-- asks only queries in `P`, the other only queries in `Q`, and `C` holds on `P × Q`.
+open OracleComp OracleSpec in
+example {ι σ α β γ : Type} {spec : OracleSpec.{0, 0} ι} [MeasurableSpace γ]
+    {impl : QueryImpl spec (StateT σ ProbComp)} {C : ι → ι → Prop} {P Q : ι → Prop}
+    [DecidablePred P] [DecidablePred Q] (h : Assay.RandomOracle.CommutesOn impl C)
+    (hPQ : ∀ t t', P t → Q t' → C t t') (oa : OracleComp spec α) (ob : OracleComp spec β)
+    (hoa : IsQueryBoundP oa (fun t ↦ ¬P t) 0) (hob : IsQueryBoundP ob (fun t ↦ ¬Q t) 0) (s : σ)
+    (f : α → β → σ → ProbComp γ) :
+    𝒟[(simulateQ impl oa).run s >>= fun w ↦ (simulateQ impl ob).run w.2 >>= fun v ↦
+        f w.1 v.1 v.2] =
+      𝒟[(simulateQ impl ob).run s >>= fun v ↦ (simulateQ impl oa).run v.2 >>= fun w ↦
+        f w.1 v.1 w.2] :=
+  h.simulateQ_run_bind_simulateQ_run_swap hPQ oa ob hoa hob s f
+
+-- The random oracle with the points of `prog` resampled commutes on pairs of queries at
+-- different points or at two unresampled points.
+open OracleSpec in
+example {ι₀ : Type} [DecidableEq ι₀] {spec₀ : OracleSpec.{0, 0} ι₀}
+    [∀ t : spec₀.Domain, SampleableType (spec₀.Range t)] (prog : ι₀ → Bool) :
+    Assay.RandomOracle.CommutesOn (Assay.RandomOracle.resampleOracle (spec₀ := spec₀) prog)
+      (fun t t' => t ≠ t' ∨ (prog t = false ∧ prog t' = false)) :=
+  Assay.RandomOracle.commutesOn_resampleOracle prog
+
+-- A map of states that carries the queries in `P` carries every computation asking only them.
+open OracleComp OracleSpec in
+example {ι σ σ' α : Type} {spec : OracleSpec.{0, 0} ι} {impl : QueryImpl spec (StateT σ ProbComp)}
+    {impl' : QueryImpl spec (StateT σ' ProbComp)} {φ : σ → σ'} {P : ι → Prop} [DecidablePred P]
+    (h : Assay.RandomOracle.CarriesOn impl impl' φ P) (oa : OracleComp spec α)
+    (hoa : IsQueryBoundP oa (fun t ↦ ¬P t) 0) (s : σ) :
+    Prod.map id φ <$> (simulateQ impl oa).run s = (simulateQ impl' oa).run (φ s) :=
+  h.map_run_simulateQ oa hoa s
+
+-- Writing a value over the cache at `q` carries every resampled-oracle query away from `q`.
+open OracleSpec in
+example {ι₀ : Type} [DecidableEq ι₀] {spec₀ : OracleSpec.{0, 0} ι₀}
+    [∀ t : spec₀.Domain, SampleableType (spec₀.Range t)] (prog : ι₀ → Bool) (q : ι₀)
+    (a : spec₀.Range q) :
+    Assay.RandomOracle.CarriesOn (Assay.RandomOracle.resampleOracle (spec₀ := spec₀) prog)
+      (Assay.RandomOracle.resampleOracle prog) (fun c ↦ c.cacheQuery q a) (· ≠ q) :=
+  Assay.RandomOracle.carriesOn_resampleOracle_cacheQuery prog q a
+
+-- A draw that ignores the state moves to the front of a stateful run, in distribution.
+example {σ α β γ : Type} [MeasurableSpace (γ × σ)] (m : StateT σ ProbComp α) (s₀ : ProbComp β)
+    (k : α → β → StateT σ ProbComp γ) (s : σ) :
+    𝒟[(m >>= fun x ↦ (liftM s₀ : StateT σ ProbComp β) >>= fun b ↦ k x b).run s] =
+      𝒟[((liftM s₀ : StateT σ ProbComp β) >>= fun b ↦ m >>= fun x ↦ k x b).run s] :=
+  Assay.RandomOracle.evalDist_run_bind_liftM_swap m s₀ k s
