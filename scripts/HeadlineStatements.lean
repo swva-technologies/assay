@@ -2097,6 +2097,38 @@ example {M PK SK C G V : Type} [DecidableEq M] [AddCommGroup V]
   Assay.ApproxDec.IND_CPAD_Advantage_le_of_renyiTwo encAlg hom flood noiseOK hK hFlood
     adversary hq
 
+-- A sampler within any relative error `ε > 0` of a full-support distribution on a finite type.
+example {V : Type} [Fintype V] [DecidableEq V] (p : V → ENNReal) (hp : ∑ v, p v = 1)
+    (hpos : ∀ v, 0 < p v) {ε : ENNReal} (hε : 0 < ε) :
+    ∃ sample : ProbComp V, ∀ u, Pr{let x ← sample}[x = u] ≤ (1 + ε) * p u ∧
+      p u ≤ (1 + ε) * Pr{let x ← sample}[x = u] :=
+  Assay.GaussianRenyi.exists_sampler_close p hp hpos hε
+
+-- IND-CPA^D in Rényi divergence for a flood within `η` of the folded Gaussian in total
+-- variation, such as one cut off at its tails: the divergence term at any `ε > 0`, plus
+-- `6 qD (η + ε)`.
+example {M PK SK C G : Type} [DecidableEq M] {n Q : ℕ} [NeZero Q] {σ : ℝ}
+    (encAlg : AsymmEncAlg ProbComp M PK SK C)
+    (hom : Assay.ApproxDec.HomEval M PK SK C G (Fin n → ZMod Q)) (hσ : 0 < σ)
+    (flood : ProbComp (Fin n → ZMod Q)) {η : ENNReal}
+    (hflood : letI : MeasurableSpace (Fin n → ZMod Q) := ⊤
+      𝒟[flood].statEDist
+        ((Assay.GaussianShift.gaussianVec σ n).map fun v j => (v j : ZMod Q)) ≤ η)
+    (B : ℕ) (adversary : Assay.ApproxDec.Adversary M PK C G (Fin n → ZMod Q)) {qD : ℕ}
+    (hq : ∀ pk, (adversary pk).IsQueryBoundP
+      (fun t => Assay.ApproxDec.isDecryption M C G (Fin n → ZMod Q) t = true) qD)
+    {ε : ENNReal} (hε : 0 < ε) (hε' : ε ≠ ⊤) :
+    Assay.ApproxDec.IND_CPAD_Advantage encAlg hom flood adversary ≤
+      encAlg.IND_CPA_Advantage (Assay.ApproxDec.reduction encAlg hom flood adversary) +
+        (((1 + ε) ^ 3 * ENNReal.ofReal (Real.exp (B / σ ^ 2))) ^ qD - 1) ^ (1 / 2 : ℝ) +
+        Assay.ApproxDec.noiseFailure encAlg hom flood
+          (Assay.GaussianRenyi.NoiseSqWithin B) adversary true +
+        Assay.ApproxDec.noiseFailure encAlg hom flood
+          (Assay.GaussianRenyi.NoiseSqWithin B) adversary false +
+        6 * (qD * (η + ε)) :=
+  Assay.GaussianRenyi.IND_CPAD_Advantage_le_of_gaussian_renyi_of_close encAlg hom hσ flood
+    hflood B adversary hq hε hε'
+
 -- Automorphisms: `X ↦ X^g`, then a key switch back to `s`, gives the automorphism of the phase
 -- plus the noise `∑ d_r e_r - aut g s · δ`.
 example {R : Type} [CommRing R] {n g : ℕ} (hg : Odd g) {ι : Type} {t : Finset ι}
