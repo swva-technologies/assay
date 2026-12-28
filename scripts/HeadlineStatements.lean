@@ -2517,3 +2517,26 @@ example {σ α β γ : Type} [MeasurableSpace (γ × σ)] (m : StateT σ ProbCom
     𝒟[(m >>= fun x ↦ (liftM s₀ : StateT σ ProbComp β) >>= fun b ↦ k x b).run s] =
       𝒟[((liftM s₀ : StateT σ ProbComp β) >>= fun b ↦ m >>= fun x ↦ k x b).run s] :=
   Assay.RandomOracle.evalDist_run_bind_liftM_swap m s₀ k s
+
+-- The ideal cipher with two groups of queries on one table is the split run on two tables, up
+-- to a key with edges in both.
+open OracleComp in
+example {K B α : Type} [DecidableEq K] [DecidableEq B] [Fintype B]
+    (oa : OracleComp (Assay.IdealCipher.spec K B + Assay.IdealCipher.spec K B) α)
+    (sh pr : Assay.IdealCipher.Table K B) (E : α → Prop) :
+    Pr{let z ← (simulateQ (Assay.IdealCipher.sharedImpl K B) oa).run (sh.merge pr)}[E z.1] ≤
+      Pr{let z ← (simulateQ (Assay.IdealCipher.splitImpl K B) oa).run (sh, pr)}[E z.1] +
+        Pr{let z ← (simulateQ (Assay.IdealCipher.splitImpl K B) oa).run (sh, pr)}[
+          z.2.1.Overlap z.2.2] :=
+  Assay.IdealCipher.prEvent_sharedImpl_le_splitImpl oa sh pr E
+
+-- Forward queries to a fresh ideal cipher are a random function, up to `q² / |B|`.
+open OracleComp OracleSpec in
+example {K B α : Type} [DecidableEq K] [DecidableEq B] [Fintype B] [SampleableType B]
+    (oa : OracleComp (unifSpec + Assay.IdealCipher.fwdSpec K B) α) (E : α → Prop) {q : ℕ}
+    (hq : IsQueryBoundP oa (fun t ↦ Sum.elim (fun _ ↦ false) (fun _ ↦ true) t = true) q) :
+    Pr{let z ← (simulateQ (Assay.IdealCipher.fwdImpl K B) oa).run
+        Assay.IdealCipher.Table.empty}[E z.1] ≤
+      Pr{let z ← (simulateQ (Assay.IdealCipher.fwdSpec K B).romImpl oa).run ∅}[E z.1] +
+        (q : ENNReal) ^ 2 * (Fintype.card B : ENNReal)⁻¹ :=
+  Assay.IdealCipher.prEvent_fwdImpl_le oa E hq
