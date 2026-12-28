@@ -264,6 +264,7 @@ Assay/
   RandomOracle/TracedRun.lean       Handlers with a trace of their fresh queries; the graph game on a trace, won w.p. ≤ k q² ε
   RandomOracle/EqualFibres.lean     Maps whose fibres have one size keep the uniform law; byte strings as bits
   RandomOracle/LogTriple.lean       Triples for programs that keep a log, run on a stateful handler
+  RandomOracle/Embed.lean           Embedding a target at a guessed fresh random-oracle query: a forgery's win costs a factor q + 1
   SyncEncoding.lean                 Stateful signatures on encodings of another's keys and signatures: strong unforgeability carries over
   SyncHierarchy.lean                Two-level stateful signatures (outer certifies inner keys): SUF-CMA ≤ outer + Σ over outer epochs of inner
   SeedTree.lean                     GGM seed tree: rebuild from the published cover recovers the revealed leaves

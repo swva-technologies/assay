@@ -2291,3 +2291,13 @@ example {ι σ N α : Type} {spec : OracleSpec ι} [DecidableEq N]
       Assay.RandomOracle.NodeFlag nodeIn nodeOut z.2.2 ∧ z.2.2.length ≤ q] ≤
         k * (q : ENNReal) ^ 2 * ε :=
   Assay.RandomOracle.prEvent_nodeFlag_le nodeIn nodeOut Inv hk1 hk ε hε q hstep oa s₀ hs₀
+-- A forger's win against the random oracle's value at its output point is `q + 1` times the
+-- win of the reduction that embeds a uniform target at a guessed fresh query.
+example {D R β : Type} [DecidableEq D] [SampleableType R] (q : ℕ)
+    (A : OracleComp (unifSpec + (D →ₒ R)) (D × β))
+    (hA : A.IsQueryBoundP (fun t => t.isRight = true) q)
+    (win : β → R → Prop) :
+    Pr{let z ← (simulateQ (D →ₒ R).romImpl (Assay.RandomOracle.withFinal A)).run' ∅}[
+        win z.2.1 z.2.2] =
+      (q + 1) * Pr{let r ← Assay.RandomOracle.embedGame q A}[r.2.2 = true ∧ win r.2.1 r.1] :=
+  Assay.RandomOracle.prEvent_romImpl_withFinal_eq q A hA win
