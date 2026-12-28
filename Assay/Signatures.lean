@@ -48,6 +48,7 @@ public import Assay.RandomOracle.CachedRun
 public import Assay.RandomOracle.IdealCipher
 public import Assay.RandomOracle.IdealCipherCommutes
 public import Assay.RandomOracle.TracedRun
+public import Assay.RandomOracle.RunGrowth
 public import Assay.RandomOracle.LogTriple
 public import Assay.RandomOracle.Embed
 public import Assay.SyncEncoding
