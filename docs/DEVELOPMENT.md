@@ -715,6 +715,13 @@ steps, stated once.
   won with probability at most `k q² ε` when each fresh answer lands in a set `W` of nodes with
   probability at most `|W| · ε` (`prEvent_nodeFlag_le`), a hypothesis stated through an invariant
   on the handler's own state, so that it covers the ideal cipher's non-uniform answers.
+- **State growth from a query bound** (`RandomOracle/RunGrowth.lean`). A run against a stateful
+  handler changes the state only through its queries: if each query satisfying `P` raises a
+  measure of the state by at most one and the others not at all, a run with at most `q` such
+  queries raises it by at most `q` (`le_add_of_mem_support_run_of_isQueryBoundP`), which bounds
+  the cache entries a signer adds for the slack of the signer swap in
+  `RandomOracle/StatefulCma.lean`; and a property kept by every query outside `P` survives a run
+  with none in `P` (`of_mem_support_run_of_isQueryBoundP_zero`).
 - **A router beside a side oracle** (`RandomOracle/RoutingSide.lean`). The router of
   `RandomOracle/Routing.lean` beside a stateful handler for a third family of oracles, with an
   observer that writes each fresh hash answer into the side state, so that one trace holds the

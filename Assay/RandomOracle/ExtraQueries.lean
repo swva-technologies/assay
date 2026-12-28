@@ -239,6 +239,25 @@ theorem isQueryBoundP_liftComp_isRight {α : Type} (oa : OracleComp spec α) {n 
       exact this
 
 omit [DecidableEq ι] [∀ t : spec.Domain, SampleableType (spec.Range t)] in
+/-- Lifting a computation beside uniform sampling keeps its query bound for any predicate, read on
+the queries to the right. -/
+theorem isQueryBoundP_liftComp_inr {α : Type} (oa : OracleComp spec α) {P : ι → Bool} {n : ℕ}
+    (h : IsQueryBoundP oa (fun t => P t = true) n) :
+    IsQueryBoundP (liftComp oa (unifSpec + spec))
+      (fun t => Sum.elim (fun _ => false) P t = true) n := by
+  -- Induction on the program; a query of `spec` is read on the right.
+  induction oa using OracleComp.inductionOn generalizing n with
+  | pure a => simp
+  | query_bind t k ih =>
+    rw [isQueryBoundP_query_bind_iff] at h
+    rw [liftComp_bind, liftComp_query, bind_map_left]
+    refine (isQueryBoundP_query_bind_iff _ _ _ _).2 ⟨?_, fun u => ?_⟩
+    · simpa using h.1
+    · have := ih u (h.2 u)
+      simp only [Sum.elim_inr]
+      exact this
+
+omit [DecidableEq ι] [∀ t : spec.Domain, SampleableType (spec.Range t)] in
 /-- A fold whose steps make at most `k` queries satisfying `p` makes at most `k` per element. -/
 theorem isQueryBoundP_listFoldlM_const {β γ : Type} {f : β → γ → OracleComp spec β}
     {p : ι → Prop} [DecidablePred p] {k : ℕ} (h : ∀ b x, IsQueryBoundP (f b x) p k) (b₀ : β)
@@ -246,5 +265,12 @@ theorem isQueryBoundP_listFoldlM_const {β γ : Type} {f : β → γ → OracleC
   have := isQueryBoundP_listFoldlM h b₀ xs
   rwa [show (xs.map fun _ => k).sum = xs.length * k by
     rw [List.map_const', List.sum_replicate, smul_eq_mul]] at this
+
+omit [DecidableEq ι] [∀ t : spec.Domain, SampleableType (spec.Range t)] in
+/-- A fold of steps that each make no query satisfying `p` makes none. -/
+theorem isQueryBoundP_listFoldlM_zero {β γ : Type} {f : β → γ → OracleComp spec β}
+    {p : ι → Prop} [DecidablePred p] (h : ∀ b x, IsQueryBoundP (f b x) p 0) (b₀ : β)
+    (xs : List γ) : IsQueryBoundP (xs.foldlM f b₀) p 0 := by
+  simpa using isQueryBoundP_listFoldlM_const h b₀ xs
 
 end Assay.RandomOracle

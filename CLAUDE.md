@@ -269,6 +269,7 @@ Assay/
   RandomOracle/Commuting.lean       Handlers whose queries commute: extra computations keep the output's law; their query cost
   RandomOracle/RoutingSide.lean     A router beside a stateful side oracle (an ideal cipher) is a run of the reference handler
   RandomOracle/TracedRun.lean       Handlers with a trace of their fresh queries; the graph game on a trace, won w.p. ≤ k q² ε
+  RandomOracle/RunGrowth.lean       A measure of a stateful run's state grows by at most its query bound
   RandomOracle/EqualFibres.lean     Maps whose fibres have one size keep the uniform law; byte strings as bits
   RandomOracle/LogTriple.lean       Triples for programs that keep a log, run on a stateful handler
   RandomOracle/Embed.lean           Embedding a target at a guessed fresh random-oracle query: a forgery's win costs a factor q + 1
