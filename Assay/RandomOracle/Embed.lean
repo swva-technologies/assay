@@ -194,7 +194,7 @@ only for a random-oracle query. -/
 theorem mem_support_embedImpl_run (i : ℕ) (y : Option R) (t : (unifSpec + (D →ₒ R)).Domain)
     {st : IndexedCache D R} (hst : st.Valid i y) {z}
     (hz : z ∈ support ((embedImpl i y t).run st)) :
-    z.2.Valid i y ∧ st.2 ≤ z.2.2 ∧ z.2.2 ≤ st.2 + (if t matches .inr _ then 1 else 0) ∧
+    z.2.Valid i y ∧ st.2 ≤ z.2.2 ∧ z.2.2 ≤ st.2 + (if t.isRight then 1 else 0) ∧
       ∀ x v k, st.1 x = some (v, k) → z.2.1 x = some (v, k) := by
   rcases t with n | x
   · rw [embedImpl_run_inl, support_map] at hz
@@ -226,7 +226,8 @@ theorem mem_support_embedImpl_run (i : ℕ) (y : Option R) (t : (unifSpec + (D �
 the count grows by at most `n`, and entries persist. -/
 theorem mem_support_run_simulateQ_embedImpl (i : ℕ) (y : Option R) {α : Type}
     (oa : OracleComp (unifSpec + (D →ₒ R)) α) (n : ℕ)
-    (hn : oa.IsQueryBoundP (· matches .inr _) n) {st : IndexedCache D R} (hst : st.Valid i y)
+    (hn : oa.IsQueryBoundP (fun t => t.isRight = true) n) {st : IndexedCache D R}
+    (hst : st.Valid i y)
     {z} (hz : z ∈ support ((simulateQ (embedImpl i y) oa).run st)) :
     z.2.Valid i y ∧ z.2.2 ≤ st.2 + n ∧
       ∀ x v k, st.1 x = some (v, k) → z.2.1 x = some (v, k) := by
@@ -271,8 +272,8 @@ def withFinal {β : Type} (A : OracleComp (unifSpec + (D →ₒ R)) (D × β)) :
 omit [DecidableEq D] [SampleableType R] in
 /-- The final query adds one random-oracle query. -/
 theorem isQueryBoundP_withFinal {β : Type} (A : OracleComp (unifSpec + (D →ₒ R)) (D × β))
-    (q : ℕ) (hA : A.IsQueryBoundP (· matches .inr _) q) :
-    (withFinal A).IsQueryBoundP (· matches .inr _) (q + 1) :=
+    (q : ℕ) (hA : A.IsQueryBoundP (fun t => t.isRight = true) q) :
+    (withFinal A).IsQueryBoundP (fun t => t.isRight = true) (q + 1) :=
   isQueryBoundP_bind hA fun _ _ =>
     isQueryBoundP_bind_le (n := 1) (m := 0) (by simp) (fun _ _ => by simp) (by omega)
 
@@ -322,7 +323,7 @@ times the probability that the embedding reduction, run on a uniform target `y`,
 on a right guess the oracle's value at `x` is `y`. -/
 theorem prEvent_romImpl_withFinal_eq {β : Type} (q : ℕ)
     (A : OracleComp (unifSpec + (D →ₒ R)) (D × β))
-    (hA : A.IsQueryBoundP (· matches .inr _) q) (win : β → R → Prop) :
+    (hA : A.IsQueryBoundP (fun t => t.isRight = true) q) (win : β → R → Prop) :
     Pr{let z ← (simulateQ (D →ₒ R).romImpl (withFinal A)).run' ∅}[win z.2.1 z.2.2] =
       (q + 1) * Pr{let r ← embedGame q A}[r.2.2 = true ∧ win r.2.1 r.1] := by
   -- Forgetting the numbers, the lazy oracle is `embedImpl _ none`. Split the event by the

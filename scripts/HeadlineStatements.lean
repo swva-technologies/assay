@@ -2218,7 +2218,8 @@ example {K B : Type} [DecidableEq K] [DecidableEq B] [Fintype B]
 -- A forger's win against the random oracle's value at its output point is `q + 1` times the
 -- win of the reduction that embeds a uniform target at a guessed fresh query.
 example {D R β : Type} [DecidableEq D] [SampleableType R] (q : ℕ)
-    (A : OracleComp (unifSpec + (D →ₒ R)) (D × β)) (hA : A.IsQueryBoundP (· matches .inr _) q)
+    (A : OracleComp (unifSpec + (D →ₒ R)) (D × β))
+    (hA : A.IsQueryBoundP (fun t => t.isRight = true) q)
     (win : β → R → Prop) :
     Pr{let z ← (simulateQ (D →ₒ R).romImpl (Assay.RandomOracle.withFinal A)).run' ∅}[
         win z.2.1 z.2.2] =
