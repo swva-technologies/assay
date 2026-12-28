@@ -68,9 +68,10 @@ maps, regular supports) are in `Assay.Hardness`, which builds without VCVio.
   queries (`measureETVDist_le_renyiTwo`, `renyiTwo_simulateQ_run_le_pow`); with it IND-CPA^D
   costs `√(K^qD - 1)` for a flood within `K` of its shifts (`IND_CPAD_Advantage_le_of_renyiTwo`).
 * `Assay.Problem.GaussianRenyi` — a shift by `c` puts `D_σ^n` at divergence exactly
-  `exp (‖c‖² / σ²)` from itself, and a sampler within relative error `ε` at most `(1 + ε)³` times
-  that, so IND-CPA^D costs `√(((1 + ε)³ exp (B / σ²))^qD - 1)` for noise of squared norm at most
-  `B` (`tsum_gaussianVec_shift_sq_div`, `IND_CPAD_Advantage_le_of_gaussian_renyi`).
+  `exp (‖c‖² / σ²)` from itself, read modulo `Q` at most that, and a sampler on `ZMod Q` within
+  relative error `ε` of `D_σ^n` read modulo `Q` at most `(1 + ε)³` times that, so IND-CPA^D costs
+  `√(((1 + ε)³ exp (B / σ²))^qD - 1)` for noise of squared norm at most `B`
+  (`tsum_gaussianVec_shift_sq_div`, `IND_CPAD_Advantage_le_of_gaussian_renyi`).
 
 No problem here is assumed hard. A security statement names the solver whose success bounds an
 adversary's; reading it as security needs the assumption that the problem is hard *on that
