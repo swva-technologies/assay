@@ -22,6 +22,8 @@ public import Assay.Problem.ApproxDecryption
 public import Assay.Problem.GaussianShift
 public import Assay.Problem.RenyiTwo
 public import Assay.Problem.GaussianRenyi
+public import Assay.Problem.FloodSwap
+public import Assay.Problem.GaussianTail
 
 /-!
 # The problem library
@@ -72,6 +74,13 @@ maps, regular supports) are in `Assay.Hardness`, which builds without VCVio.
   relative error `ε` of `D_σ^n` read modulo `Q` at most `(1 + ε)³` times that, so IND-CPA^D costs
   `√(((1 + ε)³ exp (B / σ²))^qD - 1)` for noise of squared norm at most `B`
   (`tsum_gaussianVec_shift_sq_div`, `IND_CPAD_Advantage_le_of_gaussian_renyi`).
+* `Assay.Problem.FloodSwap` — floods within `δ` in total variation move every term of the
+  IND-CPA^D bound by a multiple of `qD δ`, so the divergence hypothesis may be met by a nearby
+  flood (`IND_CPAD_Advantage_le_of_renyiTwo_of_close`).
+* `Assay.Problem.GaussianTail` — samplers within any relative error `ε > 0` of a distribution of
+  full support, so IND-CPA^D in divergence holds for any flood within `η` of the folded Gaussian
+  in total variation, such as one cut off at its tails, at an extra `6 qD (η + ε)`
+  (`exists_sampler_close`, `IND_CPAD_Advantage_le_of_gaussian_renyi_of_close`).
 
 No problem here is assumed hard. A security statement names the solver whose success bounds an
 adversary's; reading it as security needs the assumption that the problem is hard *on that

@@ -1121,7 +1121,7 @@ reductions between them. The deterministic definitions they use live in
   sampler on the integers is within a relative error of `D_σ^n`, while a sampler
   with full support modulo `Q` can be. A sampler truncated in the integers misses
   residue classes, and its shift is then at infinite divergence from it; it needs
-  a total-variation step to a full-support sampler first. IND-CPA^D then costs
+  a total-variation step to a full-support sampler first (below). IND-CPA^D then costs
   `√(((1 + ε)³ exp(B/σ²))^qD - 1) ≈ √(qD B/σ²)` for noise of squared centred
   norm at most `B` (`IND_CPAD_Advantage_le_of_gaussian_renyi`): the queries and
   the noise norm enter under the square root, as in Li, Micciancio, Schultz and
@@ -1129,6 +1129,22 @@ reductions between them. The deterministic definitions they use live in
   advantage `2^-λ`, against `qD 2^λ ‖e‖₁` from the total-variation bound. In bit
   security, whose squared advantage is what that analysis targets,
   `σ ≈ √(qD) 2^(λ/2) ‖e‖` suffices.
+- **Floods close in total variation** (`Problem/FloodSwap.lean`,
+  `Problem/GaussianTail.lean`): a decryption answer reads the flood once, so floods
+  within `δ` in total variation give games within `qD δ` at each bit, and the same for
+  the reduction's experiments and the noise failures; the divergence bound for one
+  flood then covers the other at `6 qD δ`
+  (`IND_CPAD_Advantage_le_of_renyiTwo_of_close`). The nearby flood is built: weights
+  `⌊N p(v)⌋ + 1` on the residue vectors, drawn uniformly from `Σ v, Fin (w v)`, are
+  within relative error `ε` of a full-support `p` once `N ≥ |V|/ε` and
+  `N ≥ 1/(ε p(v))` for every `v` (`exists_sampler_close`), and relative error `ε`
+  gives total variation at most `ε`. So a flood within `η` of the folded Gaussian in
+  total variation, for instance a sampler cut off at its tails (`η` its missing
+  mass, plus its own error), meets the divergence bound at relative error `ε` for
+  every `ε > 0`, at an extra `6 qD (η + ε)`
+  (`IND_CPAD_Advantage_le_of_gaussian_renyi_of_close`). The extra term is linear in
+  `qD`, so `η` must be well below `1/qD`; for a cut-off at `t σ` it is at most about
+  `n e^(-t²/2)`.
 - **Random self-reducibility** (`Problem/GroupAction.lean`):
   `prEvent_gaRerandomise` and `prEvent_canonRerandomise`: for a fixed base
   point, a solver that succeeds with probability `ε` on random instances of
