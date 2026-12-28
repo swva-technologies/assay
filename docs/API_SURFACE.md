@@ -247,6 +247,7 @@ Module paths are relative to `Assay/Multivariate/`.
 | `Assay.Multivariate.QuadSystem.VanishesOn` (an oil space), `polar_eq_zero_of_mem`, `eval_add_of_mem` (`P(x + o) = P(x) + P'(x, o)` for an oil vector `o`), `eval_add_of_polar` (the trapdoor: an oil solution of `P'(v, o) = t - P(v)` gives a preimage of `t`) | `Quadratic.lean` | Proved |
 | `Assay.Multivariate.upper`, `dotProduct_upper_mulVec` (a matrix and its upper-triangular form give the same quadratic form) | `Quadratic.lean` | Proved |
 | `Assay.Multivariate.oilVector`, `oilSpace`, `publicP3`, `publicSystem`, `publicSystem_vanishesOn` (in characteristic two the public system `[[P₁, P₂], [0, upper(Oᵀ P₁ O + Oᵀ P₂)]]` vanishes on `{(O y, y)}`), `signMatrix`, `signature`, `eval_signature`, `eval_signature_eq` (a solution `y` of `(x_vᵀ Sₖ) y = tₖ - x_vᵀ P₁ₖ x_v` gives the preimage `(x_v + O y, y)` of `t`) | `OilVinegar.lean` | Proved |
+| `Assay.Multivariate.whippedEval` (`Σ_{i ≤ j} E i j (u i j)`, `u i i = P(sᵢ)`, `u i j = P'(sᵢ, sⱼ)`), `linearTerm`, `vinegarVector`, `whippedOilPart`, `whippedOilPart_eq_sum` (for symmetric `E`, the oil part is `Σ_{i,j} E i j (vⱼᵀ Sₖ xᵢ)ₖ`), `whippedEval_signature`, `linearTerm_signature`, `whippedEval_add_linearTerm_signature_eq` (in characteristic two, oil parts solving the linear system give signature points `(vᵢ + O xᵢ, xᵢ)` mapped to `t`), `sum_sum_upper` | `Whipped.lean` | Proved |
 
 ## Lattice-based encryption (`Assay.Lattice`, Mathlib only)
 

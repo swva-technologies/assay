@@ -105,8 +105,10 @@ The library has these parts:
 9. **Multivariate quadratic systems** (`Assay.Multivariate`, Mathlib only):
    quadratic systems, their polar form, oil spaces and the oil-and-vinegar
    trapdoor, and UOV's compact public keys, which vanish on their oil space in
-   characteristic two (`publicSystem_vanishesOn`, `eval_signature_eq`), shared
-   by the UOV and MAYO models.
+   characteristic two (`publicSystem_vanishesOn`, `eval_signature_eq`), and
+   MAYO's whipped map with its linear term, whose signature points solve a linear
+   system (`whippedEval_add_linearTerm_signature_eq`), shared by the UOV and MAYO
+   models.
 
 **This repository is public.** Never put unpublished findings about a
 reference implementation (counterexamples, crashes, vulnerabilities) here;
@@ -332,6 +334,7 @@ Assay/
   Multivariate.lean                 Import file of the multivariate layer (Mathlib only)
   Multivariate/Quadratic.lean       Quadratic systems, polar forms, oil spaces and the trapdoor; upper-triangular forms
   Multivariate/OilVinegar.lean      UOV's compact keys: the public system vanishes on {(O y, y)}; the signing identity, block by block
+  Multivariate/Whipped.lean         MAYO's whipped map P* and linear term; at signature points, linear in the oil parts
   Lattice.lean                      Import file of the lattice layer (Mathlib only)
   Lattice/Automorphism.lean         Automorphisms X ↦ X^g: on powers, coefficients and ciphertexts; key switching back, its noise
   Lattice/Bfv.lean                  BFV: scale-and-round decryption; its RNS forms (Halevi–Polyakov–Shoup), into t and another basis

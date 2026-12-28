@@ -1910,6 +1910,24 @@ example {F v o m : Type*} [CommRing F] [CharP F 2] [Fintype v] [Fintype o] [Line
         (Sum.elim xv 0 + Sum.elim (O *ᵥ y) y))) = t :=
   Assay.Multivariate.eval_signature_eq O P1 P2 xv y t h
 
+open Matrix in
+example {F v o m ι : Type*} [CommRing F] [CharP F 2] [Fintype v] [Fintype o] [LinearOrder o]
+    [Fintype ι] [LinearOrder ι] (O : Matrix v o F) (P1 : m → Matrix v v F)
+    (P2 : m → Matrix v o F) (E : ι → ι → (m → F) →ₗ[F] (m → F))
+    (e : ι → (m → F) →ₗ[F] (m → F)) (Λ : Matrix m (v ⊕ o) F) (a : ι → v → F)
+    (y : ι → o → F) (t : m → F)
+    (h : Assay.Multivariate.whippedOilPart O P1 P2 E a y +
+        ∑ i, e i (Λ *ᵥ Assay.Multivariate.oilVector O (y i)) =
+      t - (Assay.Multivariate.whippedEval (Assay.Multivariate.publicSystem O P1 P2) E
+          (fun i => Assay.Multivariate.vinegarVector (a i)) +
+        Assay.Multivariate.linearTerm e Λ
+          (fun i => Assay.Multivariate.vinegarVector (a i)))) :
+    Assay.Multivariate.whippedEval (Assay.Multivariate.publicSystem O P1 P2) E
+        (fun i => Assay.Multivariate.signature O (a i) (y i)) +
+      Assay.Multivariate.linearTerm e Λ (fun i => Assay.Multivariate.signature O (a i) (y i)) =
+      t :=
+  Assay.Multivariate.whippedEval_add_linearTerm_signature_eq O P1 P2 E e Λ a y t h
+
 end Multivariate
 
 section Lattice

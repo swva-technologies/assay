@@ -836,6 +836,16 @@ QR-UOV and SNOVA) share, over any commutative ring, on Mathlib alone.
   `(x_vᵀ Sₖ) y = x_vᵀ P₁ₖ x_v + tₖ` (`eval_signature_blocks_eq`). This is exactly the
   computation of the UOV reference's `ov_sign`; the byte-level bridge belongs to the scheme
   model.
+- **MAYO's whipped map** (`Multivariate/Whipped.lean`). MAYO evaluates the public system at
+  `k` points and mixes the values by linear maps `E i j` of the output space:
+  `P*(s) = Σ_{i ≤ j} E i j (u i j)`, `u i i = P(sᵢ)`, `u i j = P'(sᵢ, sⱼ)` (`whippedEval`),
+  plus round 3's linear term `Σᵢ e i (Λ sᵢ)` (`linearTerm`). At signature points
+  `sᵢ = (vᵢ + O xᵢ, xᵢ)`, in characteristic two, the oil-oil parts vanish, so the value is the
+  value at the vinegar points `(vᵢ, 0)` plus `whippedOilPart`, linear in the `xᵢ`, plus
+  `Σᵢ e i (Λ (O xᵢ, xᵢ))` (`whippedEval_signature`, `linearTerm_signature`); oil parts solving
+  that linear system give a preimage of `t` (`whippedEval_add_linearTerm_signature_eq`). For
+  symmetric `E` (MAYO's), `whippedOilPart` is the full double sum `Σ_{i,j} E i j (vⱼᵀ Sₖ xᵢ)ₖ`
+  (`whippedOilPart_eq_sum`), the columns of the reference's system `A`.
 
 ## 6a. Lattice-based encryption
 

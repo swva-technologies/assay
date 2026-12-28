@@ -23,7 +23,8 @@ in `F[z]/(f)` in MAYO): the whipped map
 (`whippedEval`), and round 3 adds a linear term `Σᵢ e i (Λ sᵢ)` (`linearTerm`).
 
 At signature points `sᵢ = (vᵢ + O xᵢ, xᵢ)` the sum is the value at the vinegar points plus a
-map linear in the oil parts `xᵢ` (`whippedEval_add_linearTerm_signature`): the oil-oil parts of
+map linear in the oil parts `xᵢ` (`whippedEval_signature`, `linearTerm_signature`): the
+oil-oil parts of
 `P` and of `P'` vanish, and the vinegar-oil parts are `vᵢᵀ Sₖ xⱼ` with `signMatrix`. So signing
 solves a linear system in `x`, and a solution is a preimage of the target
 (`whippedEval_add_linearTerm_signature_eq`).
