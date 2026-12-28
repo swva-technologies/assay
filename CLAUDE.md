@@ -72,7 +72,9 @@ The library has these parts:
    (`ApproxDec.IND_CPAD_Advantage_le_of_renyiTwo`,
    `GaussianRenyi.IND_CPAD_Advantage_le_of_gaussian_renyi`), also for a flood only close to
    the Gaussian in total variation, such as one cut off at its tails
-   (`GaussianRenyi.IND_CPAD_Advantage_le_of_gaussian_renyi_of_close`). No problem is assumed hard.
+   (`GaussianRenyi.IND_CPAD_Advantage_le_of_gaussian_renyi_of_close`), and Karney's sampler,
+   which draws exactly from the discrete Gaussian on uniform reals
+   (`Karney.karneyUniform_eq_discreteGaussianMeasure`). No problem is assumed hard.
 7. **Security levels** (`Assay.SecurityLevel`, Mathlib only): the NIST
    categories and a bound written as a sum of terms `count / space`, with a
    kernel-decidable check per parameter set that the bound is at most `2^-λ`
@@ -288,6 +290,8 @@ Assay/
   Problem/GaussianRenyi.lean        Shifting D_σ^n by c: divergence exp(‖c‖²/σ²); IND-CPA^D with √(K^qD - 1) for a near-Gaussian flood
   Problem/FloodSwap.lean            Floods within δ in total variation: each IND-CPA^D term moves by qD δ; the divergence bound via a nearby flood
   Problem/GaussianTail.lean         Samplers within any relative error of a full-support distribution; IND-CPA^D for a flood TV-close to the Gaussian
+  Problem/Karney.lean               Karney's Algorithm D with exact Bernoulli trials: exactly the discrete Gaussian D_{σ,μ}
+  Problem/KarneyTrials.lean         Its trials (Algorithms G, H, B) by von Neumann's method on uniform reals: exact, so the sampler is
   Kat.lean                          Import file of the known-answer-test harness (no Mathlib)
   Kat/Hex.lean                      Hexadecimal decoding and encoding, decode_encode
   Kat/Bytes.lean                    ByteArray lemmas: folding ++, get! inside and after a prefix, suffixes, block slices, blocks of a concatenation (of arrays and of lists), slices of a concatenation, prefixes and suffixes of known length, cancelling parts of equal length; entries of concatenations and built arrays, folds keeping a size or an invariant, nibbles, blocks of a row-by-row layout; slice updates (pointwise); upper-triangular offsets (triIndex)

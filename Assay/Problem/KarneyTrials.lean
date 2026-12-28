@@ -34,6 +34,8 @@ is then `∑ (-f x)^m / m! = e^(-f x)` (`runLaw_eq_bernoulli`).
   `Assay.Karney.round`.
 * `geometric_eq_algorithmG`: `Assay.Karney.geometric` is the law of the number of successes of
   Algorithm H before its first failure.
+* `karneyUniform_eq_discreteGaussianMeasure`: Algorithm D with Algorithms G, H and B on uniform
+  reals draws exactly from `D_{σ,μ}`.
 -/
 
 @[expose] public section

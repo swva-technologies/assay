@@ -24,6 +24,8 @@ public import Assay.Problem.RenyiTwo
 public import Assay.Problem.GaussianRenyi
 public import Assay.Problem.FloodSwap
 public import Assay.Problem.GaussianTail
+public import Assay.Problem.Karney
+public import Assay.Problem.KarneyTrials
 
 /-!
 # The problem library
@@ -81,6 +83,12 @@ maps, regular supports) are in `Assay.Hardness`, which builds without VCVio.
   full support, so IND-CPA^D in divergence holds for any flood within `η` of the folded Gaussian
   in total variation, such as one cut off at its tails, at an extra `6 qD (η + ε)`
   (`exists_sampler_close`, `IND_CPAD_Advantage_le_of_gaussian_renyi_of_close`).
+* `Assay.Problem.Karney` — Karney's Algorithm D in exact arithmetic, a loop of rounds in the
+  measure monad, draws exactly from the discrete Gaussian `D_{σ,μ}`
+  (`karney_eq_discreteGaussianMeasure`).
+* `Assay.Problem.KarneyTrials` — its Bernoulli trials by von Neumann's method on uniform reals
+  succeed with probability `e^(-f x)` (`runLaw_eq_bernoulli`), so the whole sampler on uniform
+  reals is exact (`karneyUniform_eq_discreteGaussianMeasure`).
 
 No problem here is assumed hard. A security statement names the solver whose success bounds an
 adversary's; reading it as security needs the assumption that the problem is hard *on that
