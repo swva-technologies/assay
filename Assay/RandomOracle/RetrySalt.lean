@@ -17,10 +17,13 @@ public import VCVio.OracleComp.QueryTracking.SubSpec
 
 Hash-and-sign schemes such as salted UOV (its specification's Appendix A) sign a message by
 drawing a fresh salt, hashing the message with it to a digest, and trying to sign the digest; on
-failure they draw another salt, up to `K` attempts (`retrySign`, `retryLoop`). This file proves
-such a signer unforgeable under chosen messages in the random-oracle model, given only that its
-retrying core is close in distribution to a simulator that draws the signature first and programs
-the accepted digest (`cmaExperiment_retrySign_le`). Four signer hops get there:
+failure they draw another salt, up to `K` attempts (`retrySign`, `retryLoop`). This file bounds
+such a signer's chosen-message experiment in the random-oracle model by the experiment with a
+programming simulator, which draws the signature first and programs the accepted digest, given
+that the retrying core is close in distribution to that simulator
+(`cmaExperiment_retrySign_le`). It is a game hop: the simulator's experiment still has to be
+bounded, for instance by `signerGame_progSigner_le` and a no-message bound. Four signer hops get
+there:
 
 * against the random oracle, every salted digest the signer asks is fresh unless a salt repeats
   within the signature or hits a digest already cached (`measureETVDist_retrySign_le`, at most
@@ -33,7 +36,8 @@ the accepted digest (`cmaExperiment_retrySign_le`). Four signer hops get there:
 * the signer without hidden writes is within `δ` of the programming simulator `retrySim` per
   signature (`measureETVDist_plainSigner_le`).
 
-The simulator's game is then a no-message game by `signerGame_progSigner_le`.
+`signerGame_progSigner_le` then turns the simulator's game into a no-message game plus the chance
+that the judge asks a programmed input, both of which a scheme bounds separately.
 -/
 
 @[expose] public section
@@ -1274,7 +1278,7 @@ theorem cmaExperiment_hiddenSigner_le (keygen : ProbComp (PK × SK))
   push_cast at h
   convert h using 1 <;> congr!
 
-/-- **Salt-retry signing is unforgeable when its core can be simulated.** A signer that draws a
+/-- **Salt-retry signing, down to the programming simulator.** A signer that draws a
 fresh salt for each of at most `K` attempts and hashes the message with it, against an adversary
 making at most `qS` signing and `qH` hash queries and a verifier making at most `qV` hash queries,
 is forged at most as often as the programming simulator `retrySim (draw pk)` is, plus

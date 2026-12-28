@@ -636,8 +636,8 @@ steps, stated once.
   the way to the programmed point (`prEvent_nodeCollision_le`, at most `q² ε`). The step from
   the scheme's signer to the simulator (zero knowledge) is the scheme's to prove or assume. A
   signer that retries fresh salts until its core accepts, at most `K` times
-  (`retrySign`), needs only that its core is close to a simulator per signature
-  (`cmaExperiment_retrySign_le`): its salted digests look fresh unless a salt repeats or hits
+  (`retrySign`), reaches the programming simulator's experiment given only that its core is
+  close to the simulator per signature (`cmaExperiment_retrySign_le`): its salted digests look fresh unless a salt repeats or hits
   the cache, its rejected digests become writes at hidden salts, and those matter only when a
   query asks one (a split state with an answer tape and a flag). For
   that step, a challenge oracle answers each query at a public input `z` with a fresh sample of

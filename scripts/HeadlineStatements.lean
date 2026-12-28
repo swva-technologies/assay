@@ -802,8 +802,8 @@ example {ι₁ ι₂ : Type} {hs₁ : OracleSpec.{0, 0} ι₁} {hs₂ : OracleSp
             z.1.1.1 = true ∧ ∃ t, z.1.1.2 t ≠ none ∧ z.1.2.1.1 t ≠ none] :=
   Assay.RandomOracle.signerGame_progSigner_le keygen sim main judge
 
--- Salt-retry signing: retrying fresh salts is unforgeable when the retrying core can be
--- simulated, up to repeated or known salts, hidden rejected digests and the simulation distance.
+-- Salt-retry signing: the chosen-message game is the programming simulator's, up to repeated or
+-- known salts, hidden rejected digests and the core's simulation distance.
 example {R X : Type} [SampleableType R] {ι₂ : Type} [DecidableEq ι₂] {hs₂ : OracleSpec.{0, 0} ι₂}
     [∀ t, SampleableType (hs₂.Range t)] {k K : ℕ} {S PK SK A : Type} (keygen : ProbComp (PK × SK))
     (verify : PK → ByteArray → S →
