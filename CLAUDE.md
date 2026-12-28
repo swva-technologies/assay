@@ -277,7 +277,7 @@ Assay/
   Problem/GaussianRenyi.lean        Shifting D_σ^n by c: divergence exp(‖c‖²/σ²); IND-CPA^D with √(K^qD - 1) for a near-Gaussian flood
   Kat.lean                          Import file of the known-answer-test harness (no Mathlib)
   Kat/Hex.lean                      Hexadecimal decoding and encoding, decode_encode
-  Kat/Bytes.lean                    ByteArray lemmas: folding ++, get! inside and after a prefix, suffixes, block slices, blocks of a concatenation (of arrays and of lists), slices of a concatenation, prefixes and suffixes of known length, cancelling parts of equal length
+  Kat/Bytes.lean                    ByteArray lemmas: folding ++, get! inside and after a prefix, suffixes, block slices, blocks of a concatenation (of arrays and of lists), slices of a concatenation, prefixes and suffixes of known length, cancelling parts of equal length; entries of concatenations and built arrays, folds keeping a size or an invariant, nibbles, blocks of a row-by-row layout
   Kat/Rsp.lean                      `.rsp` records, the signature-test fields, rendering
   Kat/Harness.lean                  NIST harness seeds and messages; randomness sources, draw_ofExpansion
   Kat/Scheme.lean                   SignatureScheme: sizes, randomness, keygen, sign, verify, rejection cases
@@ -302,12 +302,12 @@ Assay/
   BinaryField/Basic.lean            Executable F_2[x]/(modulus) on natural numbers, byte encodings (no Mathlib)
   BinaryField/Algebra.lean          It is polynomial arithmetic, GaloisField 2 bits; Rabin's test with certificates
   BinaryField/Moduli.lean           The fields of UOV, AES, FAEST and SDitH, moduli proved irreducible
-  BinaryField/Words.lean            UInt64 XOR, shifts and low bits; arrays built by folds or Array.modify
+  BinaryField/Words.lean            UInt64 XOR, shifts and low bits; arrays built by folds or Array.modify; sums along List.range'
   BinaryField/Horner.lean           Horner's rule in several lanes at once, on natural numbers; what it computes
   BinaryField/Bytes.lean            Little-endian ofLE / toLE: bits, bounds, inverse bijections on fixed lengths
   Multivariate.lean                 Import file of the multivariate layer (Mathlib only)
   Multivariate/Quadratic.lean       Quadratic systems, polar forms, oil spaces and the trapdoor; upper-triangular forms
-  Multivariate/OilVinegar.lean      UOV's compact keys: the public system vanishes on {(O y, y)}; the signing identity
+  Multivariate/OilVinegar.lean      UOV's compact keys: the public system vanishes on {(O y, y)}; the signing identity, block by block
   Lattice.lean                      Import file of the lattice layer (Mathlib only)
   Lattice/Automorphism.lean         Automorphisms X ↦ X^g: on powers, coefficients and ciphertexts; key switching back, its noise
   Lattice/Bfv.lean                  BFV: scale-and-round decryption; its RNS forms (Halevi–Polyakov–Shoup), into t and another basis

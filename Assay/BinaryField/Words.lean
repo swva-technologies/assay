@@ -10,6 +10,7 @@ module
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Data.Fintype.Basic
 public import Mathlib.Algebra.BigOperators.Intervals
+public import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Algebra.BigOperators.Group.Finset.Piecewise
 import Mathlib.Algebra.BigOperators.Ring.Finset
@@ -33,6 +34,8 @@ Scheme models use them to prove what their word-level helpers compute.
 * `Assay.toUInt64_xor` — the low word of a XOR of naturals.
 * `Assay.size_foldl_append`, `getElem!_foldl_append` — arrays appended one after the other.
 * `Assay.foldl_push_append`, `getElem!_modify_eq_ite`, `list_sum_map_range`, `id_map_eq_pure`.
+* `Assay.sum_map_range'`, `sum_map_range'_eq_sum_ite`, `sum_map_range'_succ_eq_sum_ite`,
+  `sum_map_range'_zero` — sums along `List.range'` as finite sums, over an interval or `Fin d`.
 * `Assay.forIn_list_rel`, `forIn_range_rel`, `forIn_range_from_rel` — loops in `Id` keep a
   relation between their states when their bodies do, so two runs of one loop on related states
   stay related.
@@ -127,6 +130,49 @@ theorem getElem!_modify_eq_ite (cols : Array ℕ) (a x : ℕ) (f : ℕ → ℕ) 
 theorem list_sum_map_range {M : Type*} [AddCommMonoid M] (f : ℕ → M) (n : ℕ) :
     ((List.range n).map f).sum = ∑ i ∈ range n, f i := by
   rw [Finset.sum_eq_multiset_sum]; rfl
+
+/-- A sum along `List.range' a n` is the sum over `i < n` of the terms at `a + i`. -/
+theorem sum_map_range' {M : Type*} [AddCommMonoid M] (g : ℕ → M) (a n : ℕ) :
+    ((List.range' a n).map g).sum = ∑ i ∈ range n, g (a + i) := by
+  -- Peel the first index: `range' a (n + 1) = a :: range' (a + 1) n`.
+  induction n generalizing a with
+  | zero => simp
+  | succ n ih =>
+    rw [List.range'_succ, List.map_cons, List.sum_cons, ih, Finset.sum_range_succ']
+    simp only [Nat.add_zero, add_comm]
+    congr 1
+    refine Finset.sum_congr rfl fun i _ => ?_
+    congr 1; omega
+
+/-- A sum along `List.range' i (d - i)` is the sum over `k < d` of the terms with `i ≤ k`. -/
+theorem sum_map_range'_eq_sum_ite {M : Type*} [AddCommMonoid M] (g : ℕ → M) (i d : ℕ) :
+    ((List.range' i (d - i)).map g).sum = ∑ k : Fin d, if i ≤ k.val then g k else 0 := by
+  -- Both are the sum over `Ico i d`.
+  rw [sum_map_range', ← Finset.sum_Ico_eq_sum_range, Fin.sum_univ_eq_sum_range
+    (fun k => if i ≤ k then g k else 0), ← Finset.sum_filter]
+  congr 1
+  ext k
+  simp only [Finset.mem_Ico, Finset.mem_filter, Finset.mem_range]
+  omega
+
+/-- A sum along `List.range' 0 (i + 1)`, `i < d`, is the sum over `k < d` of the terms with
+`k ≤ i`. -/
+theorem sum_map_range'_succ_eq_sum_ite {M : Type*} [AddCommMonoid M] (g : ℕ → M) {i d : ℕ}
+    (h : i < d) :
+    ((List.range' 0 (i + 1)).map g).sum = ∑ k : Fin d, if k.val ≤ i then g k else 0 := by
+  rw [sum_map_range', Fin.sum_univ_eq_sum_range (fun k => if k ≤ i then g k else 0),
+    ← Finset.sum_filter]
+  simp only [Nat.zero_add]
+  congr 1
+  ext k
+  simp only [Finset.mem_range, Finset.mem_filter]
+  omega
+
+/-- A sum along `List.range' 0 d` is the sum over `Fin d`. -/
+theorem sum_map_range'_zero {M : Type*} [AddCommMonoid M] (g : ℕ → M) (d : ℕ) :
+    ((List.range' 0 d).map g).sum = ∑ k : Fin d, g k := by
+  rw [sum_map_range', Fin.sum_univ_eq_sum_range]
+  simp
 
 /-- The arrays `A i`, `i < n`, one after the other. -/
 theorem size_foldl_append {α : Type*} (A : ℕ → Array α) (n : ℕ) (acc : Array α) :

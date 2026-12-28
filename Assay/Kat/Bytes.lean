@@ -14,8 +14,9 @@ module
 Facts about `ByteArray` concatenation that Lean's core library does not state, for proofs
 that read fields back out of a scheme's byte encodings: folding `++` from an accumulator,
 reading a byte (`get!`) inside or after a prefix, the prefix or suffix of a concatenation, a slice of
-equal-length blocks as the concatenation of its blocks, and cancelling a prefix or a suffix of
-known length.
+equal-length blocks as the concatenation of its blocks, cancelling a prefix or a suffix of
+known length, entries of concatenations and of built arrays, folds of steps that keep the size
+or an invariant, nibbles of a byte, and the blocks of a row-by-row layout.
 -/
 
 @[expose] public section
@@ -200,5 +201,125 @@ theorem append_inj_of_size_eq_left {a b c d : ByteArray} (h : a ++ b = c ++ d)
     exact this
   obtain ⟨h1, h2⟩ := List.append_inj h' (by rw [Array.length_toList, Array.length_toList]; exact hs)
   exact ⟨ByteArray.ext (Array.toList_inj.mp h1), ByteArray.ext (Array.toList_inj.mp h2)⟩
+
+/-! ## Reading and building byte arrays -/
+
+/-- Entries of a concatenation before the split are the first part's. -/
+theorem getElem!_append_of_lt {a b : ByteArray} {j : Nat} (h : j < a.size) :
+    (a ++ b)[j]! = a[j]! := by
+  rw [getElem!_pos (a ++ b) j (by rw [ByteArray.size_append]; omega), getElem!_pos a j h,
+    ByteArray.getElem_append_left h]
+
+/-- Entries of a concatenation after the split are the second part's. -/
+theorem getElem!_append_size_add (a b : ByteArray) (j : Nat) : (a ++ b)[a.size + j]! = b[j]! := by
+  by_cases h : j < b.size
+  · rw [getElem!_pos (a ++ b) _ (by rw [ByteArray.size_append]; omega), getElem!_pos b j h,
+      ByteArray.getElem_append_right (by omega)]
+    simp
+  · rw [getElem!_neg (a ++ b) _ (by rw [ByteArray.size_append]; omega), getElem!_neg b j h]
+
+/-- Byte arrays of equal size with equal entries are equal. -/
+theorem ext_getElem! {a b : ByteArray} (hs : a.size = b.size)
+    (h : ∀ j < a.size, a[j]! = b[j]!) : a = b := by
+  cases a with | mk a => cases b with | mk b =>
+  congr 1
+  refine Array.ext hs fun j h1 h2 => ?_
+  have := h j h1
+  rwa [getElem!_pos (ByteArray.mk a) j h1, getElem!_pos (ByteArray.mk b) j (hs ▸ h1)] at this
+
+/-- An array of zeros reads zero everywhere. -/
+theorem getElem!_replicate_zero (n j : Nat) : (ByteArray.mk (Array.replicate n 0))[j]! = 0 := by
+  by_cases h : j < n
+  · rw [getElem!_pos (ByteArray.mk (Array.replicate n 0)) j
+      (by change j < (Array.replicate n 0).size; simpa using h)]
+    simp [ByteArray.getElem_eq_getElem_data]
+  · rw [getElem!_neg (ByteArray.mk (Array.replicate n 0)) j
+      (by change ¬ j < (Array.replicate n 0).size; simpa using h)]; rfl
+
+/-- Entry `i < n` of an array built by `Array.ofFn`. -/
+theorem getElem!_mk_ofFn {n : Nat} (g : Fin n → UInt8) (i : Nat) (h : i < n) :
+    (ByteArray.mk (Array.ofFn g))[i]! = g ⟨i, h⟩ := by
+  have hs : i < (ByteArray.mk (Array.ofFn g)).size := by
+    show i < (Array.ofFn g).size; simpa using h
+  rw [getElem!_pos (ByteArray.mk (Array.ofFn g)) i hs]
+  show (Array.ofFn g)[i]'(by simpa using h) = _
+  simp
+
+/-- A fold of size-preserving steps keeps the size. -/
+theorem size_foldl_of_size {β : Type _} (step : β → ByteArray → ByteArray)
+    (hsize : ∀ b acc, (step b acc).size = acc.size) (l : List β) (acc : ByteArray) :
+    (l.foldl (fun a b => step b a) acc).size = acc.size := by
+  induction l generalizing acc with
+  | nil => rfl
+  | cons b l ih => rw [List.foldl_cons, ih, hsize]
+
+/-- A fold keeps an invariant that each of its steps keeps. -/
+theorem foldl_invariant {β : Type _} (P : ByteArray → Prop) (step : β → ByteArray → ByteArray)
+    (l : List β) (hstep : ∀ b ∈ l, ∀ acc, P acc → P (step b acc)) (acc : ByteArray) (h : P acc) :
+    P (l.foldl (fun a b => step b a) acc) := by
+  induction l generalizing acc with
+  | nil => exact h
+  | cons b l ih =>
+    exact ih (fun b' hb' => hstep b' (List.mem_cons_of_mem _ hb')) _
+      (hstep b (List.mem_cons_self ..) acc h)
+
+/-- The XOR of bytes below `2^k` is below `2^k`. -/
+theorem uint8_toNat_xor_lt {a b : UInt8} {k : Nat} (ha : a.toNat < 2 ^ k) (hb : b.toNat < 2 ^ k) :
+    (a ^^^ b).toNat < 2 ^ k := by
+  rw [UInt8.toNat_xor]; exact Nat.xor_lt_two_pow ha hb
+
+/-! ## Nibbles -/
+
+/-- The nibbles of a byte are below `16`. -/
+theorem uint8_nibbles_lt : ∀ x : UInt8, (x &&& (0xf : UInt8)) < 16 ∧ (x >>> (4 : UInt8)) < 16 := by
+  decide
+
+/-- Joining a byte's nibbles gives the byte. -/
+theorem uint8_nibbles_join : ∀ x : UInt8,
+    (x &&& (0xf : UInt8)) ||| ((x >>> (4 : UInt8)) <<< (4 : UInt8)) = x := by
+  decide
+
+/-- Splitting two joined nibbles gives the nibbles. -/
+theorem uint8_nibbles_split : ∀ a b : Fin 16,
+    ((a.val.toUInt8 ||| (b.val.toUInt8 <<< (4 : UInt8))) &&& (0xf : UInt8)) = a.val.toUInt8 ∧
+    ((a.val.toUInt8 ||| (b.val.toUInt8 <<< (4 : UInt8))) >>> (4 : UInt8)) = b.val.toUInt8 := by
+  decide
+
+/-! ## Blocks of a layout -/
+
+/-- Position `j m + k` (`k < m`) lies in block `j'` of length `m` exactly when `j' = j`. -/
+theorem mem_block_iff {m k : Nat} (hk : k < m) (j j' : Nat) :
+    (j' * m ≤ j * m + k ∧ j * m + k < j' * m + m) ↔ j' = j := by
+  -- Blocks before `j` end by `j m`, blocks after it start at `(j + 1) m` or later.
+  constructor
+  · rintro ⟨h1, h2⟩
+    rcases Nat.lt_trichotomy j' j with h | h | h
+    · have : (j' + 1) * m ≤ j * m := Nat.mul_le_mul_right m h
+      rw [Nat.succ_mul] at this; omega
+    · exact h
+    · have : (j + 1) * m ≤ j' * m := Nat.mul_le_mul_right m h
+      rw [Nat.succ_mul] at this; omega
+  · rintro rfl; omega
+
+/-- Block `j < d` of length `m` ends within `d m`. -/
+theorem block_end_le {m d j : Nat} (hj : j < d) : j * m + m ≤ d * m := by
+  have := Nat.mul_le_mul_right m (Nat.succ_le_of_lt hj)
+  rwa [Nat.succ_mul] at this
+
+/-- Row-by-row positions `i o + j` (`j < o`) determine the row and the column. -/
+theorem mul_add_inj {o i j i' j' : Nat} (hj : j < o) (hj' : j' < o)
+    (h : i * o + j = i' * o + j') : i = i' ∧ j = j' := by
+  have hpos : 0 < o := by omega
+  have h1 : (i * o + j) / o = i := by
+    rw [Nat.mul_comm, Nat.mul_add_div hpos, Nat.div_eq_of_lt hj, Nat.add_zero]
+  have h2 : (i' * o + j') / o = i' := by
+    rw [Nat.mul_comm, Nat.mul_add_div hpos, Nat.div_eq_of_lt hj', Nat.add_zero]
+  have hi : i = i' := by rw [← h1, ← h2, h]
+  subst hi; omega
+
+/-- Position `(i, j)` of a `d × o` matrix stored row by row lies within `d o`. -/
+theorem mul_add_lt_mul {o d i j : Nat} (hi : i < d) (hj : j < o) : i * o + j < d * o := by
+  have := block_end_le (m := o) hi
+  omega
 
 end Assay.Kat.Bytes
