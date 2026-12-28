@@ -23,6 +23,7 @@ public import Assay.MultiRound.Padding
 public import Assay.MultiRound.Reparse
 public import Assay.RandomOracle.ExtraQueries
 public import Assay.RandomOracle.Commuting
+public import Assay.RandomOracle.CommutingOn
 public import Assay.RandomOracle.Routing
 public import Assay.RandomOracle.RoutingSide
 public import Assay.RandomOracle.EqualFibres

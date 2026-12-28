@@ -267,6 +267,7 @@ Assay/
   RandomOracle/IdealCipher.lean     The lazily sampled ideal cipher: forward and inverse queries, caching, fresh-hit bound
   RandomOracle/IdealCipherCommutes.lean The ideal cipher's queries commute (each key's edges as a partial injection)
   RandomOracle/Commuting.lean       Handlers whose queries commute: extra computations keep the output's law; their query cost
+  RandomOracle/CommutingOn.lean     Queries that commute in pairs; maps of states carrying queries; resampled points, cache writes
   RandomOracle/RoutingSide.lean     A router beside a stateful side oracle (an ideal cipher) is a run of the reference handler
   RandomOracle/TracedRun.lean       Handlers with a trace of their fresh queries; the graph game on a trace, won w.p. ≤ k q² ε
   RandomOracle/RunGrowth.lean       A measure of a stateful run's state grows by at most its query bound
