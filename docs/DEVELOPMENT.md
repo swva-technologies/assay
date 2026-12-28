@@ -623,7 +623,11 @@ steps, stated once.
   `RandomOracle/Salt.lean`, `RandomOracle/SignerHop.lean`, `RandomOracle/Overlay.lean`,
   `RandomOracle/CacheCollision.lean`, `RandomOracle/Sampling.lean`). The chosen-message experiment is one stateful run
   (`cmaExperiment`): hash queries from the random oracle's cache, signing queries by a signer on
-  that cache (`unforgeableAdvantage_eq_cmaExperiment` for the scheme's own signer). Three hops
+  that cache (`unforgeableAdvantage_eq_cmaExperiment` for the scheme's own signer). It is the
+  game of `RandomOracle/StatefulCma.lean` on the handler `hs.romImpl`: there the oracle queries
+  go to any stateful handler (`cmaImplOn`, `cmaExperimentOn`), such as random-oracle caches
+  beside an ideal cipher's table, and the signer swap holds for a measure of the handler's state
+  that a hash query grows by at most one (`measureETVDist_cmaExperimentOn_le`). Three hops
   bring a scheme's signer down to a simulator that never sees the secret key. A uniform salt per
   signature makes the salted oracle private and fresh
   (`cmaExperiment_le_freshSaltSigner`). Signers close in total variation, up to a cost per

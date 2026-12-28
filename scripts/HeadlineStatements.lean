@@ -753,6 +753,31 @@ example {ι : Type} [DecidableEq ι] {hs : OracleSpec.{0, 0} ι} [∀ t, Samplea
   Assay.RandomOracle.cmaExperiment_le_of_signer_close keygen verify signer₁ signer₂ R hR0 hRgrow
     hclose hgrow main hS hH
 
+-- On any stateful handler (such as random-oracle caches beside an ideal cipher), signers close
+-- in total variation, up to a cost per hash query, give close experiments.
+example {ι σ : Type} {hs : OracleSpec.{0, 0} ι} {M PK SK S : Type}
+    (impl : QueryImpl (unifSpec + hs) (StateT σ ProbComp)) (init : σ)
+    (keygen : ProbComp (PK × SK)) (verify : PK → M → S → OracleComp (unifSpec + hs) Bool)
+    (signer₁ signer₂ : PK → SK → M → σ → ProbComp (S × σ))
+    {ζ β g : ℝ≥0∞} (R : σ → ℝ≥0∞) (hR0 : R init = 0)
+    (hRhash : ∀ t s, ∀ z ∈ support ((impl (.inr t)).run s), R z.2 ≤ R s + 1)
+    (hRunif : ∀ n s, ∀ z ∈ support ((impl (.inl n)).run s), R z.2 ≤ R s)
+    (hclose : ∀ pk sk, (pk, sk) ∈ support keygen → ∀ msg s,
+      letI : MeasurableSpace (S × σ) := ⊤;
+      measureETVDist (signer₁ pk sk msg s) (signer₂ pk sk msg s) ≤ ζ + R s * β)
+    (hgrow : ∀ pk sk, (pk, sk) ∈ support keygen → ∀ msg s,
+      ∀ z ∈ support (signer₁ pk sk msg s), R z.2 ≤ R s + g)
+    (main : PK → OracleComp ((unifSpec + hs) + (M →ₒ S)) (M × S)) {qS qH : ℕ}
+    (hS : ∀ pk, (main pk).IsQueryBoundP
+      (fun t => Assay.RandomOracle.cmaSignQuery hs M S t = true) qS)
+    (hH : ∀ pk, (main pk).IsQueryBoundP
+      (fun t => Assay.RandomOracle.cmaHashQuery hs M S t = true) qH) :
+    measureETVDist (Assay.RandomOracle.cmaExperimentOn impl init keygen verify signer₁ main)
+      (Assay.RandomOracle.cmaExperimentOn impl init keygen verify signer₂ main) ≤
+      qS * ζ + (qS * qH + qS.choose 2 * g) * β :=
+  Assay.RandomOracle.measureETVDist_cmaExperimentOn_le impl init keygen verify signer₁ signer₂ R
+    hR0 hRhash hRunif hclose hgrow main hS hH
+
 -- Fresh salts: a scheme drawing a uniform salt per signing is close to the signer whose salted
 -- oracle is private and fresh.
 example {ι : Type} [DecidableEq ι] {hs : OracleSpec.{0, 0} ι} [∀ t, SampleableType (hs.Range t)]

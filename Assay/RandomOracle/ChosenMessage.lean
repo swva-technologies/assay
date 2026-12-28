@@ -7,6 +7,7 @@
 -/
 
 module
+public import Assay.RandomOracle.StatefulCma
 public import VCVio.CryptoFoundations.SignatureAlg
 public import VCVio.OracleComp.QueryTracking.RandomOracle.Simulation
 public import VCVio.OracleComp.QueryTracking.RandomOracle.Tape
@@ -21,6 +22,9 @@ answers the hash queries from the random oracle's cache and each signing query b
 `signer` from the cache, logging the message and its signature. `cmaExperiment` draws the keys,
 runs the adversary against it, verifies the forgery against the final cache and checks that its
 message was never signed.
+
+It is the game of `Assay.RandomOracle.cmaImplOn` on the handler `hs.romImpl`
+(`cmaImpl_eq_cmaImplOn`, `cmaExperiment_eq_cmaExperimentOn`).
 
 `unforgeableAdvantage_eq_cmaExperiment`: for any signature scheme on the random oracle `hs` with
 keys from a probabilistic computation, the chosen-message advantage is the probability that
@@ -77,6 +81,19 @@ noncomputable def cmaExperiment (keygen : ProbComp (PK × SK))
   let verified ← (simulateQ hs.romImpl (verify pk z.1.1 z.1.2)).run' z.2.1
   return (!z.2.2.wasQueried z.1.1 && verified)
 
+/-- The random-oracle game is the game on the handler `hs.romImpl`. -/
+theorem cmaImpl_eq_cmaImplOn (signer : M → hs.QueryCache → ProbComp (S × hs.QueryCache)) :
+    cmaImpl signer = cmaImplOn hs.romImpl signer := rfl
+
+/-- The random-oracle experiment is the experiment on the handler `hs.romImpl` from the empty
+cache. -/
+theorem cmaExperiment_eq_cmaExperimentOn (keygen : ProbComp (PK × SK))
+    (verify : PK → M → S → OracleComp (unifSpec + hs) Bool)
+    (signer : PK → SK → M → hs.QueryCache → ProbComp (S × hs.QueryCache))
+    (main : PK → OracleComp ((unifSpec + hs) + (M →ₒ S)) (M × S)) :
+    cmaExperiment keygen verify signer main =
+      cmaExperimentOn hs.romImpl ∅ keygen verify signer main := rfl
+
 /-- **The signer-swap game**: keys from `keygen`, the adversary `main` against the random oracle
 and the signer, then `judge`, with oracle access to the same random oracle, on the adversary's
 output and the log of signing queries. Comparing it for two signers states that `(main, judge)`
@@ -110,6 +127,10 @@ theorem cmaExperiment_eq_signerGame (keygen : ProbComp (PK × SK))
 def realSigner (sign : PK → SK → M → OracleComp (unifSpec + hs) S) (pk : PK) (sk : SK) (msg : M)
     (cache : hs.QueryCache) : ProbComp (S × hs.QueryCache) :=
   (simulateQ hs.romImpl (sign pk sk msg)).run cache
+
+/-- The scheme's signer against the random oracle is its signer on the handler `hs.romImpl`. -/
+theorem realSigner_eq_realSignerOn (sign : PK → SK → M → OracleComp (unifSpec + hs) S) :
+    realSigner sign = realSignerOn hs.romImpl sign := rfl
 
 /-- Running the signing-oracle wrapper of a scheme against the random oracle is running the
 adversary against `cmaImpl` with the scheme's signer, the log appended to `log`. -/
