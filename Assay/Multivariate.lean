@@ -10,6 +10,7 @@ module
 
 public import Assay.Multivariate.Quadratic
 public import Assay.Multivariate.OilVinegar
+public import Assay.Multivariate.Whipped
 
 /-!
 # Multivariate quadratic signatures
