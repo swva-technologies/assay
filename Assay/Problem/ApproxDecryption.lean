@@ -9,6 +9,7 @@ module
 
 public import VCVio.CryptoFoundations.AsymmEncAlg.INDCPA.Oracle
 public import VCVio.ProgramLogic.Relational.SimulateQ.UntilBad
+public import Assay.Problem.RenyiTwo
 
 /-!
 # Decryption results of approximate homomorphic encryption (IND-CPA^D)
@@ -42,6 +43,12 @@ noise in `noiseOK` moves it by at most `δ` in total variation. The proof:
    raises a flag, by VCVio's identical-until-bad lemma (`measureETVDist_run_mixed_sim`).
 3. The simulated answers need neither the key nor the bit, so the game is the IND-CPA game of the
    reduction (`IND_CPA_LR_Experiment_reduction`).
+
+*In Rényi divergence* (`IND_CPAD_Advantage_le_of_renyiTwo`): if instead shifting `flood` by noise
+in `noiseOK` keeps it within `K` of itself in order-two Rényi divergence, the middle term is
+`√(K^qD - 1)`. The first hop multiplies divergences over the run
+(`Assay.RenyiTwo.renyiTwo_simulateQ_run_le_pow`) and converts to total variation once at the end,
+so the queries enter under a square root, as in divergence-based analyses of noise flooding.
 
 `noiseFailure` is measured in the game with simulated answers, where the adversary's view does not
 depend on the key; bounding it is a noise analysis of the scheme's evaluation. `δ` is a property of
@@ -594,5 +601,140 @@ theorem IND_CPAD_Advantage_le (encAlg : AsymmEncAlg ProbComp M PK SK C)
           ((R true).boolDist (R false) + (qD * δ + noiseFailure encAlg hom flood noiseOK adversary
             false)) := add_le_add (h true) (add_le_add le_rfl (h false))
     _ = _ := by ring
+
+/-! ## The first hop in Rényi divergence -/
+
+/-- **First hop, in order-two Rényi divergence.** Against an adversary making at most `qD`
+decryption queries, the game with flooded decryptions and the game with `mixedAnswer` are within
+`√(K^qD - 1) / 2` in total variation, if shifting `flood` by a noise in `noiseOK` keeps it within
+`K` of itself in order-two Rényi divergence (`Assay.RenyiTwo.renyiTwo`). -/
+theorem measureETVDist_run_real_mixed_of_renyiTwo (encAlg : AsymmEncAlg ProbComp M PK SK C)
+    (hom : HomEval M PK SK C G V) (flood : ProbComp V) (noiseOK : V → Prop)
+    [DecidablePred noiseOK] {K : ℝ≥0∞} (hK : 1 ≤ K)
+    (hFlood : ∀ e, noiseOK e → RenyiTwo.renyiTwo ((e + ·) <$> flood) flood ≤ K)
+    (adversary : Adversary M PK C G V) (pk : PK) (sk : SK) (b : Bool) {qD : ℕ}
+    (hq : (adversary pk).IsQueryBoundP (fun t => isDecryption M C G V t = true) qD) :
+    measureETVDist (Prod.fst <$> run encAlg hom noiseOK adversary pk sk b (realAnswer hom flood sk))
+      (Prod.fst <$> run encAlg hom noiseOK adversary pk sk b (mixedAnswer hom flood noiseOK sk)) ≤
+      (K ^ qD - 1) ^ (1 / 2 : ℝ) / 2 := by
+  -- Divergences multiply over the run: only a decryption query of a ciphertext with noise in
+  -- `noiseOK` differs, and there the answers are `flood` shifted by the noise and unshifted,
+  -- both moved by `value m`.
+  let : MeasurableSpace Bool := ⊤
+  have hrun := RenyiTwo.renyiTwo_simulateQ_run_le_pow
+    (gameImpl encAlg hom pk b (noiseBad hom noiseOK sk) (realAnswer hom flood sk))
+    (gameImpl encAlg hom pk b (noiseBad hom noiseOK sk) (mixedAnswer hom flood noiseOK sk))
+    (fun t => isDecryption M C G V t = true) hK ?_ ?_ (adversary pk) hq ([], false)
+  · refine (RenyiTwo.measureETVDist_le_renyiTwo _ _).trans ?_
+    have h := (RenyiTwo.renyiTwo_map_le _ _ Prod.fst).trans hrun
+    gcongr
+    exact h
+  · intro t ht s
+    rcases t with n | (mm | g) | i
+    · exact absurd ht (by simp [isDecryption])
+    · exact absurd ht (by simp [isDecryption])
+    · exact absurd ht (by simp [isDecryption])
+    rw [gameImpl_run_dec, gameImpl_run_dec]
+    rcases s.1[i]? with _ | ⟨c, m₀, m₁⟩
+    · simpa using hK
+    by_cases hm : m₀ = m₁
+    swap
+    · simpa [hm] using hK
+    simp only [hm, ite_true]
+    by_cases hb : noiseBad hom noiseOK sk c m₁ = true
+    · simpa [mixedAnswer, hb] using hK
+    simp only [mixedAnswer, hb, Bool.false_eq_true, ite_false]
+    refine (RenyiTwo.renyiTwo_map_le _ _ _).trans ?_
+    have hok : noiseOK (hom.rawDecrypt sk c - hom.value m₁) := by
+      simpa [noiseBad] using hb
+    have hreal : realAnswer hom flood sk c m₁ =
+        (hom.value m₁ + ·) <$> ((hom.rawDecrypt sk c - hom.value m₁ + ·) <$> flood) := by
+      simp only [realAnswer, Functor.map_map]
+      congr 1
+      funext x
+      abel
+    rw [hreal, simAnswer]
+    exact (RenyiTwo.renyiTwo_map_le _ _ _).trans (hFlood _ hok)
+  · intro t ht s
+    exact gameImpl_run_of_not_isDecryption encAlg hom pk b _ _ _ t ht s
+
+/-- At each bit, the IND-CPA^D experiment and the experiment with simulated decryptions are within
+`√(K^qD - 1) / 2` plus the probability of a decryption query outside `noiseOK`, under the
+divergence hypothesis of `measureETVDist_run_real_mixed_of_renyiTwo`. -/
+theorem boolDist_experiment_sim_le_of_renyiTwo (encAlg : AsymmEncAlg ProbComp M PK SK C)
+    (hom : HomEval M PK SK C G V) (flood : ProbComp V) (noiseOK : V → Prop)
+    [DecidablePred noiseOK] {K : ℝ≥0∞} (hK : 1 ≤ K)
+    (hFlood : ∀ e, noiseOK e → RenyiTwo.renyiTwo ((e + ·) <$> flood) flood ≤ K)
+    (adversary : Adversary M PK C G V) {qD : ℕ}
+    (hq : ∀ pk, (adversary pk).IsQueryBoundP (fun t => isDecryption M C G V t = true) qD)
+    (b : Bool) :
+    𝒟[IND_CPAD_Experiment encAlg hom flood adversary b].boolDist
+        𝒟[encAlg.IND_CPA_LR_Experiment (reduction encAlg hom flood adversary) b] ≤
+      (K ^ qD - 1) ^ (1 / 2 : ℝ) / 2 + noiseFailure encAlg hom flood noiseOK adversary b := by
+  -- As `boolDist_experiment_sim_le`, with the first hop in divergence.
+  let : MeasurableSpace (PK × SK) := ⊤
+  rw [IND_CPA_LR_Experiment_reduction encAlg hom flood noiseOK]
+  have hexp : IND_CPAD_Experiment encAlg hom flood adversary b =
+      encAlg.keygen >>= fun ks => Prod.fst <$>
+        run encAlg hom noiseOK adversary ks.1 ks.2 b (realAnswer hom flood ks.2) := by
+    unfold IND_CPAD_Experiment
+    refine bind_congr fun ks => ?_
+    have h := congrArg (Prod.fst <$> ·) (map_run_gameImpl_flag encAlg hom ks.1 b
+      (noiseBad hom (fun _ => True) ks.2) (noiseBad hom noiseOK ks.2)
+      (realAnswer hom flood ks.2) (adversary ks.1) [] false false)
+    simp only [Functor.map_map] at h
+    simpa only [run, bind_pure_comp] using h
+  rw [hexp, MeasureTheory.Measure.boolDist]
+  simp only [bind_pure_comp]
+  refine (measure_absDiff_apply_le_measureETVDist _ _ (MeasurableSet.singleton true)).trans ?_
+  refine (measureETVDist_bind_bind_le_lintegral _ _ _ measurable_from_top measurable_from_top
+    (fun ks : PK × SK => (K ^ qD - 1) ^ (1 / 2 : ℝ) / 2 +
+      Pr{let z ← (run encAlg hom noiseOK adversary ks.1 ks.2 b
+        (simAnswer hom flood))}[z.2.2 = true])
+    (Filter.Eventually.of_forall fun ks => ?_)).trans_eq ?_
+  · exact (measureETVDist_triangle _ _ _).trans (add_le_add
+      (measureETVDist_run_real_mixed_of_renyiTwo encAlg hom flood noiseOK hK hFlood adversary
+        ks.1 ks.2 b (hq ks.1))
+      (measureETVDist_run_mixed_sim encAlg hom flood noiseOK adversary ks.1 ks.2 b))
+  · rw [lintegral_add_left measurable_const, lintegral_const, measure_univ, mul_one, noiseFailure,
+      prEvent_bind_eq_lintegral_of_discrete]
+
+/-- **IND-CPA^D from IND-CPA, in Rényi divergence.** Against an adversary making at most `qD`
+decryption queries, the IND-CPA^D advantage with decryptions flooded by `flood` is at most the
+IND-CPA advantage of the named reduction `reduction …`, plus `√(K^qD - 1)`, plus the
+probabilities `noiseFailure … b`, if shifting `flood` by a noise in `noiseOK` keeps it within `K`
+of itself in order-two Rényi divergence. The queries enter under a square root, where the
+total-variation bound `IND_CPAD_Advantage_le` charges `2 qD δ`. -/
+theorem IND_CPAD_Advantage_le_of_renyiTwo (encAlg : AsymmEncAlg ProbComp M PK SK C)
+    (hom : HomEval M PK SK C G V) (flood : ProbComp V) (noiseOK : V → Prop)
+    [DecidablePred noiseOK] {K : ℝ≥0∞} (hK : 1 ≤ K)
+    (hFlood : ∀ e, noiseOK e → RenyiTwo.renyiTwo ((e + ·) <$> flood) flood ≤ K)
+    (adversary : Adversary M PK C G V) {qD : ℕ}
+    (hq : ∀ pk, (adversary pk).IsQueryBoundP (fun t => isDecryption M C G V t = true) qD) :
+    IND_CPAD_Advantage encAlg hom flood adversary ≤
+      encAlg.IND_CPA_Advantage (reduction encAlg hom flood adversary) +
+        (K ^ qD - 1) ^ (1 / 2 : ℝ) +
+        noiseFailure encAlg hom flood noiseOK adversary true +
+        noiseFailure encAlg hom flood noiseOK adversary false := by
+  -- Triangle through the reduction's experiments at both bits.
+  set R := fun b => 𝒟[encAlg.IND_CPA_LR_Experiment (reduction encAlg hom flood adversary) b]
+  set X := fun b => 𝒟[IND_CPAD_Experiment encAlg hom flood adversary b]
+  set D := (K ^ qD - 1) ^ (1 / 2 : ℝ)
+  have h := boolDist_experiment_sim_le_of_renyiTwo encAlg hom flood noiseOK hK hFlood adversary hq
+  have h₁ := MeasureTheory.Measure.boolDist_triangle (X true) (R true) (X false)
+  have h₂ := MeasureTheory.Measure.boolDist_triangle (R true) (R false) (X false)
+  rw [MeasureTheory.Measure.boolDist_comm (R false)] at h₂
+  rw [IND_CPAD_Advantage, AsymmEncAlg.IND_CPA_Advantage_eq_boolDist_LR]
+  calc (X true).boolDist (X false)
+      ≤ (X true).boolDist (R true) +
+          ((R true).boolDist (R false) + (X false).boolDist (R false)) :=
+        h₁.trans (add_le_add le_rfl h₂)
+    _ ≤ (D / 2 + noiseFailure encAlg hom flood noiseOK adversary true) +
+          ((R true).boolDist (R false) + (D / 2 + noiseFailure encAlg hom flood noiseOK adversary
+            false)) := add_le_add (h true) (add_le_add le_rfl (h false))
+    _ = (R true).boolDist (R false) + (D / 2 + D / 2) +
+          noiseFailure encAlg hom flood noiseOK adversary true +
+          noiseFailure encAlg hom flood noiseOK adversary false := by ring
+    _ = _ := by rw [ENNReal.add_halves]
 
 end Assay.ApproxDec

@@ -2034,6 +2034,35 @@ example {σ : ℝ} {n Q : ℕ} [NeZero Q] (hσ : 1 / 2 < σ) (sample : ProbComp 
       ENNReal.ofReal (B / (σ - 1 / 2)) + 2 * ε :=
   Assay.GaussianShift.measureETVDist_add_flood_le hσ sample hsample e he
 
+-- Order-two Rényi divergence: total variation at most `√(R - 1) / 2`.
+example {α : Type} [MeasurableSpace α] (oa ob : ProbComp α) :
+    measureETVDist oa ob ≤ (Assay.RenyiTwo.renyiTwo oa ob - 1) ^ (1 / 2 : ℝ) / 2 :=
+  Assay.RenyiTwo.measureETVDist_le_renyiTwo oa ob
+
+-- A shift by `c` puts `D_σ^n` at divergence exactly `exp (‖c‖² / σ²)` from itself.
+example {σ : ℝ} (hσ : 0 < σ) (n : ℕ) (c : Fin n → ℤ) :
+    ∑' v, Assay.GaussianShift.gaussianVec σ n {v - c} ^ 2 /
+        Assay.GaussianShift.gaussianVec σ n {v} =
+      ENNReal.ofReal (Real.exp ((∑ j, c j ^ 2 : ℤ) / σ ^ 2)) :=
+  Assay.GaussianRenyi.tsum_gaussianVec_shift_sq_div hσ n c
+
+-- IND-CPA^D in Rényi divergence: CPA + `√(K^qD - 1)` + the noise failures.
+example {M PK SK C G V : Type} [DecidableEq M] [AddCommGroup V]
+    (encAlg : AsymmEncAlg ProbComp M PK SK C) (hom : Assay.ApproxDec.HomEval M PK SK C G V)
+    (flood : ProbComp V) (noiseOK : V → Prop) [DecidablePred noiseOK] {K : ENNReal}
+    (hK : 1 ≤ K)
+    (hFlood : ∀ e, noiseOK e → Assay.RenyiTwo.renyiTwo ((e + ·) <$> flood) flood ≤ K)
+    (adversary : Assay.ApproxDec.Adversary M PK C G V) {qD : ℕ}
+    (hq : ∀ pk, (adversary pk).IsQueryBoundP
+      (fun t => Assay.ApproxDec.isDecryption M C G V t = true) qD) :
+    Assay.ApproxDec.IND_CPAD_Advantage encAlg hom flood adversary ≤
+      encAlg.IND_CPA_Advantage (Assay.ApproxDec.reduction encAlg hom flood adversary) +
+        (K ^ qD - 1) ^ (1 / 2 : ℝ) +
+        Assay.ApproxDec.noiseFailure encAlg hom flood noiseOK adversary true +
+        Assay.ApproxDec.noiseFailure encAlg hom flood noiseOK adversary false :=
+  Assay.ApproxDec.IND_CPAD_Advantage_le_of_renyiTwo encAlg hom flood noiseOK hK hFlood
+    adversary hq
+
 -- Automorphisms: `X ↦ X^g`, then a key switch back to `s`, gives the automorphism of the phase
 -- plus the noise `∑ d_r e_r - aut g s · δ`.
 example {R : Type} [CommRing R] {n g : ℕ} (hg : Odd g) {ι : Type} {t : Finset ι}
