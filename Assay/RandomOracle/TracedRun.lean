@@ -157,6 +157,45 @@ theorem cache_eq_of_mem_trace {cacheOf : σ → spec.QueryCache}
         exact hle ((himpl t s z' hu).1 hr)
     · exact ⟨new, by simp [hnew, hr], hall⟩
 
+/-- **Every new cache entry comes from a recorded entry**: if a step only caches new answers at
+a recorded query, related to the recorded entry by `R`, then every answer cached at the end of a
+run and not at its start is related to an entry the run recorded. -/
+theorem exists_mem_trace_of_cache_eq {cacheOf : σ → spec.QueryCache}
+    (R : ((t : spec.Domain) × spec.Range t) → (t : spec.Domain) → spec.Range t → Prop)
+    (himpl : ∀ (t : spec.Domain) (s : σ), ∀ z ∈ support ((impl t).run s),
+      ∀ t' u, cacheOf z.2 t' = some u → cacheOf s t' = some u ∨ (rec t s = true ∧ R ⟨t, z.1⟩ t' u))
+    {α : Type} (oa : OracleComp spec α) (s : σ) (tr : Trace spec)
+    {z : α × σ × Trace spec} (hz : z ∈ support ((simulateQ (traced impl rec) oa).run (s, tr))) :
+    ∃ new, z.2.2 = new ++ tr ∧ ∀ t' u, cacheOf z.2.1 t' = some u →
+      cacheOf s t' = some u ∨ ∃ e ∈ new, R e t' u := by
+  -- Induction on the program: a new entry was cached at a recorded step or later.
+  induction oa using OracleComp.inductionOn generalizing s tr z with
+  | pure a =>
+    simp only [simulateQ_pure, StateT.run_pure, support_pure, Set.mem_singleton_iff] at hz
+    subst hz
+    exact ⟨[], rfl, fun t' u h => Or.inl h⟩
+  | query_bind t k ih =>
+    rw [simulateQ_query_bind, StateT.run_bind, mem_support_bind_iff] at hz
+    obtain ⟨⟨u, s₁, tr₁⟩, h₁, hz⟩ := hz
+    have h₁' : (u, s₁, tr₁) ∈ support ((traced impl rec t).run (s, tr)) := h₁
+    rw [traced_run, support_map] at h₁'
+    obtain ⟨z', hu, he⟩ := h₁'
+    cases he
+    obtain ⟨new, hnew, hall⟩ := ih z'.1 z'.2 _ hz
+    by_cases hr : rec t s = true
+    · refine ⟨new ++ [⟨t, z'.1⟩], by simp [hnew, hr], fun t' v hv => ?_⟩
+      rcases hall t' v hv with h | ⟨e, he, hR⟩
+      · rcases himpl t s z' hu t' v h with h | ⟨-, hR⟩
+        · exact Or.inl h
+        · exact Or.inr ⟨_, by simp, hR⟩
+      · exact Or.inr ⟨e, List.mem_append_left _ he, hR⟩
+    · refine ⟨new, by simp [hnew, hr], fun t' v hv => ?_⟩
+      rcases hall t' v hv with h | h
+      · rcases himpl t s z' hu t' v h with h | ⟨hr', -⟩
+        · exact Or.inl h
+        · exact absurd hr' hr
+      · exact Or.inr h
+
 /-! ## The graph game on a trace -/
 
 section NodeFlag
