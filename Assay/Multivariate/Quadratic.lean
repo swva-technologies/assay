@@ -83,6 +83,12 @@ theorem polar_comm (P : QuadSystem F n m) (x y : n → F) : P.polar x y = P.pola
   simp only [polar, add_mulVec, dotProduct_add, dotProduct_transpose_mulVec]
   ring
 
+/-- The polar form as two bilinear terms: `(xᵀ Aₖ y + yᵀ Aₖ x)ₖ`. -/
+theorem polar_eq_add (P : QuadSystem F n m) (x y : n → F) :
+    P.polar x y = fun k => x ⬝ᵥ (P k *ᵥ y) + y ⬝ᵥ (P k *ᵥ x) := by
+  funext k
+  simp only [polar, add_mulVec, dotProduct_add, dotProduct_transpose_mulVec]
+
 /-- The polar form as a linear map in its second argument. -/
 def polarLinear (P : QuadSystem F n m) (x : n → F) : (n → F) →ₗ[F] (m → F) where
   toFun := P.polar x

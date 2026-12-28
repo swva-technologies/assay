@@ -49,6 +49,34 @@ def linearTerm (e : ι → (m → F) →ₗ[F] (m → F)) (Λ : Matrix m n F) (s
 
 variable {v o : Type*} [Fintype v] [Fintype o]
 
+omit [Fintype ι] in
+/-- A sum over the pairs `i ≤ j`, the term of `i < j` taking `f i j + f j i`, is the sum over
+all pairs. -/
+theorem sum_sum_upper {M : Type*} [AddCommMonoid M] [Fintype ι] (f : ι → ι → M) :
+    (∑ i, ∑ j, if i ≤ j then (if i = j then f i i else f i j + f j i) else 0) =
+      ∑ i, ∑ j, f i j := by
+  -- Split the full sum by `i < j`, `i = j`, `j < i`, and swap the indices of the last part.
+  have hsplit : ∀ i j, f i j = (if i < j then f i j else 0) + (if i = j then f i i else 0) +
+      (if j < i then f i j else 0) := by
+    intro i j
+    rcases lt_trichotomy i j with h | rfl | h
+    · simp [h, h.ne, not_lt.mpr h.le]
+    · simp
+    · simp [h, h.ne', not_lt.mpr h.le]
+  have hswap : (∑ i, ∑ j, if j < i then f i j else 0) = ∑ i, ∑ j, if i < j then f j i else 0 :=
+    Finset.sum_comm
+  have hlhs : ∀ i j, (if i ≤ j then (if i = j then f i i else f i j + f j i) else 0) =
+      (if i < j then f i j else 0) + (if i = j then f i i else 0) +
+        (if i < j then f j i else 0) := by
+    intro i j
+    rcases lt_trichotomy i j with h | rfl | h
+    · simp [h, h.le, h.ne]
+    · simp
+    · simp [not_le.mpr h, not_lt.mpr h.le, h.ne']
+  simp only [hlhs]
+  conv_rhs => rw [Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => hsplit i j]
+  simp only [Finset.sum_add_distrib, hswap]
+
 /-- The vinegar point `(a, 0)`. -/
 def vinegarVector (a : v → F) : v ⊕ o → F := Sum.elim a 0
 
@@ -90,6 +118,25 @@ theorem polar_signature [CharP F 2] (O : Matrix v o F) (P1 : m → Matrix v v F)
     polar_vinegar_oil, P.polar_comm (oilVector O y), polar_vinegar_oil]
   abel
 
+/-- The public system at a vinegar point: `(aᵀ P₁ₖ a)ₖ`. -/
+theorem eval_vinegarVector (O : Matrix v o F) (P1 : m → Matrix v v F) (P2 : m → Matrix v o F)
+    (a : v → F) :
+    (publicSystem O P1 P2).eval (vinegarVector a) = fun k => a ⬝ᵥ (P1 k *ᵥ a) := by
+  funext k
+  simp only [QuadSystem.eval, publicSystem, vinegarVector, fromBlocks_mulVec,
+    sumElim_dotProduct_sumElim, Sum.elim_comp_inl, Sum.elim_comp_inr, mulVec_zero, add_zero,
+    zero_dotProduct, Matrix.zero_mulVec]
+
+/-- The polar form of the public system at two vinegar points: `(aᵀ P₁ₖ b + bᵀ P₁ₖ a)ₖ`. -/
+theorem polar_vinegarVector (O : Matrix v o F) (P1 : m → Matrix v v F)
+    (P2 : m → Matrix v o F) (a b : v → F) :
+    (publicSystem O P1 P2).polar (vinegarVector a) (vinegarVector b) =
+      fun k => a ⬝ᵥ (P1 k *ᵥ b) + b ⬝ᵥ (P1 k *ᵥ a) := by
+  funext k
+  simp only [QuadSystem.polar_eq_add, publicSystem, vinegarVector, fromBlocks_mulVec,
+    sumElim_dotProduct_sumElim, Sum.elim_comp_inl, Sum.elim_comp_inr, mulVec_zero, add_zero,
+    zero_dotProduct, Matrix.zero_mulVec]
+
 /-- The value of the public system at a signature: the vinegar point's value plus
 `(aᵀ Sₖ y)ₖ`. -/
 theorem eval_signature_eq_add [CharP F 2] (O : Matrix v o F) (P1 : m → Matrix v v F)
@@ -107,6 +154,22 @@ def whippedOilPart (O : Matrix v o F) (P1 : m → Matrix v v F) (P2 : m → Matr
   ∑ i, ∑ j, if i ≤ j then E i j (if i = j then (fun k => a i ⬝ᵥ (signMatrix O P1 P2 k *ᵥ y i))
     else (fun k => a i ⬝ᵥ (signMatrix O P1 P2 k *ᵥ y j)) +
       fun k => a j ⬝ᵥ (signMatrix O P1 P2 k *ᵥ y i)) else 0
+
+omit [LinearOrder o] in
+/-- For symmetric `E`, the oil part is the full double sum `Σᵢ Σⱼ E i j ((aⱼᵀ Sₖ yᵢ)ₖ)`: the
+columns of block `i` of MAYO's linear system are `Σⱼ E i j Mⱼ` with `Mⱼ = aⱼᵀ S`. -/
+theorem whippedOilPart_eq_sum (O : Matrix v o F) (P1 : m → Matrix v v F)
+    (P2 : m → Matrix v o F) (E : ι → ι → (m → F) →ₗ[F] (m → F)) (hE : ∀ i j, E i j = E j i)
+    (a : ι → v → F) (y : ι → o → F) :
+    whippedOilPart O P1 P2 E a y =
+      ∑ i, ∑ j, E i j (fun k => a j ⬝ᵥ (signMatrix O P1 P2 k *ᵥ y i)) := by
+  rw [← sum_sum_upper]
+  refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_
+  by_cases hij : i ≤ j
+  · by_cases heq : i = j
+    · subst heq; simp
+    · simp only [hij, heq, ↓reduceIte, map_add, hE j i, add_comm]
+  · simp [hij]
 
 /-- The whipped map at signature points `sᵢ = (aᵢ + O yᵢ, yᵢ)`, in characteristic two: its
 value at the vinegar points plus the part linear in the oil parts. -/
