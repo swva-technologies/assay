@@ -290,8 +290,11 @@ for every signature submission:
 1. Seed the AES-256 counter-mode generator with the bytes `0, 1, …, 47`.
 2. For test `i`, draw a 48-byte seed and a message of `33 (i + 1)` bytes.
 3. Reseed `randombytes` with the test's seed, run key generation, then sign the message.
-4. Write `count`, `seed`, `mlen`, `msg`, `pk`, `sk`, `smlen` and `sm` (the message followed
-   by its signature) to the `.rsp` file.
+4. Write `count`, `seed`, `mlen`, `msg`, `pk`, `sk`, `smlen` and `sm` to the `.rsp` file.
+   `sm` is the output of `crypto_sign`: the message followed by its signature for most
+   submissions, the signature followed by the message for some (MAYO). A scheme declares which
+   with `SignatureScheme.signedLayout`, and `Assay.Kat.Rsp.SignedLayout` joins and splits
+   signed messages accordingly (`message_join`, `signature_join`).
 
 `Assay.Kat.Harness.draws` replays steps 1 and 2 with VCVio's generator, so every seed and message
 of a file is checked without the reference's C code. `Assay.Kat.Harness.RandomBytes` models the
@@ -306,7 +309,7 @@ signing continues from that state. This is the order of the reference harness, a
 ### 4.3 The runner
 
 `Assay.Kat.Runner.checkScheme` reads one `.rsp` file and checks, for each test, the layout (test
-number, message length, key sizes, signature length, the signed message's prefix) and the
+number, message length, key sizes, signature length, the message inside the signed message) and the
 harness's draws; for the first `keygenTests` tests the keys; for the first `signTests` the
 signed messages; for the first `verifyTests` acceptance of the signature; and for the first
 `rejectTests` refusal of modified inputs, generic and scheme-specific. The counts come from
@@ -360,7 +363,7 @@ seeded with the run's seed and the parameter set's name, so a run is reproducibl
 `DIFF_SEED`. Then:
 
 * The model and the reference must produce the same keys and the same signed message (the
-  message followed by the signature), or both must fail.
+  message and the signature, in the scheme's `signedLayout`), or both must fail.
 * Verification must give the same verdict in the model and in `crypto_sign_open`. It is
   checked on the honest signature, on the scheme's own and the generic rejection cases, and
   on `tamper` random modifications: a flipped bit of the signature, the message or the public

@@ -27,7 +27,8 @@ separate process:
   of the signature, the message or the public key flipped, a byte of the signature replaced,
   the signature truncated, extended or replaced by random bytes or by the last case's), and
   on the scheme's own and the generic rejection cases, the model's verification and the
-  reference's `crypto_sign_open` on the message followed by the signature must give the same
+  reference's `crypto_sign_open` on the message and the signature, joined in the scheme's
+  `signedLayout`, must give the same
   verdict, where the reference accepts when `crypto_sign_open` succeeds and returns that
   message. Modified inputs that
   both accept are listed: they are other encodings of a valid signature.
@@ -131,21 +132,22 @@ def Reference.ofProcess (name : String) (cmd : String) (args : Array String := #
         throw (IO.userError s!"{name}: the reference exited with status {code} after its \
           last answer (a sanitizer report at exit, such as a leak, above)") }
 
-/-- A scheme's own model as a reference, with signed messages laid out as the message followed
-by the signature; the self-test compares deliberately faulty models with it. -/
+/-- A scheme's own model as a reference, with signed messages in the scheme's
+`signedLayout`; the self-test compares deliberately faulty models with it. -/
 def Reference.ofScheme (s : SignatureScheme) : Reference where
   keypairSign seed msg := pure do
     let ((pk, sk), rng) ← s.keygen (s.randomness.init seed)
     let sig ← s.sign sk msg rng
-    return (pk, sk, msg ++ sig)
+    return (pk, sk, s.signedLayout.join msg sig)
   openSigned pk sm := pure do
     -- The split of the signed message: the longest allowed signature that verifies.
     let lens := match s.signatureLength with
       | .fixed n => [n]
       | .atMost n => (List.range (n + 1)).reverse
     let len ← lens.find? fun len =>
-      len ≤ sm.size && s.verify pk (sm.extract 0 (sm.size - len)) (sm.extract (sm.size - len) sm.size)
-    return sm.extract 0 (sm.size - len)
+      len ≤ sm.size && s.verify pk (s.signedLayout.message sm (sm.size - len))
+        (s.signedLayout.signature sm (sm.size - len))
+    return s.signedLayout.message sm (sm.size - len)
 
 /-- How many cases to draw, and how many modified inputs per case. -/
 structure Config where
@@ -258,7 +260,7 @@ def compareVerdict (s : SignatureScheme) (ref : Reference) (at_ : String)
   -- The model verifies a detached signature on a given message, so the reference accepts
   -- exactly when `crypto_sign_open` succeeds and returns that message: a signed message can
   -- also split into another message and a valid signature of it.
-  let reference := (← ref.openSigned pk (msg ++ sig)) == some msg
+  let reference := (← ref.openSigned pk (s.signedLayout.join msg sig)) == some msg
   match model, reference with
   | true, true => return true
   | false, false => return false
@@ -295,7 +297,8 @@ def checkScheme (cfg : Config) (s : SignatureScheme) (ref : Reference) : IO Coun
     | some (pk, sk, sig), some (pk', sk', sm') =>
       check (pk == pk') s!"{at_}: public key mismatch"
       check (sk == sk') s!"{at_}: secret key mismatch"
-      check (msg ++ sig == sm') s!"{at_}: signed message mismatch ({msg.size}-byte message)"
+      check (s.signedLayout.join msg sig == sm')
+        s!"{at_}: signed message mismatch ({msg.size}-byte message)"
       check (s.signatureLength.admits sig.size)
         s!"{at_}: a {sig.size}-byte signature, not {s.signatureLength}"
       check (← compareVerdict s ref at_ ("the honest signature", pk, msg, sig))

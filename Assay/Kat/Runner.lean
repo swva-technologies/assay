@@ -106,7 +106,8 @@ def checkScheme (cfg : Config) (expected : Array (ByteArray × ByteArray))
     check (t.smlen = t.sm.size ∧ t.mlen ≤ t.sm.size ∧
         s.signatureLength.admits (t.sm.size - t.mlen))
       s!"{at_}: signature is {t.sm.size - t.mlen} bytes, not {s.signatureLength}"
-    check (t.sm.extract 0 t.mlen == t.msg) s!"{at_}: signed message does not begin with it"
+    check (s.signedLayout.message t.sm t.mlen == t.msg)
+      s!"{at_}: signed message does not hold it ({repr s.signedLayout})"
     if cfg.first ≤ i && (i < cfg.keygenTests || i < cfg.signTests) then
       let some ((pk, sk), rng) := s.keygen (s.randomness.init t.seed)
         | throw (IO.userError s!"{at_}: key generation failed")
@@ -116,8 +117,8 @@ def checkScheme (cfg : Config) (expected : Array (ByteArray × ByteArray))
       if i < cfg.signTests then
         let some sig := s.sign t.sk t.msg rng
           | throw (IO.userError s!"{at_}: signing failed")
-        check (t.msg ++ sig == t.sm) s!"{at_}: signed message mismatch"
-    let sig := t.signature
+        check (s.signedLayout.join t.msg sig == t.sm) s!"{at_}: signed message mismatch"
+    let sig := t.signature s.signedLayout
     if cfg.first ≤ i && i < cfg.verifyTests then
       check (s.verify t.pk t.msg sig) s!"{at_}: signature rejected"
     if cfg.first ≤ i && i < cfg.rejectTests then

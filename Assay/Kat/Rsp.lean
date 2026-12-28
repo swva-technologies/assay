@@ -9,6 +9,7 @@
 module
 
 public import Assay.Kat.Hex
+public import Assay.Kat.Bytes
 
 /-!
 # Known-answer-test files
@@ -17,7 +18,8 @@ The NIST harnesses (`PQCgenKAT_sign`, `PQCgenKAT_kem`) write their known-answer 
 `.rsp` files: a header line naming the scheme, then one record per test, each record a run
 of `key = value` lines that begins with `count = <i>`. Signature files carry the fields
 `count`, `seed`, `mlen`, `msg`, `pk`, `sk`, `smlen` and `sm`, where `sm` is the message
-followed by its signature; key-encapsulation files carry `count`, `seed`, `pk`, `sk`, `ct`
+followed by its signature, or for some schemes the signature followed by the message
+(`Assay.Kat.Rsp.SignedLayout`); key-encapsulation files carry `count`, `seed`, `pk`, `sk`, `ct`
 and `ss`.
 
 `Assay.Kat.Rsp.parse` reads the records of any such file without knowing its fields, and
@@ -92,7 +94,7 @@ structure SignTest where
   sk : ByteArray
   /-- The declared signed-message length. -/
   smlen : Nat
-  /-- The signed message: the message, then its signature. -/
+  /-- The signed message: the message and its signature, in the scheme's `SignedLayout`. -/
   sm : ByteArray
 deriving Inhabited
 
@@ -103,9 +105,57 @@ def SignTest.ofRecord (r : Record) : Except String SignTest := do
     msg := ← r.bytes "msg", pk := ← r.bytes "pk", sk := ← r.bytes "sk",
     smlen := ← r.nat "smlen", sm := ← r.bytes "sm" }
 
-/-- The signature of a test: the signed message after the message. -/
-def SignTest.signature (t : SignTest) : ByteArray :=
-  t.sm.extract t.msg.size t.sm.size
+/-- How a signed message `sm` holds the message and its signature. The NIST API leaves the
+order to the scheme: most put the message first, some (MAYO) the signature first. -/
+inductive SignedLayout where
+  /-- The message, then its signature. -/
+  | messageFirst
+  /-- The signature, then the message. -/
+  | signatureFirst
+deriving DecidableEq, Repr, Inhabited
+
+namespace SignedLayout
+
+/-- The signed message of `msg` and its signature `sig`. -/
+def join : SignedLayout → (msg sig : ByteArray) → ByteArray
+  | .messageFirst, msg, sig => msg ++ sig
+  | .signatureFirst, msg, sig => sig ++ msg
+
+/-- The message of a signed message `sm` whose message is `mlen` bytes long. -/
+def message : SignedLayout → (sm : ByteArray) → (mlen : Nat) → ByteArray
+  | .messageFirst, sm, mlen => sm.extract 0 mlen
+  | .signatureFirst, sm, mlen => sm.extract (sm.size - mlen) sm.size
+
+/-- The signature of a signed message `sm` whose message is `mlen` bytes long. -/
+def signature : SignedLayout → (sm : ByteArray) → (mlen : Nat) → ByteArray
+  | .messageFirst, sm, mlen => sm.extract mlen sm.size
+  | .signatureFirst, sm, mlen => sm.extract 0 (sm.size - mlen)
+
+/-- The message of a signed message is the message it was joined from. -/
+theorem message_join (l : SignedLayout) (msg sig : ByteArray) :
+    l.message (l.join msg sig) msg.size = msg := by
+  cases l
+  · exact Bytes.extract_prefix_of_size msg sig rfl
+  · exact Bytes.extract_suffix_of_size sig msg rfl
+
+/-- The signature of a signed message is the signature it was joined from. -/
+theorem signature_join (l : SignedLayout) (msg sig : ByteArray) :
+    l.signature (l.join msg sig) msg.size = sig := by
+  cases l
+  · exact Bytes.extract_append_size_size msg sig
+  · have h : (sig ++ msg).size - msg.size = sig.size := by
+      rw [ByteArray.size_append]
+      omega
+    show (sig ++ msg).extract 0 ((sig ++ msg).size - msg.size) = sig
+    rw [h]
+    exact Bytes.extract_prefix_of_size sig msg rfl
+
+end SignedLayout
+
+/-- The signature of a test whose signed message has layout `layout` (the message first,
+unless given). -/
+def SignTest.signature (t : SignTest) (layout : SignedLayout := .messageFirst) : ByteArray :=
+  layout.signature t.sm t.msg.size
 
 /-- Read the signature tests of a `.rsp` file, in order. -/
 def readSignTests (path : System.FilePath) : IO (Array SignTest) := do
