@@ -32,6 +32,8 @@ this to fix, at a moment of its choosing, values that its adversary would only f
 * `Assay.RandomOracle.Commutes.simulateQ_run_bind_simulateQ_run_swap` — two computations commute.
 * `Assay.RandomOracle.Commutes.evalDist_run'_simulateQ_withExtraState` — extra computations do not
   change the law of the output.
+* `Assay.RandomOracle.isQueryBoundP_simulateQ_withExtraState_run` — the extra computations' query
+  cost.
 * `Assay.RandomOracle.commutes_randomOracle`, `Assay.RandomOracle.Commutes.addUnif`,
   `Assay.RandomOracle.Commutes.parallelStateT` — the random oracle commutes, and commuting stays
   commuting beside uniform sampling and beside another commuting handler.
@@ -99,6 +101,46 @@ def withExtraState {τ : Type} (extra : τ → (t : spec.Domain) → OracleComp 
     let r' ← extra r t
     let u ← query t
     pure (u, record r' t u)⟩
+
+/-- **The extra computations' cost**: if the extra computation before each query satisfying `P`
+makes at most `k` queries satisfying `P`, and before any other query none, a computation making at
+most `n` such queries makes at most `(k + 1) n` once each query runs its extra computation
+first. -/
+theorem isQueryBoundP_simulateQ_withExtraState_run {τ : Type} {P : ι → Prop} [DecidablePred P]
+    {k : ℕ} (extra : τ → (t : spec.Domain) → OracleComp spec τ)
+    (record : τ → (t : spec.Domain) → spec.Range t → τ)
+    (hextra : ∀ r t, IsQueryBoundP (extra r t) P (if P t then k else 0)) {α : Type}
+    (oa : OracleComp spec α) {n : ℕ} (h : IsQueryBoundP oa P n) (r : τ) :
+    IsQueryBoundP ((simulateQ (withExtraState extra record) oa).run r) P ((k + 1) * n) := by
+  -- Induction on the program; a query satisfying `P` costs its extra computation and itself.
+  induction oa using OracleComp.inductionOn generalizing r n with
+  | pure a => trivial
+  | query_bind t f ih =>
+    rw [isQueryBoundP_query_bind_iff] at h
+    rw [simulateQ_query_bind, StateT.run_bind]
+    change IsQueryBoundP ((do
+      let r' ← extra r t
+      let u ← query t
+      pure (u, record r' t u)) >>= fun p => (simulateQ (withExtraState extra record) (f p.1)).run
+        p.2) P _
+    simp only [bind_assoc, pure_bind]
+    by_cases ht : P t
+    · have hn : 0 < n := h.1.resolve_left (not_not.2 ht)
+      have hrest := fun u r => ih u (by simpa [ht] using h.2 u) r
+      refine isQueryBoundP_bind_le (n := k) (m := 1 + (k + 1) * (n - 1))
+        (by simpa [ht] using hextra r t)
+        (fun _ _ => isQueryBoundP_bind_le (n := 1) (m := (k + 1) * (n - 1))
+          ((isQueryBoundP_query_iff _ _ _).2 fun _ => Nat.one_pos) (fun u _ => hrest u _)
+            le_rfl) ?_
+      obtain ⟨n, rfl⟩ := Nat.exists_eq_add_of_lt hn
+      simp only [zero_add, Nat.add_sub_cancel]
+      ring_nf
+      omega
+    · have hrest := fun u r => ih u (by simpa [ht] using h.2 u) r
+      refine isQueryBoundP_bind_le (n := 0) (m := (k + 1) * n) (by simpa [ht] using hextra r t)
+        (fun _ _ => isQueryBoundP_bind_le (n := 0) (m := (k + 1) * n)
+          ((isQueryBoundP_query_iff _ _ _).2 fun h' => absurd h' ht) (fun u _ => hrest u _)
+            (by omega)) (by omega)
 
 /-- **Extra computations are invisible**: running each query of a computation after an extra
 computation, against a commuting handler, leaves the law of the output unchanged. -/

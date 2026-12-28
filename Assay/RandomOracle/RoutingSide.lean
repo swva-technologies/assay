@@ -38,6 +38,8 @@ sampled random oracles `hs`, traced and observed, beside `side` (`evalDist_route
   mirror and side state, is a run of `sideOracleImpl`.
 * `Assay.RandomOracle.mem_support_routedSideImpl_run_inr_inl` — one step of the router at a query
   of `hs`.
+* `Assay.RandomOracle.isQueryBoundP_simulateQ_routeSideImpl_run` — the router asks the target at
+  most as often as the computation asks `hs + hc`.
 -/
 
 @[expose] public section
@@ -224,5 +226,39 @@ theorem evalDist_routeSideImpl_run
   refine EvalDistEq.of_evalDist_eq ?_
   rw [map_eq_bind_pure_comp]
   exact this
+
+omit [DecidableEq ι'] [∀ t, SampleableType (ht.Range t)] in
+/-- **The router beside the side handler asks the target at most once per query**: a step at a
+query of `hs` makes at most one query to `ht`, and a uniform draw or a side query none. -/
+theorem isQueryBoundP_routeSideImpl_run (t : (unifSpec + (hs + hc)).Domain)
+    (s : Mirror hs × σ × ρ) :
+    IsQueryBoundP (((routeSideImpl side obs route record) t).run s)
+      (fun t => t.isRight = true) (if t.isRight = true then 1 else 0) := by
+  rcases t with n | t | t
+  · simp only [routeSideImpl, StateT.run_monadLift, Sum.isRight_inl, Bool.false_eq_true,
+      ↓reduceIte]
+    simp
+  · simp only [routeSideImpl, StateT.run_mk, Sum.isRight_inr, ↓reduceIte]
+    split
+    · trivial
+    · split
+      · rw [isQueryBoundP_map_iff]
+        exact (isQueryBoundP_query_iff _ _ _).2 fun _ => Nat.one_pos
+      · rw [isQueryBoundP_map_iff]
+        exact (isQueryBoundP_liftM_isRight _).mono (Nat.zero_le _)
+  · simp only [routeSideImpl, StateT.run_mk, Sum.isRight_inr, ↓reduceIte]
+    rw [isQueryBoundP_map_iff]
+    exact (isQueryBoundP_liftM_isRight _).mono (Nat.zero_le _)
+
+omit [DecidableEq ι'] [∀ t, SampleableType (ht.Range t)] in
+/-- A run through the router beside the side handler makes at most as many queries to `ht` as
+the computation makes to `hs + hc`. -/
+theorem isQueryBoundP_simulateQ_routeSideImpl_run {α : Type}
+    {oa : OracleComp (unifSpec + (hs + hc)) α} {n : ℕ}
+    (h : IsQueryBoundP oa (fun t => t.isRight = true) n) (s : Mirror hs × σ × ρ) :
+    IsQueryBoundP ((simulateQ (routeSideImpl side obs route record) oa).run s)
+      (fun t => t.isRight = true) n :=
+  IsQueryBoundP.simulateQ_run_StateT_of_step h
+    (fun t s => isQueryBoundP_routeSideImpl_run side obs route record t s) s
 
 end Assay.RandomOracle
