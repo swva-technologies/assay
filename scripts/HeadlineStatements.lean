@@ -2214,3 +2214,13 @@ example {K B : Type} [DecidableEq K] [DecidableEq B] [Fintype B]
     Pr{let z ← (Assay.IdealCipher.impl K B q).run t}[z.1 ∈ T] ≤
       T.card / ((Fintype.card B - (t.1 q.1).length : ℕ) : ENNReal) :=
   Assay.IdealCipher.prEvent_impl_mem_le t q hq T
+
+-- A forger's win against the random oracle's value at its output point is `q + 1` times the
+-- win of the reduction that embeds a uniform target at a guessed fresh query.
+example {D R β : Type} [DecidableEq D] [SampleableType R] (q : ℕ)
+    (A : OracleComp (unifSpec + (D →ₒ R)) (D × β)) (hA : A.IsQueryBoundP (· matches .inr _) q)
+    (win : β → R → Prop) :
+    Pr{let z ← (simulateQ (D →ₒ R).romImpl (Assay.RandomOracle.withFinal A)).run' ∅}[
+        win z.2.1 z.2.2] =
+      (q + 1) * Pr{let r ← Assay.RandomOracle.embedGame q A}[r.2.2 = true ∧ win r.2.1 r.1] :=
+  Assay.RandomOracle.prEvent_romImpl_withFinal_eq q A hA win

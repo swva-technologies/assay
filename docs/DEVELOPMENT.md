@@ -680,6 +680,15 @@ steps, stated once.
   its answers (`caches_impl`), so runs against it replay from the final table, and a fresh answer
   lands in a set `T` with probability at most `|T| / (|B| - n)` (`prEvent_impl_mem_le`), which
   VCVio's hazard bound sums over a query-bounded run.
+- **Embedding a target at a guessed query** (`RandomOracle/Embed.lean`). A forger whose output
+  `(x, b)` wins against the oracle's value at `x` (a hash-and-sign forgery: a message and salt,
+  and a preimage of their digest) becomes a solver for a uniform target `y`: the reduction numbers
+  the fresh random-oracle points, guesses the number `i` of the point `x` among the `q + 1`
+  queries of the forger and a final query at `x`, and answers point number `i` by `y`
+  (`embedImpl`, `embedReduction`). Drawing `y` before the run has the law of the lazy oracle
+  (`evalDist_bind_run_simulateQ_embedImpl`), and without embedding the numbered oracle is VCVio's
+  `romImpl` (`map_run_simulateQ_embedImpl_none`), so the forger's probability is exactly
+  `q + 1` times the reduction's (`prEvent_romImpl_withFinal_eq`).
 
 A scheme fits the generic proof by giving its field, its blocks `ι` (the leaf labels read
 through its basis) and its constraint polynomials, and by proving that its reference
