@@ -32,6 +32,8 @@ elements and challenges from bytes.
 * `Assay.byteStringEquivFin` — byte strings of length `n` are the numbers below `2^(8n)`.
 * `Assay.card_byteString`, `Assay.byteStringAppendEquiv` — there are `2^(8n)` strings of length
   `n`; a string of length `m + n` is a pair of strings.
+* `Assay.testBit_bitsAt`, `Assay.bitsAt_lt`, `Assay.bitsAt_bitsAt_zero` — the bits of a bit
+  field, its bound, and a field read inside a wider low field.
 -/
 
 @[expose] public section
@@ -287,5 +289,27 @@ theorem ofLE_mod_two_pow (b : ByteArray) (k : ℕ) :
       · simp only [ByteArray.size_extract]; omega
   · rw [Assay.byteArray_get!_of_le (b.extract 0 k) (by simp only [ByteArray.size_extract]; omega)]
     simp [hi]
+
+/-! ## Bit fields -/
+
+/-- The bits of `bitsAt x width off` are bits `off …` of `x`. -/
+theorem testBit_bitsAt (x width off j : ℕ) :
+    (bitsAt x width off).testBit j = (decide (j < width) && x.testBit (off + j)) := by
+  -- A shift followed by a reduction modulo `2^width`.
+  simp [bitsAt, Nat.testBit_mod_two_pow, Nat.testBit_shiftRight]
+
+/-- `bitsAt x width off` is below `2^width`. -/
+theorem bitsAt_lt (x width off : ℕ) : bitsAt x width off < 2 ^ width :=
+  Nat.mod_lt _ (Nat.two_pow_pos _)
+
+/-- A block of bits below `m` reads the same in the low `m` bits. -/
+theorem bitsAt_bitsAt_zero {x m n off : ℕ} (h : off + n ≤ m) :
+    bitsAt (bitsAt x m 0) n off = bitsAt x n off := by
+  refine Nat.eq_of_testBit_eq fun i => ?_
+  rw [testBit_bitsAt, testBit_bitsAt, testBit_bitsAt]
+  by_cases hi : i < n
+  · simp only [hi, decide_true, Bool.true_and, Nat.zero_add]
+    rw [show decide (off + i < m) = true from decide_eq_true (by omega), Bool.true_and]
+  · simp [hi]
 
 end Assay

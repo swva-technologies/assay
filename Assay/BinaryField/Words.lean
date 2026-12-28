@@ -53,7 +53,8 @@ Scheme models use them to prove what their word-level helpers compute.
   `foldl_range_array_getElem!`, `foldl_push₂_getElem!`, `toList_eq_map_range` — arrays and the
   folds that build or read them.
 * `Assay.getElem!_map_eq`, `getElem!_extract_eq`, `getElem!_append_eq`, `getElem!_push_lt`,
-  `getElem!_eq_of_ext`, `eq_of_words`, `extract_append_mid` — arrays read by index.
+  `getElem!_eq_of_ext`, `eq_of_words`, `extract_append_mid`, `getElem!_lt_of_forall` — arrays read
+  by index.
 * `Assay.concatBlocks` — the concatenation of equal-length blocks, with its size
   (`size_concatBlocks`), its entries (`getElem!_concatBlocks`) and its blocks
   (`extract_concatBlocks`, `concatBlocks_extract`); `data_foldl_range_append` — a byte array
@@ -433,6 +434,13 @@ theorem extract_append_last {α : Type} (A B : Array α) {n : ℕ} (hn : A.size 
     (A ++ B).extract n (n + B.size) = B := by
   have := extract_append_mid A B #[] hn
   rwa [Array.append_empty] at this
+
+/-- An entry read from an array of values below `2^k` is below `2^k`. -/
+theorem getElem!_lt_of_forall {a : Array ℕ} {k : ℕ} (h : ∀ x ∈ a, x < 2 ^ k) (i : ℕ) :
+    a[i]! < 2 ^ k := by
+  by_cases hi : i < a.size
+  · rw [getElem!_pos a i hi]; exact h _ (Array.getElem_mem hi)
+  · rw [getElem!_neg a i hi]; exact Nat.two_pow_pos k
 
 /-! ## Arrays of equal-length blocks -/
 

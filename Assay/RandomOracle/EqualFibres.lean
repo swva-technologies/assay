@@ -31,6 +31,7 @@ of bits reads its challenge.
 * `Assay.equalFibres_restrict` — restricting functions `N → X` along an injective `ι : A → N`
   has fibres of `|X|^(|N| - |A|)` elements.
 * `Assay.EqualFibres.prEvent_uniformSample_comp` — such a map keeps the uniform law.
+* `Assay.testBit_finBitsEquiv_symm` — the bits of the number with given bits.
 -/
 
 @[expose] public section
@@ -117,6 +118,14 @@ noncomputable def finBitsEquiv (k : ℕ) : Fin (2 ^ k) ≃ (Fin k → Bool) :=
 
 theorem finBitsEquiv_apply (k : ℕ) (x : Fin (2 ^ k)) (i : Fin k) :
     finBitsEquiv k x i = x.1.testBit i := rfl
+
+/-- The bits of the number with bits `f`. -/
+theorem testBit_finBitsEquiv_symm {k : ℕ} (f : Fin k → Bool) (i : ℕ) :
+    (((finBitsEquiv k).symm f) : ℕ).testBit i = if h : i < k then f ⟨i, h⟩ else false := by
+  split_ifs with h
+  · exact congrFun ((finBitsEquiv k).apply_symm_apply f) ⟨i, h⟩
+  · exact Nat.testBit_lt_two_pow (lt_of_lt_of_le ((finBitsEquiv k).symm f).2
+      (Nat.pow_le_pow_right (by norm_num) (by omega)))
 
 /-- Byte strings of length `n` are their `8n` bits, little-endian. -/
 noncomputable def byteStringBitsEquiv (n : ℕ) :

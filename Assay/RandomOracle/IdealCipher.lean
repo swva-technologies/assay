@@ -38,6 +38,7 @@ the key (`prEvent_impl_mem_le`).
 
 * `Assay.IdealCipher.caches_impl` — the ideal cipher caches its answers in its edges.
 * `Assay.IdealCipher.prEvent_impl_mem_le` — a fresh answer hits a fixed set rarely.
+* `Assay.IdealCipher.mem_step_iff` — a fresh query adds its edge and keeps the others.
 -/
 
 @[expose] public section
@@ -458,5 +459,28 @@ theorem lookup_inr_eq_some_iff (t : Table K B) (k : K) (x y : B) :
       have := List.inj_on_of_nodup_map (t.2 k).2 (List.mem_of_find?_eq_some he) h hy
       rw [he, this]
       rfl
+
+/-- **The edges after a step of the ideal cipher**: a fresh query adds the edge it makes with its
+answer and keeps the others. -/
+theorem mem_step_iff (t : Table K B) (q : K × (B ⊕ B))
+    (hq : lookup t q = none) {z : B × Table K B}
+    (hz : z ∈ support ((impl K B q).run t)) (k : K) (x y : B) :
+    (x, y) ∈ z.2.1 k ↔ (x, y) ∈ t.1 k ∨ (k = q.1 ∧ (x, y) = edgeOf q.2 z.1) := by
+  -- The new table's edges are at most the old ones and the new edge; it caches both.
+  have hc := caches_impl q t z hz
+  constructor
+  · intro h
+    obtain ⟨upd, hrun, -, hedge⟩ := exists_impl_run_eq_map t q hq
+    rw [hrun, support_map] at hz
+    obtain ⟨a, -, rfl⟩ := hz
+    exact hedge a k (x, y) h
+  · rintro (h | ⟨rfl, he⟩)
+    · exact (lookup_inl_eq_some_iff _ _ _ _).1
+        (hc.2 (t := (k, .inl x)) ((lookup_inl_eq_some_iff _ _ _ _).2 h))
+    · obtain ⟨k, x' | y'⟩ := q
+      · obtain ⟨rfl, rfl⟩ := Prod.mk.inj he
+        exact (lookup_inl_eq_some_iff _ _ _ _).1 hc.1
+      · obtain ⟨rfl, rfl⟩ := Prod.mk.inj he
+        exact (lookup_inr_eq_some_iff _ _ _ _).1 hc.1
 
 end Assay.IdealCipher
