@@ -238,9 +238,9 @@ noncomputable def bernoulli (p : ℝ≥0∞) : Measure Bool :=
 
 /-- `n` independent trials of success probability `p`, true when all succeed: the loops of
 Algorithms P and B, which stop at the first failure. -/
-noncomputable def allTrue (p : ℝ≥0∞) : ℕ → Measure Bool
+noncomputable def allTrue (t : Measure Bool) : ℕ → Measure Bool
   | 0 => Measure.dirac true
-  | n + 1 => (bernoulli p).bind fun c => if c then allTrue p n else Measure.dirac false
+  | n + 1 => t.bind fun c => if c then allTrue t n else Measure.dirac false
 
 /-- The law of Algorithm G: the number `k` of successes of probability `e^(-1/2)` before the
 first failure, `(1 - e^(-1/2)) e^(-k/2)`. -/
@@ -259,23 +259,34 @@ noncomputable def uniformBelow (m : ℕ) : Measure ℕ :=
 noncomputable def trialB (k : ℕ) (x : ℝ) : ℝ := Real.exp (-(x * (2 * k + x)) / (2 * k + 2))
 
 open Classical in
-/-- One round of Algorithm D (steps D1 to D8). Its mass below one is the probability that the
+/-- One round of Algorithm D (steps D1 to D8), with `G` the law of Algorithm G, `H` that of
+Algorithm H and `B k x` that of Algorithm B. Its mass below one is the probability that the
 round rejects. -/
-noncomputable def round (σ μ : ℝ) : Measure ℤ :=
-  geometric.bind fun k =>
-    (allTrue (ENNReal.ofReal halfExp) (k * (k - 1))).bind fun p =>
+noncomputable def roundWith (G : Measure ℕ) (H : Measure Bool) (B : ℕ → ℝ → Measure Bool)
+    (σ μ : ℝ) : Measure ℤ :=
+  G.bind fun k =>
+    (allTrue H (k * (k - 1))).bind fun p =>
       if p then
         sign.bind fun b => (uniformBelow ⌈σ⌉₊).bind fun j =>
           if Accepts σ μ k b j then
-            (allTrue (ENNReal.ofReal (trialB k (offset σ μ k b j))) (k + 1)).bind fun c =>
+            (allTrue (B k (offset σ μ k b j)) (k + 1)).bind fun c =>
               if c then Measure.dirac (output σ μ k b j) else 0
           else 0
       else 0
 
-/-- Algorithm D: rounds repeat until one accepts. The law is the sum, over the number `n` of
-rejected rounds, of the rejection probability to the `n` times the accepted round. -/
-noncomputable def karney (σ μ : ℝ) : Measure ℤ :=
-  Measure.sum fun n => (1 - round σ μ Set.univ) ^ n • round σ μ
+/-- One round with exact trials: the geometric law of ratio `e^(-1/2)` and Bernoulli trials of
+probability `e^(-1/2)` and `e^(-x(2k + x)/(2k + 2))`. -/
+noncomputable def round (σ μ : ℝ) : Measure ℤ :=
+  roundWith geometric (bernoulli (ENNReal.ofReal halfExp))
+    (fun k x => bernoulli (ENNReal.ofReal (trialB k x))) σ μ
+
+/-- Repeating a round until it accepts: the sum, over the number `n` of rejected rounds, of the
+rejection probability to the `n` times the accepted round. -/
+noncomputable def repeatRound (R : Measure ℤ) : Measure ℤ :=
+  Measure.sum fun n => (1 - R Set.univ) ^ n • R
+
+/-- Algorithm D with exact trials: rounds repeat until one accepts. -/
+noncomputable def karney (σ μ : ℝ) : Measure ℤ := repeatRound (round σ μ)
 
 /-! ## Masses of the steps -/
 
@@ -303,23 +314,25 @@ theorem bernoulli_univ {p : ℝ≥0∞} (hp : p ≤ 1) : bernoulli p Set.univ = 
   simp [bernoulli, add_tsub_cancel_of_le hp]
 
 /-- All `n` trials succeed with probability `p ^ n`. -/
-theorem allTrue_true (p : ℝ≥0∞) : ∀ n, allTrue p n {true} = p ^ n
+theorem allTrue_true (t : Measure Bool) : ∀ n, allTrue t n {true} = t {true} ^ n
   | 0 => by simp [allTrue]
   | n + 1 => by
     rw [allTrue, bind_apply_eq_tsum _ _ (measurableSet_singleton _), tsum_fintype,
       Fintype.sum_bool]
-    simp only [ite_true, Bool.false_eq_true, ite_false, allTrue_true p n]
-    simp [bernoulli, pow_succ, mul_comm]
+    simp only [ite_true, Bool.false_eq_true, ite_false, allTrue_true t n]
+    simp [pow_succ, mul_comm]
 
 /-- The trials have total mass one. -/
-theorem allTrue_univ {p : ℝ≥0∞} (hp : p ≤ 1) : ∀ n, allTrue p n Set.univ = 1
+theorem allTrue_univ {t : Measure Bool} (ht : t Set.univ = 1) : ∀ n, allTrue t n Set.univ = 1
   | 0 => by simp [allTrue]
   | n + 1 => by
     rw [allTrue, Measure.bind_apply MeasurableSet.univ Measurable.of_discrete.aemeasurable,
       lintegral_fintype, Fintype.sum_bool]
     simp only [ite_true, Bool.false_eq_true, ite_false]
-    rw [allTrue_univ hp n]
-    simp [bernoulli, add_tsub_cancel_of_le hp]
+    rw [allTrue_univ ht n, one_mul, measure_univ, one_mul, ← ht, ← measure_union (by simp)
+      (measurableSet_singleton _)]
+    congr 1
+    ext c; cases c <;> simp
 
 /-- Algorithm G returns `k` with probability `(1 - e^(-1/2)) e^(-k/2)`. -/
 theorem geometric_singleton (k : ℕ) :
@@ -350,9 +363,9 @@ theorem round_singleton_eq_tsum (σ μ : ℝ) (i : ℤ) :
           ENNReal.ofReal (trialB k (offset σ μ k b j)) ^ (k + 1) *
             Measure.dirac (output σ μ k b j) {i}
         else 0)))) := by
-  rw [round, bind_apply_eq_tsum _ _ (measurableSet_singleton _)]
+  rw [round, roundWith, bind_apply_eq_tsum _ _ (measurableSet_singleton _)]
   refine tsum_congr fun k => ?_
-  rw [bind_ite_apply _ _ (measurableSet_singleton _), allTrue_true,
+  rw [bind_ite_apply _ _ (measurableSet_singleton _), allTrue_true, bernoulli_true,
     bind_apply_eq_tsum _ _ (measurableSet_singleton _), ← ENNReal.tsum_mul_left,
     ← ENNReal.tsum_mul_left]
   refine tsum_congr fun b => ?_
@@ -360,7 +373,7 @@ theorem round_singleton_eq_tsum (σ μ : ℝ) (i : ℤ) :
     ← ENNReal.tsum_mul_left, ← ENNReal.tsum_mul_left]
   refine tsum_congr fun j => ?_
   split_ifs
-  · rw [bind_ite_apply _ _ (measurableSet_singleton _), allTrue_true]
+  · rw [bind_ite_apply _ _ (measurableSet_singleton _), allTrue_true, bernoulli_true]
   · simp
 
 open Classical in
@@ -513,12 +526,13 @@ theorem round_univ_le_one {σ : ℝ} (hσ : 0 < σ) (μ : ℝ) : round σ μ Set
   have hh : ENNReal.ofReal halfExp ≤ 1 := by
     rw [← ofReal_one]; exact ENNReal.ofReal_le_ofReal halfExp_lt_one.le
   refine bind_univ_le_one geometric_univ.le fun k =>
-    bind_univ_le_one (allTrue_univ hh _).le fun p => ?_
+    bind_univ_le_one (allTrue_univ (bernoulli_univ hh) _).le fun p => ?_
   split_ifs
   · refine bind_univ_le_one sign_univ.le fun b =>
       bind_univ_le_one (uniformBelow_univ_le _) fun j => ?_
     split_ifs
-    · refine bind_univ_le_one (allTrue_univ (trialB_le_one hσ μ k b j) _).le fun c => ?_
+    · refine bind_univ_le_one (allTrue_univ (bernoulli_univ (trialB_le_one hσ μ k b j)) _).le
+        fun c => ?_
       split_ifs <;> simp
     · simp
   · simp
@@ -546,7 +560,7 @@ theorem karney_eq_discreteGaussianMeasure {σ : ℝ} (hσ : 0 < σ) (μ : ℝ) :
   have hS := discreteGaussianSum_pos σ μ hσ
   have hR := round_univ_le_one hσ μ
   refine Measure.ext_of_singleton fun i => ?_
-  rw [karney, Measure.sum_apply _ (measurableSet_singleton _)]
+  rw [karney, repeatRound, Measure.sum_apply _ (measurableSet_singleton _)]
   simp only [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
   rw [ENNReal.tsum_mul_right, ENNReal.tsum_geometric, ENNReal.sub_sub_cancel one_ne_top hR,
     round_univ hσ μ, round_singleton hσ μ, discreteGaussianMeasure_singleton, discreteGaussianPMF,
