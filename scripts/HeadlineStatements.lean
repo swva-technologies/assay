@@ -2443,3 +2443,22 @@ example {D R β : Type} [DecidableEq D] [SampleableType R] (q : ℕ)
         win z.2.1 z.2.2] =
       (q + 1) * Pr{let r ← Assay.RandomOracle.embedGame q A}[r.2.2 = true ∧ win r.2.1 r.1] :=
   Assay.RandomOracle.prEvent_romImpl_withFinal_eq q A hA win
+
+-- A measure of a stateful run's state grows by at most the run's query bound, when each
+-- counted query raises it by at most one and the others not at all.
+open OracleComp OracleSpec in
+example {ι σ α : Type} {spec : OracleSpec ι} (impl : QueryImpl spec (StateT σ ProbComp))
+    (R : σ → ENNReal) (P : ι → Prop) [DecidablePred P]
+    (hP : ∀ t s, ∀ z ∈ support ((impl t).run s), R z.2 ≤ R s + if P t then 1 else 0)
+    (oa : OracleComp spec α) {q : ℕ} (hq : IsQueryBoundP oa P q) (s : σ) :
+    ∀ z ∈ support ((simulateQ impl oa).run s), R z.2 ≤ R s + q :=
+  Assay.RandomOracle.le_add_of_mem_support_run_of_isQueryBoundP impl R P hP oa hq s
+
+-- A property of the state kept by every query outside `P` survives a run with no query in `P`.
+open OracleComp OracleSpec in
+example {ι σ α : Type} {spec : OracleSpec ι} (impl : QueryImpl spec (StateT σ ProbComp))
+    (Q : σ → Prop) (P : ι → Prop) [DecidablePred P]
+    (hQ : ∀ t, ¬P t → ∀ s, Q s → ∀ z ∈ support ((impl t).run s), Q z.2)
+    (oa : OracleComp spec α) (hq : IsQueryBoundP oa P 0) (s : σ) (hs : Q s) :
+    ∀ z ∈ support ((simulateQ impl oa).run s), Q z.2 :=
+  Assay.RandomOracle.of_mem_support_run_of_isQueryBoundP_zero impl Q P hQ oa hq s hs
