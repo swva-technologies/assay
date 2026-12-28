@@ -711,6 +711,16 @@ steps, stated once.
   (`withExtraState`) leave the law of the output unchanged
   (`Commutes.evalDist_run'_simulateQ_withExtraState`), so a reduction can fix values, such as the
   cipher calls behind a commitment, before its adversary would.
+- **The ideal cipher split by keys, and against a random function**
+  (`RandomOracle/IdealCipherSplit.lean`, `RandomOracle/IdealCipherSwitch.lean`). A query reads and
+  writes its own key's edges only (`step_eq_edgeStep`), so a program with public and private
+  queries can answer the private ones from a table of its own: the two tables, merged key by key,
+  are the cipher's one table until some key has edges in both
+  (`prEvent_sharedImpl_le_splitImpl`). Forward queries to a fresh table draw uniform unused
+  blocks; coupled with a random function's uniform blocks, they agree unless the random function
+  answers two plaintexts at one key alike (`prEvent_fwdImpl_le_romImpl`), which `q` forward
+  queries do with probability at most `q² / |B|` (`prEvent_fwdCollision_le`). A seed tree whose
+  hidden keys nobody else queries then expands to independent uniform blocks.
 - **Queries that commute in pairs** (`RandomOracle/CommutingOn.lean`). A handler commutes on a
   relation `C` when every related pair of queries commutes (`CommutesOn`); two computations whose
   queries lie in `P` and `Q`, with `C` on `P × Q`, then commute in distribution
