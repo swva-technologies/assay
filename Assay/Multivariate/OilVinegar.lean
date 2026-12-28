@@ -12,6 +12,7 @@ public import Assay.Multivariate.Quadratic
 public import Mathlib.Data.Matrix.Block
 import Mathlib.Tactic.Ring
 import Mathlib.Tactic.LinearCombination
+import Mathlib.Algebra.CharP.Two
 
 /-!
 # Oil-and-vinegar keys
@@ -125,5 +126,22 @@ theorem eval_signature_eq [CharP F 2] (O : Matrix v o F) (P1 : m → Matrix v v 
   rw [eval_signature]
   funext k
   rw [h k, add_sub_cancel]
+
+/-- The trapdoor in signing form, block by block: if `y` solves
+`(x_vᵀ Sₖ) y = x_vᵀ P₁ₖ x_v + tₖ` for every `k`, the blocks `[[P₁ₖ, P₂ₖ], [0, P₃ₖ]]` of the
+public system at `(x_v + O y, y)` sum to `tₖ`. -/
+theorem eval_signature_blocks_eq [CharP F 2] (O : Matrix v o F) (P1 : m → Matrix v v F)
+    (P2 : m → Matrix v o F) (xv : v → F) (y : o → F) (t : m → F)
+    (h : ∀ k, xv ⬝ᵥ (signMatrix O P1 P2 k *ᵥ y) = xv ⬝ᵥ (P1 k *ᵥ xv) + t k) (k : m) :
+    (xv + O *ᵥ y) ⬝ᵥ (P1 k *ᵥ (xv + O *ᵥ y)) + (xv + O *ᵥ y) ⬝ᵥ (P2 k *ᵥ y) +
+      y ⬝ᵥ (publicP3 O (P1 k) (P2 k) *ᵥ y) = t k := by
+  -- In characteristic two `t - a = a + t`; the signature is `Sum.elim (x_v + O y) y`.
+  have hsig := congrFun (eval_signature_eq O P1 P2 xv y t fun k => by
+    rw [h k, CharTwo.sub_eq_add, add_comm]) k
+  have helim : signature O xv y = Sum.elim (xv + O *ᵥ y) y := by
+    funext i
+    cases i <;> simp [signature, oilVector]
+  rw [helim, QuadSystem.eval, publicSystem, dotProduct_fromBlocks_mulVec] at hsig
+  exact hsig
 
 end Assay.Multivariate

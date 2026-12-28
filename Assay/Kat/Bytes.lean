@@ -14,8 +14,10 @@ module
 Facts about `ByteArray` concatenation that Lean's core library does not state, for proofs
 that read fields back out of a scheme's byte encodings: folding `++` from an accumulator,
 reading a byte (`get!`) inside or after a prefix, the prefix or suffix of a concatenation, a slice of
-equal-length blocks as the concatenation of its blocks, and cancelling a prefix or a suffix of
-known length.
+equal-length blocks as the concatenation of its blocks, cancelling a prefix or a suffix of
+known length, entries of concatenations and of built arrays, folds of steps that keep the size
+or an invariant, nibbles of a byte, the blocks of a row-by-row layout, slice updates
+(`pointwise`), and the offsets of an upper-triangular layout stored row by row (`triIndex`).
 -/
 
 @[expose] public section
@@ -200,5 +202,252 @@ theorem append_inj_of_size_eq_left {a b c d : ByteArray} (h : a ++ b = c ++ d)
     exact this
   obtain ⟨h1, h2⟩ := List.append_inj h' (by rw [Array.length_toList, Array.length_toList]; exact hs)
   exact ⟨ByteArray.ext (Array.toList_inj.mp h1), ByteArray.ext (Array.toList_inj.mp h2)⟩
+
+/-! ## Reading and building byte arrays -/
+
+/-- Entries of a concatenation before the split are the first part's. -/
+theorem getElem!_append_of_lt {a b : ByteArray} {j : Nat} (h : j < a.size) :
+    (a ++ b)[j]! = a[j]! := by
+  rw [getElem!_pos (a ++ b) j (by rw [ByteArray.size_append]; omega), getElem!_pos a j h,
+    ByteArray.getElem_append_left h]
+
+/-- Entries of a concatenation after the split are the second part's. -/
+theorem getElem!_append_size_add (a b : ByteArray) (j : Nat) : (a ++ b)[a.size + j]! = b[j]! := by
+  by_cases h : j < b.size
+  · rw [getElem!_pos (a ++ b) _ (by rw [ByteArray.size_append]; omega), getElem!_pos b j h,
+      ByteArray.getElem_append_right (by omega)]
+    simp
+  · rw [getElem!_neg (a ++ b) _ (by rw [ByteArray.size_append]; omega), getElem!_neg b j h]
+
+/-- Byte arrays of equal size with equal entries are equal. -/
+theorem ext_getElem! {a b : ByteArray} (hs : a.size = b.size)
+    (h : ∀ j < a.size, a[j]! = b[j]!) : a = b := by
+  cases a with | mk a => cases b with | mk b =>
+  congr 1
+  refine Array.ext hs fun j h1 h2 => ?_
+  have := h j h1
+  rwa [getElem!_pos (ByteArray.mk a) j h1, getElem!_pos (ByteArray.mk b) j (hs ▸ h1)] at this
+
+/-- An array of zeros reads zero everywhere. -/
+theorem getElem!_replicate_zero (n j : Nat) : (ByteArray.mk (Array.replicate n 0))[j]! = 0 := by
+  by_cases h : j < n
+  · rw [getElem!_pos (ByteArray.mk (Array.replicate n 0)) j
+      (by change j < (Array.replicate n 0).size; simpa using h)]
+    simp [ByteArray.getElem_eq_getElem_data]
+  · rw [getElem!_neg (ByteArray.mk (Array.replicate n 0)) j
+      (by change ¬ j < (Array.replicate n 0).size; simpa using h)]; rfl
+
+/-- Entry `i < n` of an array built by `Array.ofFn`. -/
+theorem getElem!_mk_ofFn {n : Nat} (g : Fin n → UInt8) (i : Nat) (h : i < n) :
+    (ByteArray.mk (Array.ofFn g))[i]! = g ⟨i, h⟩ := by
+  have hs : i < (ByteArray.mk (Array.ofFn g)).size := by
+    show i < (Array.ofFn g).size; simpa using h
+  rw [getElem!_pos (ByteArray.mk (Array.ofFn g)) i hs]
+  show (Array.ofFn g)[i]'(by simpa using h) = _
+  simp
+
+/-- A fold of size-preserving steps keeps the size. -/
+theorem size_foldl_of_size {β : Type _} (step : β → ByteArray → ByteArray)
+    (hsize : ∀ b acc, (step b acc).size = acc.size) (l : List β) (acc : ByteArray) :
+    (l.foldl (fun a b => step b a) acc).size = acc.size := by
+  induction l generalizing acc with
+  | nil => rfl
+  | cons b l ih => rw [List.foldl_cons, ih, hsize]
+
+/-- A fold keeps an invariant that each of its steps keeps. -/
+theorem foldl_invariant {β : Type _} (P : ByteArray → Prop) (step : β → ByteArray → ByteArray)
+    (l : List β) (hstep : ∀ b ∈ l, ∀ acc, P acc → P (step b acc)) (acc : ByteArray) (h : P acc) :
+    P (l.foldl (fun a b => step b a) acc) := by
+  induction l generalizing acc with
+  | nil => exact h
+  | cons b l ih =>
+    exact ih (fun b' hb' => hstep b' (List.mem_cons_of_mem _ hb')) _
+      (hstep b (List.mem_cons_self ..) acc h)
+
+/-- The XOR of bytes below `2^k` is below `2^k`. -/
+theorem uint8_toNat_xor_lt {a b : UInt8} {k : Nat} (ha : a.toNat < 2 ^ k) (hb : b.toNat < 2 ^ k) :
+    (a ^^^ b).toNat < 2 ^ k := by
+  rw [UInt8.toNat_xor]; exact Nat.xor_lt_two_pow ha hb
+
+/-! ## Nibbles -/
+
+/-- The nibbles of a byte are below `16`. -/
+theorem uint8_nibbles_lt : ∀ x : UInt8, (x &&& (0xf : UInt8)) < 16 ∧ (x >>> (4 : UInt8)) < 16 := by
+  decide
+
+/-- Joining a byte's nibbles gives the byte. -/
+theorem uint8_nibbles_join : ∀ x : UInt8,
+    (x &&& (0xf : UInt8)) ||| ((x >>> (4 : UInt8)) <<< (4 : UInt8)) = x := by
+  decide
+
+/-- Splitting two joined nibbles gives the nibbles. -/
+theorem uint8_nibbles_split : ∀ a b : Fin 16,
+    ((a.val.toUInt8 ||| (b.val.toUInt8 <<< (4 : UInt8))) &&& (0xf : UInt8)) = a.val.toUInt8 ∧
+    ((a.val.toUInt8 ||| (b.val.toUInt8 <<< (4 : UInt8))) >>> (4 : UInt8)) = b.val.toUInt8 := by
+  decide
+
+/-! ## Blocks of a layout -/
+
+/-- Position `j m + k` (`k < m`) lies in block `j'` of length `m` exactly when `j' = j`. -/
+theorem mem_block_iff {m k : Nat} (hk : k < m) (j j' : Nat) :
+    (j' * m ≤ j * m + k ∧ j * m + k < j' * m + m) ↔ j' = j := by
+  -- Blocks before `j` end by `j m`, blocks after it start at `(j + 1) m` or later.
+  constructor
+  · rintro ⟨h1, h2⟩
+    rcases Nat.lt_trichotomy j' j with h | h | h
+    · have : (j' + 1) * m ≤ j * m := Nat.mul_le_mul_right m h
+      rw [Nat.succ_mul] at this; omega
+    · exact h
+    · have : (j + 1) * m ≤ j' * m := Nat.mul_le_mul_right m h
+      rw [Nat.succ_mul] at this; omega
+  · rintro rfl; omega
+
+/-- Block `j < d` of length `m` ends within `d m`. -/
+theorem block_end_le {m d j : Nat} (hj : j < d) : j * m + m ≤ d * m := by
+  have := Nat.mul_le_mul_right m (Nat.succ_le_of_lt hj)
+  rwa [Nat.succ_mul] at this
+
+/-- Row-by-row positions `i o + j` (`j < o`) determine the row and the column. -/
+theorem mul_add_inj {o i j i' j' : Nat} (hj : j < o) (hj' : j' < o)
+    (h : i * o + j = i' * o + j') : i = i' ∧ j = j' := by
+  have hpos : 0 < o := by omega
+  have h1 : (i * o + j) / o = i := by
+    rw [Nat.mul_comm, Nat.mul_add_div hpos, Nat.div_eq_of_lt hj, Nat.add_zero]
+  have h2 : (i' * o + j') / o = i' := by
+    rw [Nat.mul_comm, Nat.mul_add_div hpos, Nat.div_eq_of_lt hj', Nat.add_zero]
+  have hi : i = i' := by rw [← h1, ← h2, h]
+  subst hi; omega
+
+/-- Position `(i, j)` of a `d × o` matrix stored row by row lies within `d o`. -/
+theorem mul_add_lt_mul {o d i j : Nat} (hi : i < d) (hj : j < o) : i * o + j < d * o := by
+  have := block_end_le (m := o) hi
+  omega
+
+/-! ## Slice updates -/
+
+/-- Replace `a[off + k]` by `g k a[off + k]` for `k < len`. -/
+@[inline] def pointwise (a : ByteArray) (off len : Nat) (g : Nat → UInt8 → UInt8) : ByteArray :=
+  Nat.fold len (fun k _ acc => acc.set! (off + k) (g k acc[off + k]!)) a
+
+/-- `pointwise` keeps the size. -/
+@[simp] theorem size_pointwise (a : ByteArray) (off len : Nat) (g : Nat → UInt8 → UInt8) :
+    (pointwise a off len g).size = a.size := by
+  induction len with
+  | zero => simp [pointwise]
+  | succ n ih => simp only [pointwise, Nat.fold_succ] at ih ⊢; simp [ih]
+
+/-- `pointwise` changes exactly its slice. -/
+theorem getElem!_pointwise (a : ByteArray) (off len : Nat) (g : Nat → UInt8 → UInt8)
+    (h : off + len ≤ a.size) (j : Nat) :
+    (pointwise a off len g)[j]! = if off ≤ j ∧ j < off + len then g (j - off) a[j]! else a[j]! := by
+  -- Induction on the length: step `n` writes entry `off + n`, untouched before.
+  induction len generalizing j with
+  | zero => simp only [pointwise, Nat.fold_zero]; split <;> first | rfl | omega
+  | succ n ih =>
+    have ih' := ih (by omega)
+    simp only [pointwise, Nat.fold_succ] at ih' ⊢
+    have hs :
+        off + n < (Nat.fold n (fun k _ acc => acc.set! (off + k) (g k acc[off + k]!)) a).size := by
+      have := size_pointwise a off n g; simp only [pointwise] at this; omega
+    rw [ByteArray.getElem!_set! _ _ _ _ hs, ih' (off + n), ih' j]
+    by_cases hj : off + n = j
+    · subst hj; simp
+    · simp only [hj, ite_false]
+      by_cases h1 : off ≤ j ∧ j < off + n
+      · simp [h1, show off ≤ j ∧ j < off + (n + 1) from ⟨h1.1, by omega⟩]
+      · have : ¬ (off ≤ j ∧ j < off + (n + 1)) := by omega
+        simp [h1, this]
+
+/-! ## Upper-triangular layouts -/
+
+/-- The number of entries of an upper-triangular `k × k` matrix. -/
+def triangle (k : Nat) : Nat := k * (k + 1) / 2
+
+/-- The offset of entry `(i, j)`, `i ≤ j`, of an upper-triangular `d × d` matrix stored row
+by row, counted in entries. -/
+@[inline] def triIndex (d i j : Nat) : Nat := i * d - i * (i - 1) / 2 + (j - i)
+
+/-- The offset of row `i` of an upper-triangular `d × d` matrix stored row by row: the rows
+before it hold `d, d - 1, …, d - i + 1` entries. -/
+def triRow (d : Nat) : Nat → Nat
+  | 0 => 0
+  | i + 1 => triRow d i + (d - i)
+
+/-- Twice the row offset: `2 · triRow d i = 2 i d - i (i - 1)`. -/
+theorem two_mul_triRow {d i : Nat} (h : i ≤ d) : 2 * triRow d i + i * (i - 1) = 2 * i * d := by
+  -- Each step adds `2 (d - i)` on the left and `2 i + 2 d - 2 i` on the right.
+  induction i with
+  | zero => simp [triRow]
+  | succ i ih =>
+    have ih := ih (by omega)
+    simp only [triRow, Nat.add_sub_cancel]
+    have e1 : (i + 1) * i = i * (i - 1) + 2 * i := by
+      cases i with
+      | zero => rfl
+      | succ k => simp only [Nat.add_sub_cancel, Nat.mul_succ, Nat.succ_mul]; omega
+    have e2 : 2 * (i + 1) * d = 2 * i * d + 2 * d := by
+      rw [Nat.mul_add, Nat.add_mul, Nat.mul_one]
+    rw [e1, e2]; omega
+
+/-- The product of consecutive numbers is even. -/
+theorem mul_pred_mod_two (i : Nat) : i * (i - 1) % 2 = 0 := by
+  rw [Nat.mul_mod]
+  rcases Nat.mod_two_eq_zero_or_one i with h | h
+  · simp [h]
+  · have : (i - 1) % 2 = 0 := by omega
+    simp [this]
+
+/-- The closed form `triIndex` is the row offset plus the column within the row. -/
+theorem triIndex_eq {d i j : Nat} (h : i ≤ d) : triIndex d i j = triRow d i + (j - i) := by
+  have h2 := two_mul_triRow (d := d) h
+  have heven := mul_pred_mod_two i
+  have hm : 2 * i * d = 2 * (i * d) := Nat.mul_assoc ..
+  unfold triIndex
+  omega
+
+/-- Row offsets increase. -/
+theorem triRow_mono {d a b : Nat} (h : a ≤ b) : triRow d a ≤ triRow d b := by
+  induction b with
+  | zero => simp at h; subst h; exact Nat.le_refl _
+  | succ b ih =>
+    rcases Nat.eq_or_lt_of_le h with rfl | h
+    · exact Nat.le_refl _
+    · simp only [triRow]; have := ih (by omega); omega
+
+/-- An entry of row `a` lies before row `a + 1`. -/
+theorem triIndex_lt_triRow_succ {d a b : Nat} (hab : a ≤ b) (hb : b < d) :
+    triIndex d a b < triRow d (a + 1) := by
+  rw [triIndex_eq (by omega)]; simp only [triRow]; omega
+
+/-- Distinct upper-triangular entries have distinct offsets. -/
+theorem triIndex_inj {d a b a' b' : Nat} (hab : a ≤ b) (hb : b < d) (hab' : a' ≤ b')
+    (hb' : b' < d) (h : triIndex d a b = triIndex d a' b') : a = a' ∧ b = b' := by
+  -- An earlier row ends before a later one starts; within a row the column decides.
+  have e1 := triIndex_eq (j := b) (show a ≤ d by omega)
+  have e2 := triIndex_eq (j := b') (show a' ≤ d by omega)
+  have l1 := triIndex_lt_triRow_succ hab hb
+  have l2 := triIndex_lt_triRow_succ hab' hb'
+  rcases Nat.lt_trichotomy a a' with h' | rfl | h'
+  · have := triRow_mono (d := d) (show a + 1 ≤ a' by omega); omega
+  · omega
+  · have := triRow_mono (d := d) (show a' + 1 ≤ a by omega); omega
+
+/-- The `d` rows hold `triangle d = d (d + 1) / 2` entries. -/
+theorem triRow_self (d : Nat) : triRow d d = triangle d := by
+  have h2 := two_mul_triRow (Nat.le_refl d)
+  have hm : 2 * d * d = 2 * (d * d) := Nat.mul_assoc ..
+  have e : d * (d + 1) = d * d + d := Nat.mul_succ ..
+  have hd : d * d = d * (d - 1) + d := by
+    cases d with
+    | zero => rfl
+    | succ k => simp only [Nat.add_sub_cancel, Nat.mul_succ]
+  unfold triangle
+  omega
+
+/-- Every upper-triangular entry lies within the `triangle d` entries. -/
+theorem triIndex_lt_triangle {d a b : Nat} (hab : a ≤ b) (hb : b < d) :
+    triIndex d a b < triangle d :=
+  Nat.lt_of_lt_of_le (triIndex_lt_triRow_succ hab hb)
+    (triRow_self d ▸ triRow_mono (by omega))
 
 end Assay.Kat.Bytes

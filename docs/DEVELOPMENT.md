@@ -749,7 +749,9 @@ QR-UOV and SNOVA) share, over any commutative ring, on Mathlib alone.
   value is `c + c` for `c = (Oy)ᵀ P₁ (Oy) + (Oy)ᵀ P₂ y`, zero in characteristic two
   (`publicSystem_vanishesOn`). Signing fixes the vinegar vector `x_v` and solves
   `(x_vᵀ Sₖ) y = tₖ - x_vᵀ P₁ₖ x_v` with `Sₖ = (P₁ₖ + P₁ₖᵀ) O + P₂ₖ`; the signature
-  `(x_v + O y, y)` is then a preimage of `t` (`eval_signature_eq`). This is exactly the
+  `(x_v + O y, y)` is then a preimage of `t` (`eval_signature_eq`); block by block, the three
+  terms of `[[P₁ₖ, P₂ₖ], [0, P₃ₖ]]` at the signature sum to `tₖ` when `y` solves
+  `(x_vᵀ Sₖ) y = x_vᵀ P₁ₖ x_v + tₖ` (`eval_signature_blocks_eq`). This is exactly the
   computation of the UOV reference's `ov_sign`; the byte-level bridge belongs to the scheme
   model.
 
