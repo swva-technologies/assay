@@ -36,6 +36,8 @@ query it makes.
 * `Assay.RandomOracle.cache_eq_of_mem_runLog_of_mem_support_run` — the replay's queries are
   cached.
 * `Assay.RandomOracle.caches_randomOracle` — the random oracle caches its answers.
+* `Assay.RandomOracle.Caches.parallelStateT` — two caching handlers side by side cache their
+  answers.
 -/
 
 @[expose] public section
@@ -114,5 +116,31 @@ theorem caches_randomOracle [DecidableEq ι] [∀ t : spec.Domain, SampleableTyp
     Caches (spec.randomOracle) id :=
   fun t s z hz => ⟨QueryImpl.withCaching_run_caches _ t s z hz,
     QueryImpl.withCaching_cache_le _ t s z hz⟩
+
+/-- **Two caching handlers side by side cache their answers** in the pair of their caches: a
+query to either summand is cached by its own handler, and the other cache does not change. -/
+theorem Caches.parallelStateT {ι' σ' : Type} {spec' : OracleSpec ι'}
+    {impl' : QueryImpl spec' (StateT σ' ProbComp)} {cacheOf' : σ' → spec'.QueryCache}
+    (himpl : Caches impl cacheOf) (himpl' : Caches impl' cacheOf') :
+    Caches (impl.parallelStateT impl')
+      fun s => QueryCache.addEquiv spec spec' (cacheOf s.1, cacheOf' s.2) := by
+  -- Each summand's query changes only its own component.
+  rintro (t | t) ⟨s, s'⟩ z hz
+  · simp only [QueryImpl.parallelStateT_apply, StateT.run_mk, support_map,
+      Set.mem_image] at hz
+    obtain ⟨y, hy, rfl⟩ := hz
+    obtain ⟨h₁, h₂⟩ := himpl t s y hy
+    refine ⟨h₁, ?_⟩
+    rintro (t' | t') u hu
+    · exact h₂ hu
+    · exact hu
+  · simp only [QueryImpl.parallelStateT_apply, StateT.run_mk, support_map,
+      Set.mem_image] at hz
+    obtain ⟨y, hy, rfl⟩ := hz
+    obtain ⟨h₁, h₂⟩ := himpl' t s' y hy
+    refine ⟨h₁, ?_⟩
+    rintro (t' | t') u hu
+    · exact hu
+    · exact h₂ hu
 
 end Assay.RandomOracle

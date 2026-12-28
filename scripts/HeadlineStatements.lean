@@ -2171,3 +2171,17 @@ example {ι σ α : Type} {spec : OracleSpec ι} {impl : QueryImpl spec (StateT 
     evalWithAnswerFn ans oa = z.1 ∧ (∀ e ∈ runLog ans oa, cacheOf z.2 e.1 = some e.2) ∧
       cacheOf s ≤ cacheOf z.2 :=
   Assay.RandomOracle.replay_of_mem_support_run himpl oa s hz ans hans
+
+-- The lazily sampled ideal cipher caches its answers in its edges.
+example {K B : Type} [DecidableEq K] [DecidableEq B] [Fintype B] :
+    Assay.RandomOracle.Caches (Assay.IdealCipher.impl K B) Assay.IdealCipher.cacheOf :=
+  Assay.IdealCipher.caches_impl
+
+-- A fresh answer of the ideal cipher lands in a fixed set with probability at most
+-- `|T| / (|B| - n)`.
+example {K B : Type} [DecidableEq K] [DecidableEq B] [Fintype B]
+    (t : Assay.IdealCipher.Table K B) (q : K × (B ⊕ B)) (hq : Assay.IdealCipher.lookup t q = none)
+    (T : Finset B) :
+    Pr{let z ← (Assay.IdealCipher.impl K B q).run t}[z.1 ∈ T] ≤
+      T.card / ((Fintype.card B - (t.1 q.1).length : ℕ) : ENNReal) :=
+  Assay.IdealCipher.prEvent_impl_mem_le t q hq T

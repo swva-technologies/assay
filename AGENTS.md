@@ -254,6 +254,7 @@ Assay/
   RandomOracle/RepeatFlag.lean      A flag raised with state-dependent probability; the repeat flag in the signer-swap game
   RandomOracle/FreshTable.lean      The fresh-derivation game's judge is a table game with derivations drawn fresh
   RandomOracle/CachedRun.lean       A run against a caching handler is replayed by answers read from its final cache
+  RandomOracle/IdealCipher.lean     The lazily sampled ideal cipher: forward and inverse queries, caching, fresh-hit bound
   SyncEncoding.lean                 Stateful signatures on encodings of another's keys and signatures: strong unforgeability carries over
   SyncHierarchy.lean                Two-level stateful signatures (outer certifies inner keys): SUF-CMA ≤ outer + Σ over outer epochs of inner
   SeedTree.lean                     GGM seed tree: rebuild from the published cover recovers the revealed leaves
