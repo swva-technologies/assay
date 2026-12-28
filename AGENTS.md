@@ -245,6 +245,7 @@ Assay/
   MultiRound/Reparse.lean           Raw challenges parsed by the verifier, statements read through a map: same errors
   RandomOracle/ExtraQueries.lean    Extra queries to a lazy random oracle leave the output's law unchanged; their count
   RandomOracle/Routing.lean         A reduction answering through a mirror and a target oracle is a traced random oracle
+  RandomOracle/StatefulCma.lean     The chosen-message game on any stateful handler (e.g. caches beside an ideal cipher); its signer swap
   RandomOracle/ChosenMessage.lean   The chosen-message experiment as one stateful run; the signer-swap game and its judge
   RandomOracle/Salt.lean            A fresh uniform salt per signature: the salted oracle is private and fresh
   RandomOracle/SignerHop.lean       Signers close in total variation (cost per cache entry) give close experiments

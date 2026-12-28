@@ -26,6 +26,7 @@ public import Assay.RandomOracle.Commuting
 public import Assay.RandomOracle.Routing
 public import Assay.RandomOracle.RoutingSide
 public import Assay.RandomOracle.EqualFibres
+public import Assay.RandomOracle.StatefulCma
 public import Assay.RandomOracle.ChosenMessage
 public import Assay.RandomOracle.Salt
 public import Assay.RandomOracle.SignerHop
