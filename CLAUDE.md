@@ -253,7 +253,7 @@ Assay/
   RandomOracle/RetryAccept.lean     Retrying cores that accept with a fixed law: δ ≤ E[(failure chance)^K]; uniform solutions
   RandomOracle/CacheCollision.lean  Collisions among selected random-oracle answers: at most q² ε
   RandomOracle/Sampling.lean        Uniform samples in a set of byte strings; total variation after a common prefix; the slices of a uniform string; a fixed mask keeps it uniform
-  RandomOracle/ChallengeOracle.lean Multi-query challenge oracles; swapping a signer's sampled distribution costs one named reduction's advantage
+  RandomOracle/ChallengeOracle.lean Multi-query challenge oracles, also keyed by a key pair; swapping a signer's sampled distribution costs one named reduction's advantage
   RandomOracle/KeyedGenerator.lean  Keyed generators at public points (a fresh key per list of points) as challenge families
   RandomOracle/KeyedTree.lean       GGM trees with marked paths: their views look ideal, depth by depth, at the keyed generator's advantages
   RandomOracle/TableOracle.lean     A random oracle on a finite domain as a uniform table; the signer-swap game as one program in a world

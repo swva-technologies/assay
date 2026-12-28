@@ -26,6 +26,11 @@ draws `x ← D z` and finishes from `x` (`samplingSigner`) can be swapped for th
 (`signerReduction`), which runs the whole game and asks the challenge oracle at each signing
 query.
 
+When the family depends on a key pair, the *keyed* challenge game draws the keys and gives the
+adversary only the public key (`keyedChalGame`, `keyedChalAdvantage`). A signer that samples from
+such a family and finishes without the secret key (`keyedSamplingSigner`) can be swapped the
+same way, through a reduction that sees only the public key (`keyedSignerReduction`).
+
 A reduction may also answer each challenge query by a computation against another challenge
 oracle (`chalRelay`), which moves an advantage between families (`chalAdvantage_eq_chalRelay`),
 and a sequence of families chains its consecutive advantages (`prEvent_chalGame_le_sum`).
@@ -40,6 +45,8 @@ and a sequence of families chains its consecutive advantages (`prEvent_chalGame_
   signer sampling from `D`.
 * `signerGame_le_chalAdvantage` — the game with the signer on `D₀` is won at most the
   challenge advantage of `signerReduction` more often than with the signer on `D₁`.
+* `signerGame_le_keyedChalAdvantage` — the same for families keyed by the key pair, with the
+  keyed challenge advantage of `keyedSignerReduction`, which never sees the secret key.
 -/
 
 @[expose] public section
@@ -245,5 +252,98 @@ theorem signerGame_evalDistEq {α : Type} (keygen : ProbComp (PK × SK))
   · exact EvalDistEq.refl _
 
 end Signer
+
+section Keyed
+
+variable {Z R : Type} {ι : Type} [DecidableEq ι] {hs : OracleSpec ι}
+  [∀ t, SampleableType (hs.Range t)] {M PK SK S T : Type}
+
+/-- **The keyed challenge game**: a key pair is drawn, and the adversary, given the public key,
+asks the challenge oracle for the family `D keys`, which may use the secret key. -/
+def keyedChalGame (keygen : ProbComp (PK × SK)) (D : PK × SK → Z → ProbComp R)
+    (adv : PK → OracleComp (ChalSpec Z R) Bool) : ProbComp Bool := do
+  let keys ← keygen
+  chalGame (D keys) (adv keys.1)
+
+/-- **The keyed challenge advantage**: how well `adv`, given the public key, tells the
+challenge oracles for `D₀ keys` and `D₁ keys` apart. -/
+noncomputable def keyedChalAdvantage (keygen : ProbComp (PK × SK))
+    (D₀ D₁ : PK × SK → Z → ProbComp R) (adv : PK → OracleComp (ChalSpec Z R) Bool) :
+    ENNReal :=
+  𝒟[keyedChalGame keygen D₀ adv].boolDist 𝒟[keyedChalGame keygen D₁ adv]
+
+/-- The keyed challenge game on `D₀` is won at most the keyed challenge advantage more often than
+on `D₁`. -/
+theorem prEvent_keyedChalGame_le (keygen : ProbComp (PK × SK))
+    (D₀ D₁ : PK × SK → Z → ProbComp R) (adv : PK → OracleComp (ChalSpec Z R) Bool) :
+    Pr{let b ← keyedChalGame keygen D₀ adv}[b = true] ≤
+      Pr{let b ← keyedChalGame keygen D₁ adv}[b = true] +
+        keyedChalAdvantage keygen D₀ D₁ adv := by
+  rw [keyedChalAdvantage, boolDist_evalDist_eq_absDiff, ENNReal.absDiff]
+  calc _ ≤ Pr{let b ← keyedChalGame keygen D₁ adv}[b = true] +
+        (Pr{let b ← keyedChalGame keygen D₀ adv}[b = true] -
+          Pr{let b ← keyedChalGame keygen D₁ adv}[b = true]) :=
+        le_add_tsub
+    _ ≤ _ := add_le_add le_rfl le_self_add
+
+/-- **A signer that samples from a keyed family**: from the public key and the cache, a public
+input `z` and a state; a sample `x` of `D (pk, sk) z`; then the signature and the new cache from
+the state and `x`, without the secret key. -/
+def keyedSamplingSigner (A : PK → M → hs.QueryCache → ProbComp (Z × T))
+    (B : PK → M → T → R → ProbComp (S × hs.QueryCache)) (D : PK × SK → Z → ProbComp R)
+    (pk : PK) (sk : SK) (msg : M) (c : hs.QueryCache) : ProbComp (S × hs.QueryCache) :=
+  samplingSigner (fun pk _ => A pk) (fun pk _ => B pk) (D (pk, sk)) pk sk msg c
+
+/-- **The reduction to the keyed challenge game**: given the public key, the signer-swap game
+with each signing query asking the challenge oracle for its sample. It never sees the secret
+key. -/
+noncomputable def keyedSignerReduction {α : Type}
+    (A : PK → M → hs.QueryCache → ProbComp (Z × T))
+    (B : PK → M → T → R → ProbComp (S × hs.QueryCache))
+    (main : PK → OracleComp ((unifSpec + hs) + (M →ₒ S)) α)
+    (judge : PK → α → QueryLog (M →ₒ S) → OracleComp (unifSpec + hs) Bool) (pk : PK) :
+    OracleComp (ChalSpec Z R) Bool := do
+  let z ← (simulateQ (chalCmaImpl M S (fun pk (_ : Unit) => A pk) (fun pk _ => B pk) pk ())
+    (main pk)).run (∅, [])
+  liftM ((simulateQ hs.romImpl (judge pk z.1 z.2.2)).run' z.2.1)
+
+/-- **The keyed reduction against the oracle for `D` is the signer-swap game with the signer
+sampling from `D`.** -/
+theorem keyedChalGame_keyedSignerReduction {α : Type} (keygen : ProbComp (PK × SK))
+    (A : PK → M → hs.QueryCache → ProbComp (Z × T))
+    (B : PK → M → T → R → ProbComp (S × hs.QueryCache)) (D : PK × SK → Z → ProbComp R)
+    (main : PK → OracleComp ((unifSpec + hs) + (M →ₒ S)) α)
+    (judge : PK → α → QueryLog (M →ₒ S) → OracleComp (unifSpec + hs) Bool) :
+    keyedChalGame keygen D (keyedSignerReduction A B main judge) =
+      signerGame keygen (keyedSamplingSigner A B D) main judge := by
+  -- Strategy: as `chalGame_signerReduction`, key pair by key pair.
+  simp only [keyedChalGame, chalGame, keyedSignerReduction, signerGame, chalImpl,
+    simulateQ_bind, QueryImpl.simulateQ_add_liftM_left, simulateQ_id']
+  refine bind_congr fun keys => ?_
+  rw [simulateQ_StateT_compose (chalCmaImpl M S (fun pk (_ : Unit) => A pk) (fun pk _ => B pk)
+    keys.1 ()) _ (cmaImpl (keyedSamplingSigner A B D keys.1 keys.2)) ?_]
+  intro q s
+  rcases q with t | msg
+  · simp [chalCmaImpl, cmaImpl, QueryImpl.simulateQ_add_liftM_left, simulateQ_id']
+  · simp [chalCmaImpl, cmaImpl, cmaSignImpl, keyedSamplingSigner, samplingSigner,
+      simulateQ_bind, QueryImpl.simulateQ_add_liftM_left, simulateQ_id', simulateQ_map]
+
+/-- **Swapping a keyed sampling signer's distribution**: the signer-swap game with the signer on
+`D₀` is won at most the keyed challenge advantage of `keyedSignerReduction`, which sees only the
+public key, more often than with the signer on `D₁`. -/
+theorem signerGame_le_keyedChalAdvantage {α : Type} (keygen : ProbComp (PK × SK))
+    (A : PK → M → hs.QueryCache → ProbComp (Z × T))
+    (B : PK → M → T → R → ProbComp (S × hs.QueryCache))
+    (D₀ D₁ : PK × SK → Z → ProbComp R)
+    (main : PK → OracleComp ((unifSpec + hs) + (M →ₒ S)) α)
+    (judge : PK → α → QueryLog (M →ₒ S) → OracleComp (unifSpec + hs) Bool) :
+    Pr{let b ← signerGame keygen (keyedSamplingSigner A B D₀) main judge}[b = true] ≤
+      Pr{let b ← signerGame keygen (keyedSamplingSigner A B D₁) main judge}[b = true] +
+        keyedChalAdvantage keygen D₀ D₁ (keyedSignerReduction A B main judge) := by
+  rw [← keyedChalGame_keyedSignerReduction keygen A B D₀,
+    ← keyedChalGame_keyedSignerReduction keygen A B D₁]
+  exact prEvent_keyedChalGame_le keygen D₀ D₁ _
+
+end Keyed
 
 end Assay.RandomOracle
