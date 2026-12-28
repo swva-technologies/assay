@@ -251,6 +251,26 @@ def byteStringAppendEquiv (m n : ℕ) :
     exact ⟨ByteArray.extract_append_eq_left ha.symm,
       ByteArray.extract_append_eq_right ha.symm (by rw [ha, hc])⟩
 
+/-- At most `2^(8(n - m))` byte strings of length `n` begin with a given string. -/
+theorem card_filter_extract_eq_le {n m : ℕ} (hm : m ≤ n) (c : ByteArray) :
+    (Finset.univ.filter fun b : {b : ByteArray // b.size = n} => b.1.extract 0 m = c).card ≤
+      2 ^ (8 * (n - m)) := by
+  -- The last `n - m` bytes determine a string with given first `m` bytes.
+  classical
+  rw [← card_byteString (n - m), ← Finset.card_univ]
+  refine Finset.card_le_card_of_injOn (fun b => ⟨b.1.extract m n, by simp [b.2]⟩)
+    (fun _ _ => Finset.mem_univ _) ?_
+  intro b hb b' hb' h
+  simp only [Finset.coe_filter, Finset.mem_univ, true_and] at hb hb'
+  simp only [Subtype.mk.injEq] at h
+  have split : ∀ x : {b : ByteArray // b.size = n}, x.1 = x.1.extract 0 m ++ x.1.extract m n :=
+    fun ⟨x, hx⟩ => by
+      rw [ByteArray.extract_append_extract, Nat.min_eq_left (Nat.zero_le _),
+        Nat.max_eq_right hm]
+      subst hx
+      exact ByteArray.extract_zero_size.symm
+  exact Subtype.ext (by rw [split b, split b', hb, hb', h])
+
 /-- A byte string's little-endian value below `2^(8k)` is that of its first `k` bytes. -/
 theorem ofLE_mod_two_pow (b : ByteArray) (k : ℕ) :
     Assay.ofLE b % 2 ^ (8 * k) = Assay.ofLE (b.extract 0 k) := by

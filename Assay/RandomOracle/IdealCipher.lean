@@ -303,4 +303,90 @@ theorem prEvent_impl_mem_le (t : Table K B) (q : K × (B ⊕ B)) (hq : lookup t 
         ((lookupInv_eq_none_iff _ _).1 h)) T
       rwa [card_unusedIn (t.2 k)] at this
 
+/-- **A fresh answer of the ideal cipher seen through a map**: if each value of `f` has at most
+`m` preimages, `f` of a fresh answer lands in `W` with probability at most `|W| · m / (|B| - n)`,
+where `n` is the number of edges of the queried key. -/
+theorem prEvent_impl_map_mem_le {C : Type} [DecidableEq C] (t : Table K B) (q : K × (B ⊕ B))
+    (hq : lookup t q = none) (f : B → C) (m : ℕ)
+    (hf : ∀ c, (Finset.univ.filter fun b => f b = c).card ≤ m) (W : Finset C) :
+    Pr{let z ← (impl K B q).run t}[f z.1 ∈ W] ≤
+      (W.card * m : ℕ) / ((Fintype.card B - (t.1 q.1).length : ℕ) : ENNReal) := by
+  -- The blocks that `f` sends into `W` are at most `|W| · m`.
+  have hT : (Finset.univ.filter fun b => f b ∈ W).card ≤ W.card * m := by
+    rw [mul_comm]
+    refine Finset.card_le_mul_card_image_of_maps_to (fun b hb => (Finset.mem_filter.1 hb).2) m
+      fun c _ => le_trans (Finset.card_le_card fun b hb => ?_) (hf c)
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hb ⊢
+    exact hb.2
+  calc Pr{let z ← (impl K B q).run t}[f z.1 ∈ W]
+      = Pr{let z ← (impl K B q).run t}[z.1 ∈ Finset.univ.filter fun b => f b ∈ W] := by simp
+    _ ≤ _ := prEvent_impl_mem_le t q hq _
+    _ ≤ _ := by gcongr
+
+/-- A cached query of the ideal cipher returns its cached answer and keeps the table. -/
+theorem impl_run_of_lookup_eq_some (t : Table K B) (q : K × (B ⊕ B)) {u : B}
+    (hq : lookup t q = some u) : (impl K B q).run t = pure (u, t) := by
+  change step t q = _
+  rcases q with ⟨k, x | y⟩
+  · dsimp only [step]
+    split
+    · next v h =>
+      have : v = u := by simpa [lookup, h] using hq
+      rw [this]
+    · next h => simp [lookup, h] at hq
+  · dsimp only [step]
+    split
+    · next v h =>
+      have : v = u := by simpa [lookup, h] using hq
+      rw [this]
+    · next h => simp [lookup, h] at hq
+
+/-- **A fresh query of the ideal cipher is a draw followed by an update**: its table is a function
+of its answer, and has at most one more edge, at the queried key. -/
+theorem exists_impl_run_eq_map (t : Table K B) (q : K × (B ⊕ B)) (hq : lookup t q = none) :
+    ∃ upd : B → Table K B,
+      (impl K B q).run t = (fun u => (u, upd u)) <$> (Prod.fst <$> (impl K B q).run t) ∧
+      ∀ u k, ((upd u).1 k).length ≤ (t.1 k).length + 1 := by
+  -- The new edge joins the query to the answer; an answer that is not a fresh block keeps `t`.
+  classical
+  have hlen : ∀ k' x y hx hy k, ((t.addEdge k' x y hx hy).1 k).length ≤ (t.1 k).length + 1 := by
+    intro k' x y hx hy k
+    by_cases hk : k = k'
+    · subst hk
+      simp [Table.addEdge]
+    · simp [Table.addEdge, Function.update_of_ne hk]
+  rcases q with ⟨k, x | y⟩
+  · change lookupFwd (t.1 k) x = none at hq
+    have hx := (lookupFwd_eq_none_iff _ _).1 hq
+    refine ⟨fun u => if hu : u ∉ (t.1 k).map Prod.snd then t.addEdge k x u hx hu else t, ?_,
+      fun u k' => ?_⟩
+    · change step t (k, .inl x) = _ <$> (Prod.fst <$> step t (k, .inl x))
+      dsimp only [step]
+      split
+      · next h => simp [h] at hq
+      · next h =>
+        simp only [Functor.map_map]
+        refine congrArg (· <$> _) (funext fun y => ?_)
+        simp [mem_unusedOut.1 y.2]
+    · dsimp only
+      split
+      · exact hlen _ _ _ _ _ _
+      · exact Nat.le_succ _
+  · change lookupInv (t.1 k) y = none at hq
+    have hy := (lookupInv_eq_none_iff _ _).1 hq
+    refine ⟨fun u => if hu : u ∉ (t.1 k).map Prod.fst then t.addEdge k u y hu hy else t, ?_,
+      fun u k' => ?_⟩
+    · change step t (k, .inr y) = _ <$> (Prod.fst <$> step t (k, .inr y))
+      dsimp only [step]
+      split
+      · next h => simp [h] at hq
+      · next h =>
+        simp only [Functor.map_map]
+        refine congrArg (· <$> _) (funext fun x => ?_)
+        simp [mem_unusedIn.1 x.2]
+    · dsimp only
+      split
+      · exact hlen _ _ _ _ _ _
+      · exact Nat.le_succ _
+
 end Assay.IdealCipher
