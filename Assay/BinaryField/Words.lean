@@ -35,7 +35,8 @@ Scheme models use them to prove what their word-level helpers compute.
 * `Assay.size_foldl_append`, `getElem!_foldl_append` — arrays appended one after the other.
 * `Assay.foldl_push_append`, `getElem!_modify_eq_ite`, `list_sum_map_range`, `id_map_eq_pure`.
 * `Assay.sum_map_range'`, `sum_map_range'_eq_sum_ite`, `sum_map_range'_succ_eq_sum_ite`,
-  `sum_map_range'_zero` — sums along `List.range'` as finite sums, over an interval or `Fin d`.
+  `sum_map_range'_zero` — sums along `List.range'` as finite sums, over an interval or `Fin d`;
+  `sum_fin_mul_eq_sum_sum` — a sum over `Fin (k * o)` as a double sum.
 * `Assay.forIn_list_rel`, `forIn_range_rel`, `forIn_range_from_rel` — loops in `Id` keep a
   relation between their states when their bodies do, so two runs of one loop on related states
   stay related.
@@ -174,6 +175,20 @@ theorem sum_map_range'_zero {M : Type*} [AddCommMonoid M] (g : ℕ → M) (d : �
     ((List.range' 0 d).map g).sum = ∑ k : Fin d, g k := by
   rw [sum_map_range', Fin.sum_univ_eq_sum_range]
   simp
+
+/-- A sum over `r < k o` as a double sum over `i < k`, `c < o`, with `r = i o + c`. -/
+theorem sum_fin_mul_eq_sum_sum {M : Type*} [AddCommMonoid M] (f : ℕ → M) (k o : ℕ) :
+    ∑ r : Fin (k * o), f r.val = ∑ i : Fin k, ∑ c : Fin o, f (i.val * o + c.val) := by
+  -- Both sides as sums over ranges; then induction on `k`, one block of `o` terms at a time.
+  have hin : ∀ i : Fin k, ∑ c : Fin o, f (i.val * o + c.val) =
+      ∑ c ∈ range o, f (i.val * o + c) :=
+    fun i => Fin.sum_univ_eq_sum_range (fun c => f (i.val * o + c)) o
+  rw [Fin.sum_univ_eq_sum_range f, Finset.sum_congr rfl fun i _ => hin i,
+    Fin.sum_univ_eq_sum_range (fun i => ∑ c ∈ range o, f (i * o + c)) k]
+  clear hin
+  induction k with
+  | zero => simp
+  | succ k ih => rw [Nat.succ_mul, Finset.sum_range_add, ih, Finset.sum_range_succ]
 
 /-- The arrays `A i`, `i < n`, one after the other. -/
 theorem size_foldl_append {α : Type*} (A : ℕ → Array α) (n : ℕ) (acc : Array α) :
