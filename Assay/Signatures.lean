@@ -22,6 +22,7 @@ public import Assay.MultiRound.ResponseVole
 public import Assay.MultiRound.Padding
 public import Assay.MultiRound.Reparse
 public import Assay.RandomOracle.ExtraQueries
+public import Assay.RandomOracle.Commuting
 public import Assay.RandomOracle.Routing
 public import Assay.RandomOracle.RoutingSide
 public import Assay.RandomOracle.EqualFibres
@@ -42,6 +43,7 @@ public import Assay.RandomOracle.RepeatFlag
 public import Assay.RandomOracle.FreshTable
 public import Assay.RandomOracle.CachedRun
 public import Assay.RandomOracle.IdealCipher
+public import Assay.RandomOracle.IdealCipherCommutes
 public import Assay.RandomOracle.TracedRun
 public import Assay.SyncEncoding
 public import Assay.SyncHierarchy
