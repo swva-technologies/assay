@@ -38,6 +38,7 @@ the key (`prEvent_impl_mem_le`).
 
 * `Assay.IdealCipher.caches_impl` — the ideal cipher caches its answers in its edges.
 * `Assay.IdealCipher.prEvent_impl_mem_le` — a fresh answer hits a fixed set rarely.
+* `Assay.IdealCipher.mem_step_iff` — a fresh query adds its edge and keeps the others.
 -/
 
 @[expose] public section
@@ -302,5 +303,184 @@ theorem prEvent_impl_mem_le (t : Table K B) (q : K × (B ⊕ B)) (hq : lookup t 
       have := prEvent_uniformIn_mem_le (unusedIn_nonempty (t.2 k)
         ((lookupInv_eq_none_iff _ _).1 h)) T
       rwa [card_unusedIn (t.2 k)] at this
+
+/-- **A fresh answer of the ideal cipher seen through a map**: if each value of `f` has at most
+`m` preimages, `f` of a fresh answer lands in `W` with probability at most `|W| · m / (|B| - n)`,
+where `n` is the number of edges of the queried key. -/
+theorem prEvent_impl_map_mem_le {C : Type} [DecidableEq C] (t : Table K B) (q : K × (B ⊕ B))
+    (hq : lookup t q = none) (f : B → C) (m : ℕ)
+    (hf : ∀ c, (Finset.univ.filter fun b => f b = c).card ≤ m) (W : Finset C) :
+    Pr{let z ← (impl K B q).run t}[f z.1 ∈ W] ≤
+      (W.card * m : ℕ) / ((Fintype.card B - (t.1 q.1).length : ℕ) : ENNReal) := by
+  -- The blocks that `f` sends into `W` are at most `|W| · m`.
+  have hT : (Finset.univ.filter fun b => f b ∈ W).card ≤ W.card * m := by
+    rw [mul_comm]
+    refine Finset.card_le_mul_card_image_of_maps_to (fun b hb => (Finset.mem_filter.1 hb).2) m
+      fun c _ => le_trans (Finset.card_le_card fun b hb => ?_) (hf c)
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hb ⊢
+    exact hb.2
+  calc Pr{let z ← (impl K B q).run t}[f z.1 ∈ W]
+      = Pr{let z ← (impl K B q).run t}[z.1 ∈ Finset.univ.filter fun b => f b ∈ W] := by simp
+    _ ≤ _ := prEvent_impl_mem_le t q hq _
+    _ ≤ _ := by gcongr
+
+/-- A cached query of the ideal cipher returns its cached answer and keeps the table. -/
+theorem impl_run_of_lookup_eq_some (t : Table K B) (q : K × (B ⊕ B)) {u : B}
+    (hq : lookup t q = some u) : (impl K B q).run t = pure (u, t) := by
+  change step t q = _
+  rcases q with ⟨k, x | y⟩
+  · dsimp only [step]
+    split
+    · next v h =>
+      have : v = u := by simpa [lookup, h] using hq
+      rw [this]
+    · next h => simp [lookup, h] at hq
+  · dsimp only [step]
+    split
+    · next v h =>
+      have : v = u := by simpa [lookup, h] using hq
+      rw [this]
+    · next h => simp [lookup, h] at hq
+
+/-- The edge that a query and its answer make: input first. -/
+def edgeOf : (B ⊕ B) → B → B × B
+  | .inl x, y => (x, y)
+  | .inr y, x => (x, y)
+
+/-- **A fresh query of the ideal cipher is a draw followed by an update**: its table is a function
+of its answer, has at most one more edge, at the queried key, and gains no edge but the one the
+query and its answer make. -/
+theorem exists_impl_run_eq_map (t : Table K B) (q : K × (B ⊕ B)) (hq : lookup t q = none) :
+    ∃ upd : B → Table K B,
+      (impl K B q).run t = (fun u => (u, upd u)) <$> (Prod.fst <$> (impl K B q).run t) ∧
+      (∀ u k, ((upd u).1 k).length ≤ (t.1 k).length + 1) ∧
+      ∀ u k e, e ∈ (upd u).1 k → e ∈ t.1 k ∨ (k = q.1 ∧ e = edgeOf q.2 u) := by
+  -- The new edge joins the query to the answer; an answer that is not a fresh block keeps `t`.
+  classical
+  have hlen : ∀ k' x y hx hy k, ((t.addEdge k' x y hx hy).1 k).length ≤ (t.1 k).length + 1 := by
+    intro k' x y hx hy k
+    by_cases hk : k = k'
+    · subst hk
+      simp [Table.addEdge]
+    · simp [Table.addEdge, Function.update_of_ne hk]
+  have hedge : ∀ k' x y hx hy k e, e ∈ (t.addEdge k' x y hx hy).1 k →
+      e ∈ t.1 k ∨ (k = k' ∧ e = (x, y)) := by
+    intro k' x y hx hy k e he
+    by_cases hk : k = k'
+    · subst hk
+      simp only [Table.addEdge, Function.update_self, List.mem_cons] at he
+      exact he.elim (fun h => Or.inr ⟨rfl, h⟩) Or.inl
+    · simp only [Table.addEdge, Function.update_of_ne hk] at he
+      exact Or.inl he
+  rcases q with ⟨k, x | y⟩
+  · change lookupFwd (t.1 k) x = none at hq
+    have hx := (lookupFwd_eq_none_iff _ _).1 hq
+    refine ⟨fun u => if hu : u ∉ (t.1 k).map Prod.snd then t.addEdge k x u hx hu else t, ?_,
+      fun u k' => ?_, fun u k' e he => ?_⟩
+    · change step t (k, .inl x) = _ <$> (Prod.fst <$> step t (k, .inl x))
+      dsimp only [step]
+      split
+      · next h => simp [h] at hq
+      · next h =>
+        simp only [Functor.map_map]
+        refine congrArg (· <$> _) (funext fun y => ?_)
+        simp [mem_unusedOut.1 y.2]
+    · dsimp only
+      split
+      · exact hlen _ _ _ _ _ _
+      · exact Nat.le_succ _
+    · dsimp only at he
+      split at he
+      · exact hedge _ _ _ _ _ _ _ he
+      · exact Or.inl he
+  · change lookupInv (t.1 k) y = none at hq
+    have hy := (lookupInv_eq_none_iff _ _).1 hq
+    refine ⟨fun u => if hu : u ∉ (t.1 k).map Prod.fst then t.addEdge k u y hu hy else t, ?_,
+      fun u k' => ?_, fun u k' e he => ?_⟩
+    · change step t (k, .inr y) = _ <$> (Prod.fst <$> step t (k, .inr y))
+      dsimp only [step]
+      split
+      · next h => simp [h] at hq
+      · next h =>
+        simp only [Functor.map_map]
+        refine congrArg (· <$> _) (funext fun x => ?_)
+        simp [mem_unusedIn.1 x.2]
+    · dsimp only
+      split
+      · exact hlen _ _ _ _ _ _
+      · exact Nat.le_succ _
+    · dsimp only at he
+      split at he
+      · exact hedge _ _ _ _ _ _ _ he
+      · exact Or.inl he
+
+omit [Fintype B] [DecidableEq K] in
+/-- **A table's forward answers are its edges.** -/
+theorem lookup_inl_eq_some_iff (t : Table K B) (k : K) (x y : B) :
+    lookup t (k, .inl x) = some y ↔ (x, y) ∈ t.1 k := by
+  change (((t.1 k).find? fun e => e.1 = x).map Prod.snd) = some y ↔ _
+  constructor
+  · intro h
+    obtain ⟨e, he, rfl⟩ := Option.map_eq_some_iff.1 h
+    have hx := List.find?_some he
+    have hmem := List.mem_of_find?_eq_some he
+    simp only [decide_eq_true_eq] at hx
+    rw [← hx]
+    exact hmem
+  · intro h
+    rcases he : (t.1 k).find? (fun e => e.1 = x) with _ | e
+    · rw [List.find?_eq_none] at he
+      exact absurd (he _ h) (by simp)
+    · have hx := List.find?_some he
+      simp only [decide_eq_true_eq] at hx
+      have := List.inj_on_of_nodup_map (t.2 k).1 (List.mem_of_find?_eq_some he) h hx
+      rw [he, this]
+      rfl
+
+omit [Fintype B] [DecidableEq K] in
+/-- **A table's inverse answers are its edges.** -/
+theorem lookup_inr_eq_some_iff (t : Table K B) (k : K) (x y : B) :
+    lookup t (k, .inr y) = some x ↔ (x, y) ∈ t.1 k := by
+  change (((t.1 k).find? fun e => e.2 = y).map Prod.fst) = some x ↔ _
+  constructor
+  · intro h
+    obtain ⟨e, he, rfl⟩ := Option.map_eq_some_iff.1 h
+    have hy := List.find?_some he
+    have hmem := List.mem_of_find?_eq_some he
+    simp only [decide_eq_true_eq] at hy
+    rw [← hy]
+    exact hmem
+  · intro h
+    rcases he : (t.1 k).find? (fun e => e.2 = y) with _ | e
+    · rw [List.find?_eq_none] at he
+      exact absurd (he _ h) (by simp)
+    · have hy := List.find?_some he
+      simp only [decide_eq_true_eq] at hy
+      have := List.inj_on_of_nodup_map (t.2 k).2 (List.mem_of_find?_eq_some he) h hy
+      rw [he, this]
+      rfl
+
+/-- **The edges after a step of the ideal cipher**: a fresh query adds the edge it makes with its
+answer and keeps the others. -/
+theorem mem_step_iff (t : Table K B) (q : K × (B ⊕ B))
+    (hq : lookup t q = none) {z : B × Table K B}
+    (hz : z ∈ support ((impl K B q).run t)) (k : K) (x y : B) :
+    (x, y) ∈ z.2.1 k ↔ (x, y) ∈ t.1 k ∨ (k = q.1 ∧ (x, y) = edgeOf q.2 z.1) := by
+  -- The new table's edges are at most the old ones and the new edge; it caches both.
+  have hc := caches_impl q t z hz
+  constructor
+  · intro h
+    obtain ⟨upd, hrun, -, hedge⟩ := exists_impl_run_eq_map t q hq
+    rw [hrun, support_map] at hz
+    obtain ⟨a, -, rfl⟩ := hz
+    exact hedge a k (x, y) h
+  · rintro (h | ⟨rfl, he⟩)
+    · exact (lookup_inl_eq_some_iff _ _ _ _).1
+        (hc.2 (t := (k, .inl x)) ((lookup_inl_eq_some_iff _ _ _ _).2 h))
+    · obtain ⟨k, x' | y'⟩ := q
+      · obtain ⟨rfl, rfl⟩ := Prod.mk.inj he
+        exact (lookup_inl_eq_some_iff _ _ _ _).1 hc.1
+      · obtain ⟨rfl, rfl⟩ := Prod.mk.inj he
+        exact (lookup_inr_eq_some_iff _ _ _ _).1 hc.1
 
 end Assay.IdealCipher

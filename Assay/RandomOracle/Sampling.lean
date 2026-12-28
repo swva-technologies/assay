@@ -22,13 +22,16 @@ Bounds used by the game hops of byte-level schemes:
   plus the probability of the event off which that bound holds. Neither needs measurability.
 * `prEvent_uniform_mem_le`, `prEvent_uniform_suffix_mem_le`: a uniform value read injectively as
   bytes, or the last `n` bytes of a uniform byte string, lies in a set `B` with probability at most
-  `|B|` over the number of values.
+  `|B|` over the number of values; `prEvent_uniform_map_mem_le` reads a uniform value injectively
+  into any type and bounds the chance that it lands in a finite set `W`.
+* `one_div_le_div_of_le_mul`: `1 / D ≤ m / E` when `E ≤ m D`.
 * `uniformBytes`: a uniform byte string of a given length.
 * `prEvent_bind_le_add_const`, `prEvent_bind_le_add_const_of_mem_support`,
   `prEvent_bind_bind_or_le`: event bounds that survive a common draw.
 * `measureETVDist_congr_left_of_evalDistEq`, `measureETVDist_congr_right_of_evalDistEq`: total
   variation depends only on the distributions.
-* `run_mapM_map`, `mapM_congr_mem`, `length_forall_of_mem_support_mapM`: lists of steps.
+* `run_mapM_map`, `mapM_congr_mem`, `foldlM_congr_mem`, `length_forall_of_mem_support_mapM`: lists
+  of steps.
 * `draws_first_evalDistEq`: two independent uniform draws commute to the front.
 -/
 
@@ -133,6 +136,25 @@ theorem prEvent_uniform_suffix_mem_le (m n : ℕ) [SampleableType {b : ByteArray
     · rw [Assay.card_byteString, mul_add, pow_add]
       push_cast
       rw [ENNReal.mul_div_mul_left _ _ (by simp) (by simp)]
+
+/-- A uniform draw lands, through an injective map, in `W` with probability at most
+`|W| / |T|`. -/
+theorem prEvent_uniform_map_mem_le {T C : Type} [SampleableType T] [Fintype T] [DecidableEq C]
+    (g : T → C) (hg : Function.Injective g) (W : Finset C) :
+    Pr{let u ← $ᵗ T}[g u ∈ W] ≤ W.card / (Fintype.card T : ENNReal) := by
+  classical
+  rw [SampleableType.prEvent_uniformSample]
+  gcongr
+  exact Finset.card_le_card_of_injOn g (fun u hu => by simpa using hu) hg.injOn
+
+/-- `1 / D ≤ m / E` when `E ≤ m D`. -/
+theorem one_div_le_div_of_le_mul {D m E : ℕ} (hm : 0 < m) (h : E ≤ m * D) :
+    (1 : ENNReal) / D ≤ m / E := by
+  calc (1 : ENNReal) / D = (m * 1 : ENNReal) / (m * D) := by
+        rw [ENNReal.mul_div_mul_left _ _ (by exact_mod_cast hm.ne') (by simp)]
+    _ ≤ m / E := by
+        rw [mul_one]
+        exact ENNReal.div_le_div_left (by exact_mod_cast h) _
 
 /-- A uniform byte string of length `n`. -/
 noncomputable def uniformBytes (n : ℕ) : ProbComp ByteArray := do
@@ -281,6 +303,15 @@ theorem mapM_congr_mem {m : Type → Type} [Monad m] [LawfulMonad m] {α β : Ty
     rw [List.mapM_cons, List.mapM_cons, h a (by simp),
       mapM_congr_mem (l := l) fun b hb => h b (by simp [hb])]
 
+/-- Folds whose steps agree on the list's elements agree. -/
+theorem foldlM_congr_mem {m : Type → Type} [Monad m] {α β : Type} {f g : β → α → m β} :
+    ∀ {l : List α} (b : β), (∀ a ∈ l, ∀ b, f b a = g b a) → l.foldlM f b = l.foldlM g b
+  | [], _, _ => rfl
+  | a :: l, b, h => by
+    rw [List.foldlM_cons, List.foldlM_cons, h a (by simp)]
+    exact congrArg (g b a >>= ·)
+      (funext fun b' => foldlM_congr_mem b' fun a' ha' => h a' (by simp [ha']))
+
 /-- Outputs of a list of steps: as many as the list, each one an output of its step. -/
 theorem length_forall_of_mem_support_mapM {ι α β : Type} {spec : OracleSpec ι}
     (f : α → OracleComp spec β) (P : β → Prop) (hf : ∀ a, ∀ y ∈ support (f a), P y) :
@@ -336,5 +367,37 @@ theorem draws_first_evalDistEq {Z β γ C1 C2 : Type} [SampleableType C1] [Sampl
   refine (OracleComp.EvalDistEq.bind_congr_of_support GQ fun z _ =>
     OracleComp.EvalDistEq.bind_bind_swap B W _).trans ?_
   exact OracleComp.EvalDistEq.bind_bind_swap GQ W _
+
+open Classical in
+/-- **A map with fibres of one size carries the uniform law to the uniform law**: every event of
+`f a`, for a uniform `a`, has its probability for a uniform value. -/
+theorem prEvent_uniformSample_comp_of_card_fiber {α β : Type} [SampleableType α] [Fintype α]
+    [Nonempty α] [SampleableType β] [Fintype β] (f : α → β) {K : ℕ}
+    (hK : ∀ b, (Finset.univ.filter fun a => f a = b).card = K) (E : β → Prop) :
+    Pr{let a ← ($ᵗ α : ProbComp α)}[E (f a)] = Pr{let b ← ($ᵗ β : ProbComp β)}[E b] := by
+  -- Count the preimage of an event fibre by fibre: `|E| K` out of `|β| K`.
+  rw [SampleableType.prEvent_uniformSample, SampleableType.prEvent_uniformSample]
+  have hfib : ∀ s : Finset β, (Finset.univ.filter fun a => f a ∈ s).card = s.card * K := by
+    intro s
+    rw [Finset.card_eq_sum_card_fiberwise (f := f) (t := s) (fun a ha => by simpa using ha)]
+    rw [Finset.sum_congr rfl fun b _ => ?_, Finset.sum_const, smul_eq_mul]
+    rw [← hK b]
+    congr 1
+    ext a
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+    constructor
+    · rintro ⟨-, h⟩; exact h
+    · rintro rfl; exact ⟨by assumption, rfl⟩
+  have hE := hfib (Finset.univ.filter E)
+  have hA := hfib Finset.univ
+  simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hE hA
+  rw [Finset.filter_true_of_mem (fun _ _ => trivial), Finset.card_univ] at hA
+  have hpos : 0 < K := by
+    rcases Nat.eq_zero_or_pos K with h | h
+    · rw [h, Nat.mul_zero] at hA
+      exact absurd hA Fintype.card_ne_zero
+    · exact h
+  rw [hE, hA, Finset.card_univ, Nat.cast_mul, Nat.cast_mul]
+  exact ENNReal.mul_div_mul_right _ _ (by exact_mod_cast hpos.ne') (ENNReal.natCast_ne_top K)
 
 end Assay.RandomOracle

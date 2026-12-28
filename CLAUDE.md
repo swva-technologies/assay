@@ -238,6 +238,7 @@ Assay/
   MultiRound/Vole.lean              The generic VOLEitH proof as a 3-round KnowledgeExtractionFamily; its EUF-NMA bound
   MultiRound/ResponseVole.lean      The same on a committed response function (no ideal VOLE); its EUF-NMA bound
   MultiRound/Padding.lean           Padded prover messages: same round-by-round errors, the challenge still determined
+  MultiRound/Reparse.lean           Raw challenges parsed by the verifier, statements read through a map: same errors
   RandomOracle/ExtraQueries.lean    Extra queries to a lazy random oracle leave the output's law unchanged; their count
   RandomOracle/Routing.lean         A reduction answering through a mirror and a target oracle is a traced random oracle
   RandomOracle/ChosenMessage.lean   The chosen-message experiment as one stateful run; the signer-swap game and its judge
@@ -257,6 +258,12 @@ Assay/
   RandomOracle/FreshTable.lean      The fresh-derivation game's judge is a table game with derivations drawn fresh
   RandomOracle/CachedRun.lean       A run against a caching handler is replayed by answers read from its final cache
   RandomOracle/IdealCipher.lean     The lazily sampled ideal cipher: forward and inverse queries, caching, fresh-hit bound
+  RandomOracle/IdealCipherCommutes.lean The ideal cipher's queries commute (each key's edges as a partial injection)
+  RandomOracle/Commuting.lean       Handlers whose queries commute: extra computations keep the output's law; their query cost
+  RandomOracle/RoutingSide.lean     A router beside a stateful side oracle (an ideal cipher) is a run of the reference handler
+  RandomOracle/TracedRun.lean       Handlers with a trace of their fresh queries; the graph game on a trace, won w.p. ≤ k q² ε
+  RandomOracle/EqualFibres.lean     Maps whose fibres have one size keep the uniform law; byte strings as bits
+  RandomOracle/LogTriple.lean       Triples for programs that keep a log, run on a stateful handler
   RandomOracle/Embed.lean           Embedding a target at a guessed fresh random-oracle query: a forgery's win costs a factor q + 1
   SyncEncoding.lean                 Stateful signatures on encodings of another's keys and signatures: strong unforgeability carries over
   SyncHierarchy.lean                Two-level stateful signatures (outer certifies inner keys): SUF-CMA ≤ outer + Σ over outer epochs of inner

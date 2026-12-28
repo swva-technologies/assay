@@ -2215,6 +2215,82 @@ example {K B : Type} [DecidableEq K] [DecidableEq B] [Fintype B]
       T.card / ((Fintype.card B - (t.1 q.1).length : ℕ) : ENNReal) :=
   Assay.IdealCipher.prEvent_impl_mem_le t q hq T
 
+-- Raw challenges parsed by the verifier, and statements read through a map, keep the
+-- round-by-round knowledge errors.
+example {rounds : ℕ} (games : RoundByRound.KnowledgeExtractionFamily rounds) {S : Type}
+    (g : S → games.Statement) (C : Fin rounds → Type) [∀ round, SampleableType (C round)]
+    (f : (round : Fin rounds) → C round → games.Challenge round) {error : Fin rounds → ENNReal}
+    (h : games.ExtensionalConditions error)
+    (hf : ∀ round (E : games.Challenge round → Prop),
+      Pr{let c ← ($ᵗ C round : ProbComp (C round))}[E (f round c)] =
+        Pr{let c ← games.sampleChallenge round}[E c]) :
+    (games.reparse g C f).ExtensionalConditions error :=
+  games.extensionalConditions_reparse h hf
+
+-- A map whose fibres have one size keeps the uniform law.
+example {α β : Type} [Fintype α] [Fintype β] [SampleableType α] [Nonempty α] [SampleableType β]
+    {f : α → β} {K : ℕ} (h : Assay.EqualFibres f K) (E : β → Prop) :
+    Pr{let a ← ($ᵗ α : ProbComp α)}[E (f a)] = Pr{let b ← ($ᵗ β : ProbComp β)}[E b] :=
+  h.prEvent_uniformSample_comp E
+
+-- Against a commuting handler, extra computations before each query leave the output's law
+-- unchanged.
+open OracleSpec OracleComp in
+example {ι σ α τ : Type} {spec : OracleSpec.{0, 0} ι} {impl : QueryImpl spec (StateT σ ProbComp)}
+    (h : Assay.RandomOracle.Commutes impl) [MeasurableSpace α]
+    (extra : τ → (t : spec.Domain) → OracleComp spec τ)
+    (record : τ → (t : spec.Domain) → spec.Range t → τ) (oa : OracleComp spec α) (r : τ)
+    (s : σ) :
+    𝒟[(simulateQ impl
+        ((simulateQ (Assay.RandomOracle.withExtraState extra record) oa).run' r)).run' s] =
+      𝒟[(simulateQ impl oa).run' s] :=
+  h.evalDist_run'_simulateQ_withExtraState extra record oa r s
+
+-- The lazily sampled ideal cipher, on partial injections, commutes.
+example {K B : Type} [DecidableEq K] [DecidableEq B] [Fintype B] :
+    Assay.RandomOracle.Commutes (Assay.IdealCipher.implFn (K := K) (B := B)) :=
+  Assay.IdealCipher.commutes_implFn
+
+-- A router beside a stateful side oracle, read back through its mirror and side state, is a
+-- run of the reference handler.
+open OracleSpec OracleComp in
+example {ι ι' ιc σ ρ α : Type} [DecidableEq ι] [DecidableEq ι'] {hs : OracleSpec.{0, 0} ι}
+    {ht : OracleSpec.{0, 0} ι'} {hc : OracleSpec.{0, 0} ιc} [∀ t, SampleableType (hs.Range t)]
+    [∀ t, SampleableType (ht.Range t)] (side : (t : ιc) → σ → ProbComp (hc.Range t × σ))
+    (obs : σ → (t : ι) → hs.Range t → σ)
+    (route : Assay.RandomOracle.Mirror hs × σ × ρ → (t : ι) →
+      Option (Σ t' : ι', ht.Range t' ≃ hs.Range t))
+    (record : Assay.RandomOracle.Mirror hs × σ × ρ → ι → ι' → ρ) (decode : ι' → ι)
+    (hdec : ∀ s t t' e, route s t = some ⟨t', e⟩ → decode t' = t)
+    (oa : OracleComp (unifSpec + (hs + hc)) α) (s₀ : Assay.RandomOracle.Mirror hs × σ × ρ)
+    (c₀ : ht.QueryCache) (h₀ : Assay.RandomOracle.RouteInv decode (s₀, c₀)) :
+    (fun z => (z.1.1, z.1.2.1, z.1.2.2.1)) <$>
+        (simulateQ ht.romImpl
+          ((simulateQ (Assay.RandomOracle.routeSideImpl side obs route record) oa).run s₀)).run
+          c₀ =ᵈ
+      (simulateQ (Assay.RandomOracle.sideOracleImpl side obs) oa).run (s₀.1, s₀.2.1) :=
+  Assay.RandomOracle.evalDist_routeSideImpl_run side obs route record decode hdec oa s₀ c₀ h₀
+
+-- The graph game on a trace: an answer's node already a node is hit with probability at most
+-- `k q² ε`.
+open OracleSpec OracleComp in
+example {ι σ N α : Type} {spec : OracleSpec ι} [DecidableEq N]
+    {impl : QueryImpl spec (StateT σ ProbComp)} {rec : spec.Domain → σ → Bool}
+    (nodeIn : spec.Domain → Finset N) (nodeOut : (t : spec.Domain) → spec.Range t → Option N)
+    (Inv : σ → ℕ → Prop) {k : ℕ} (hk1 : 1 ≤ k)
+    (hk : ∀ t, (nodeIn t).card ≤ k) (ε : ENNReal) (hε : ε ≠ ⊤) (q : ℕ)
+    (hstep : ∀ (t : spec.Domain) (s : σ) (n : ℕ), Inv s n →
+      (rec t s = false ∧ ∃ samp : ProbComp (spec.Range t),
+        (impl t).run s = (fun u => (u, s)) <$> samp) ∨
+      (rec t s = true ∧ ∃ (samp : ProbComp (spec.Range t)) (upd : spec.Range t → σ),
+        (impl t).run s = (fun u => (u, upd u)) <$> samp ∧ (∀ u, Inv (upd u) (n + 1)) ∧
+        (n < q → ∀ W : Finset N,
+          Pr{let u ← samp}[∃ m ∈ nodeOut t u, m ∈ W] ≤ W.card * ε)))
+    (oa : OracleComp spec α) (s₀ : σ) (hs₀ : Inv s₀ 0) :
+    Pr{let z ← (simulateQ (Assay.RandomOracle.traced impl rec) oa).run (s₀, [])}[
+      Assay.RandomOracle.NodeFlag nodeIn nodeOut z.2.2 ∧ z.2.2.length ≤ q] ≤
+        k * (q : ENNReal) ^ 2 * ε :=
+  Assay.RandomOracle.prEvent_nodeFlag_le nodeIn nodeOut Inv hk1 hk ε hε q hstep oa s₀ hs₀
 -- A forger's win against the random oracle's value at its output point is `q + 1` times the
 -- win of the reduction that embeds a uniform target at a guessed fresh query.
 example {D R β : Type} [DecidableEq D] [SampleableType R] (q : ℕ)

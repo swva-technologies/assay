@@ -9,6 +9,7 @@
 module
 public import VCVio.OracleComp.QueryTracking.RandomOracle.Commute
 public import VCVio.OracleComp.QueryTracking.RandomOracle.Simulation
+public import VCVio.OracleComp.QueryTracking.Iter
 
 /-!
 # Extra queries to a lazy random oracle are invisible
@@ -40,6 +41,10 @@ then querying `t` leaves the law of its output unchanged
   of the output.
 * `Assay.RandomOracle.isQueryBoundP_simulateQ_withExtra` — with at most `k` extra queries per
   query, a computation making `n` queries makes at most `(k + 1) n`.
+* `Assay.RandomOracle.isQueryBoundP_liftComp_isRight` — a computation lifted beside uniform
+  sampling makes as many queries to the right summand.
+* `Assay.RandomOracle.isQueryBoundP_listFoldlM_const` — a fold makes at most its steps' bound per
+  element.
 -/
 
 @[expose] public section
@@ -214,5 +219,32 @@ theorem isQueryBoundP_simulateQ_withExtra {k : ℕ}
         (fun _ _ => isQueryBoundP_bind_le (n := 0) (m := (k + 1) * n)
           ((isQueryBoundP_query_iff _ _ _).2 fun h' => absurd h' ht) (fun u _ => hrest u)
             (by omega)) (by omega)
+
+omit [DecidableEq ι] [∀ t : spec.Domain, SampleableType (spec.Range t)] in
+/-- Lifting a computation beside uniform sampling keeps its number of queries, counted as the
+queries to the right. -/
+theorem isQueryBoundP_liftComp_isRight {α : Type} (oa : OracleComp spec α) {n : ℕ}
+    (h : IsQueryBoundP oa (fun _ => True) n) :
+    IsQueryBoundP (liftComp oa (unifSpec + spec)) (fun t => t.isRight = true) n := by
+  -- Induction on the program; a query of `spec` is a query to the right.
+  induction oa using OracleComp.inductionOn generalizing n with
+  | pure a => simp
+  | query_bind t k ih =>
+    rw [isQueryBoundP_query_bind_iff] at h
+    rw [liftComp_bind, liftComp_query, bind_map_left]
+    refine (isQueryBoundP_query_bind_iff _ _ _ _).2 ⟨?_, fun u => ?_⟩
+    · simpa using h.1
+    · have := ih u (by simpa using h.2 u)
+      simp only [Sum.isRight_inr, ↓reduceIte]
+      exact this
+
+omit [DecidableEq ι] [∀ t : spec.Domain, SampleableType (spec.Range t)] in
+/-- A fold whose steps make at most `k` queries satisfying `p` makes at most `k` per element. -/
+theorem isQueryBoundP_listFoldlM_const {β γ : Type} {f : β → γ → OracleComp spec β}
+    {p : ι → Prop} [DecidablePred p] {k : ℕ} (h : ∀ b x, IsQueryBoundP (f b x) p k) (b₀ : β)
+    (xs : List γ) : IsQueryBoundP (xs.foldlM f b₀) p (xs.length * k) := by
+  have := isQueryBoundP_listFoldlM h b₀ xs
+  rwa [show (xs.map fun _ => k).sum = xs.length * k by
+    rw [List.map_const', List.sum_replicate, smul_eq_mul]] at this
 
 end Assay.RandomOracle
