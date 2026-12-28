@@ -37,6 +37,8 @@ invariant, so it covers handlers whose answers are not uniform, such as an ideal
 ## Main statements
 
 * `Assay.RandomOracle.map_run_traced` — the traced run, without the trace, is the run.
+* `Assay.RandomOracle.length_trace_le_of_isQueryBoundP` — a traced run records at most as many
+  queries as the program's query bound.
 * `Assay.RandomOracle.caches_traced` — tracing keeps a handler caching.
 * `Assay.RandomOracle.cache_eq_of_mem_trace` — every recorded entry is cached at the end with
   its answer.
@@ -91,6 +93,38 @@ theorem map_run_traced {α : Type} (oa : OracleComp spec α) (s : σ) (tr : Trac
     simp only [bind_map_left]
     refine bind_congr fun z => ?_
     exact ih z.1 z.2 _
+
+/-- **A traced run records at most as many queries as the program makes** among those the
+recorder can select: with at most `q` queries at indices satisfying `P` on every path, and `rec`
+selecting only such queries, the trace grows by at most `q`. -/
+theorem length_trace_le_of_isQueryBoundP (P : spec.Domain → Prop) [DecidablePred P]
+    (hrec : ∀ t s, rec t s = true → P t) {α : Type} (oa : OracleComp spec α) {q : ℕ}
+    (hq : IsQueryBoundP oa P q) (s : σ) (tr : Trace spec) :
+    ∀ z ∈ support ((simulateQ (traced impl rec) oa).run (s, tr)),
+      z.2.2.length ≤ tr.length + q := by
+  -- Induction on the program; a recorded query uses one unit of the budget.
+  induction oa using OracleComp.inductionOn generalizing s tr q with
+  | pure a =>
+    intro z hz
+    simp only [simulateQ_pure, StateT.run_pure, support_pure, Set.mem_singleton_iff] at hz
+    subst hz
+    exact Nat.le_add_right _ _
+  | query_bind t k ih =>
+    intro z hz
+    rw [isQueryBoundP_query_bind_iff] at hq
+    simp only [simulateQ_query_bind, StateT.run_bind, mem_support_bind_iff] at hz
+    obtain ⟨y, hy, hz⟩ := hz
+    erw [traced_run, support_map] at hy
+    obtain ⟨y', -, rfl⟩ := hy
+    have h := ih y'.1 (hq.2 y'.1) _ _ z hz
+    simp only [OracleQuery.input_query] at h
+    by_cases hr : rec t s = true
+    · have hP := hrec t s hr
+      have hpos : 0 < q := hq.1.resolve_left (not_not.2 hP)
+      simp only [hr, ↓reduceIte, List.length_cons, hP] at h
+      omega
+    · simp only [hr, Bool.false_eq_true, ↓reduceIte] at h
+      split_ifs at h <;> omega
 
 /-- **Tracing keeps a handler caching**, in the cache of the inner state. -/
 theorem caches_traced {cacheOf : σ → spec.QueryCache} (himpl : Caches impl cacheOf) :
