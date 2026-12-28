@@ -2139,6 +2139,13 @@ example {σ : ℝ} (hσ : 0 < σ) (μ : ℝ) :
     Assay.Karney.karneyUniform σ μ = LatticeCrypto.discreteGaussianMeasure σ μ :=
   Assay.Karney.karneyUniform_eq_discreteGaussianMeasure hσ μ
 
+-- Independent coordinates within `τ` of Karney's sampler: vectors within `n τ` of `D_σ^n`.
+example {σ : ℝ} (hσ : 0 < σ) (ν : MeasureTheory.Measure ℤ)
+    [MeasureTheory.IsProbabilityMeasure ν] {τ : ENNReal}
+    (hν : ν.statEDist (Assay.Karney.karney σ 0) ≤ τ) (n : ℕ) :
+    (Assay.Karney.iidVec ν n).statEDist (Assay.GaussianShift.gaussianVec σ n) ≤ n * τ :=
+  Assay.Karney.statEDist_iidVec_gaussianVec_le hσ ν hν n
+
 -- Automorphisms: `X ↦ X^g`, then a key switch back to `s`, gives the automorphism of the phase
 -- plus the noise `∑ d_r e_r - aut g s · δ`.
 example {R : Type} [CommRing R] {n g : ℕ} (hg : Odd g) {ι : Type} {t : Finset ι}

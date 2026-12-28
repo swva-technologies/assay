@@ -26,6 +26,7 @@ public import Assay.Problem.FloodSwap
 public import Assay.Problem.GaussianTail
 public import Assay.Problem.Karney
 public import Assay.Problem.KarneyTrials
+public import Assay.Problem.KarneyVec
 
 /-!
 # The problem library
@@ -89,6 +90,9 @@ maps, regular supports) are in `Assay.Hardness`, which builds without VCVio.
 * `Assay.Problem.KarneyTrials` — its Bernoulli trials by von Neumann's method on uniform reals
   succeed with probability `e^(-f x)` (`runLaw_eq_bernoulli`), so the whole sampler on uniform
   reals is exact (`karneyUniform_eq_discreteGaussianMeasure`).
+* `Assay.Problem.KarneyVec` — total variation adds over independent coordinates, so coordinates
+  within `τ` of Karney's sampler give vectors within `n τ` of `D_σ^n`
+  (`statEDist_iidVec_gaussianVec_le`).
 
 No problem here is assumed hard. A security statement names the solver whose success bounds an
 adversary's; reading it as security needs the assumption that the problem is hard *on that

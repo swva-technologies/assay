@@ -1190,7 +1190,10 @@ reductions between them. The deterministic definitions they use live in
   of the number of passes is a Bernoulli trial of probability `e^(-f x)`
   (`runLaw_eq_bernoulli`), and the sampler on uniform reals is exact
   (`karneyUniform_eq_discreteGaussianMeasure`). Implementations compute in floating
-  point; that gap is not modelled here.
+  point; that gap is not modelled here, but a per-coordinate total-variation bound `τ`
+  against Algorithm D gives vectors within `n τ` of `D_σ^n`, since total variation adds
+  over independent coordinates (`statEDist_iidVec_gaussianVec_le`), which is the
+  hypothesis of the flooding bounds for floods close to the Gaussian.
 - **Random self-reducibility** (`Problem/GroupAction.lean`):
   `prEvent_gaRerandomise` and `prEvent_canonRerandomise`: for a fixed base
   point, a solver that succeeds with probability `ε` on random instances of

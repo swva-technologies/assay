@@ -292,6 +292,7 @@ Assay/
   Problem/GaussianTail.lean         Samplers within any relative error of a full-support distribution; IND-CPA^D for a flood TV-close to the Gaussian
   Problem/Karney.lean               Karney's Algorithm D with exact Bernoulli trials: exactly the discrete Gaussian D_{σ,μ}
   Problem/KarneyTrials.lean         Its trials (Algorithms G, H, B) by von Neumann's method on uniform reals: exact, so the sampler is
+  Problem/KarneyVec.lean            Independent coordinates: TV adds; coordinates within τ of Karney give vectors within n τ of D_σ^n
   Kat.lean                          Import file of the known-answer-test harness (no Mathlib)
   Kat/Hex.lean                      Hexadecimal decoding and encoding, decode_encode
   Kat/Bytes.lean                    ByteArray lemmas: folding ++, get! inside and after a prefix, suffixes, block slices, blocks of a concatenation (of arrays and of lists), slices of a concatenation, prefixes and suffixes of known length, cancelling parts of equal length; entries of concatenations and built arrays, folds keeping a size or an invariant, nibbles, blocks of a row-by-row layout; slice updates (pointwise); upper-triangular offsets (triIndex)
