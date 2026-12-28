@@ -946,6 +946,22 @@ example {Z R ι M PK SK S T α : Type} [DecidableEq ι] {hs : OracleSpec ι}
           (Assay.RandomOracle.signerReduction keygen A B main judge) :=
   Assay.RandomOracle.signerGame_le_chalAdvantage keygen A B D₀ D₁ main judge
 
+-- Swapping a signer that samples from a secret-keyed family costs the keyed advantage of the
+-- named reduction, which sees only the public key.
+example {Z R ι M PK SK S T α : Type} [DecidableEq ι] {hs : OracleSpec ι}
+    [∀ t, SampleableType (hs.Range t)] (keygen : ProbComp (PK × SK))
+    (A : PK → M → hs.QueryCache → ProbComp (Z × T))
+    (B : PK → M → T → R → ProbComp (S × hs.QueryCache)) (D₀ D₁ : PK × SK → Z → ProbComp R)
+    (main : PK → OracleComp ((unifSpec + hs) + (M →ₒ S)) α)
+    (judge : PK → α → QueryLog (M →ₒ S) → OracleComp (unifSpec + hs) Bool) :
+    Pr{let b ← Assay.RandomOracle.signerGame keygen
+        (Assay.RandomOracle.keyedSamplingSigner A B D₀) main judge}[b = true] ≤
+      Pr{let b ← Assay.RandomOracle.signerGame keygen
+          (Assay.RandomOracle.keyedSamplingSigner A B D₁) main judge}[b = true] +
+        Assay.RandomOracle.keyedChalAdvantage keygen D₀ D₁
+          (Assay.RandomOracle.keyedSignerReduction A B main judge) :=
+  Assay.RandomOracle.signerGame_le_keyedChalAdvantage keygen A B D₀ D₁ main judge
+
 -- The views of keyed trees with marked paths look ideal, depth by depth, at the keyed
 -- generator's challenge advantages of the named relays.
 example {K X Y Z : Type} [SampleableType K] (T : Z → Assay.RandomOracle.KeyedTree K X Y)

@@ -650,6 +650,11 @@ steps, stated once.
   adaptive). A signer that draws one sample of `D z` per signature (`samplingSigner`) is swapped
   for the same signer on `D'` at the cost of the challenge advantage of a named reduction that
   runs the whole game (`signerGame_le_chalAdvantage`), with no hybrid over the signatures.
+  When the family uses the secret key, as an honest signer's draws do, the keyed challenge game
+  draws the key pair and gives the adversary only the public key (`keyedChalGame`), and the
+  signer finishing without the secret key (`keyedSamplingSigner`) is swapped at the cost of the
+  keyed advantage of a reduction that never sees it (`signerGame_le_keyedChalAdvantage`). Its
+  advantage is the quantity a many-sample decisional assumption on signatures makes small.
   Relaying challenges (`chalAdvantage_eq_chalRelay`) and chaining families
   (`prEvent_chalGame_le_sum`) move between generators, such as a generator's levels.
   For a GGM tree punctured at hidden leaves (`RandomOracle/KeyedTree.lean`), the view the
