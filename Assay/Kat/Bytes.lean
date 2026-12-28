@@ -211,6 +211,20 @@ theorem getElem!_append_of_lt {a b : ByteArray} {j : Nat} (h : j < a.size) :
   rw [getElem!_pos (a ++ b) j (by rw [ByteArray.size_append]; omega), getElem!_pos a j h,
     ByteArray.getElem_append_left h]
 
+/-- An entry of a slice of a byte array, in range or not. -/
+theorem getElem!_extract_bytes (b : ByteArray) (o e i : Nat) :
+    (b.extract o e)[i]! = if o + i < e then b[o + i]! else 0 := by
+  by_cases h1 : i < (b.extract o e).size
+  · rw [getElem!_pos _ i h1, ByteArray.getElem_extract]
+    simp only [ByteArray.size_extract] at h1
+    rw [getElem!_pos b _ (by omega)]
+    simp only [show o + i < e by omega, ↓reduceIte]
+  · rw [getElem!_neg _ i h1]
+    simp only [ByteArray.size_extract, Nat.not_lt] at h1
+    split
+    · rw [getElem!_neg b _ (by omega)]
+    · rfl
+
 /-- Entries of a concatenation after the split are the second part's. -/
 theorem getElem!_append_size_add (a b : ByteArray) (j : Nat) : (a ++ b)[a.size + j]! = b[j]! := by
   by_cases h : j < b.size
@@ -227,6 +241,11 @@ theorem ext_getElem! {a b : ByteArray} (hs : a.size = b.size)
   refine Array.ext hs fun j h1 h2 => ?_
   have := h j h1
   rwa [getElem!_pos (ByteArray.mk a) j h1, getElem!_pos (ByteArray.mk b) j (hs ▸ h1)] at this
+
+/-- An array of `n` equal bytes has `n` bytes. -/
+@[simp] theorem size_mk_replicate (n : Nat) (x : UInt8) :
+    (ByteArray.mk (Array.replicate n x)).size = n :=
+  Array.size_replicate
 
 /-- An array of zeros reads zero everywhere. -/
 theorem getElem!_replicate_zero (n j : Nat) : (ByteArray.mk (Array.replicate n 0))[j]! = 0 := by
@@ -285,6 +304,30 @@ theorem uint8_nibbles_split : ∀ a b : Fin 16,
     ((a.val.toUInt8 ||| (b.val.toUInt8 <<< (4 : UInt8))) &&& (0xf : UInt8)) = a.val.toUInt8 ∧
     ((a.val.toUInt8 ||| (b.val.toUInt8 <<< (4 : UInt8))) >>> (4 : UInt8)) = b.val.toUInt8 := by
   decide
+
+/-- The low nibble of a byte as a number: the byte modulo `16`. -/
+theorem uint8_toNat_and_0xf (x : UInt8) : (x &&& (0xf : UInt8)).toNat = x.toNat % 16 := by
+  rw [UInt8.toNat_and, show (UInt8.toNat 0xf) = 2 ^ 4 - 1 from rfl,
+    Nat.and_two_pow_sub_one_eq_mod]
+
+/-- The low nibble of a byte is below `16`, as a number. -/
+theorem uint8_toNat_and_0xf_lt (x : UInt8) : (x &&& (0xf : UInt8)).toNat < 16 := by
+  rw [uint8_toNat_and_0xf]
+  exact Nat.mod_lt _ (by decide)
+
+/-- Packing the low nibbles of `a` and `b` into one byte and splitting it again gives them
+back. -/
+theorem uint8_pack_nibbles (a b : UInt8) :
+    ((a &&& (0xf : UInt8)) ||| ((b &&& (0xf : UInt8)) <<< (4 : UInt8))) &&& (0xf : UInt8) =
+        a &&& (0xf : UInt8) ∧
+      ((a &&& (0xf : UInt8)) ||| ((b &&& (0xf : UInt8)) <<< (4 : UInt8))) >>> (4 : UInt8) =
+        b &&& (0xf : UInt8) := by
+  -- Each low nibble is the byte of a number below `16`; check those `16 × 16` pairs.
+  have h : ∀ x : UInt8, x &&& (0xf : UInt8) =
+      (⟨(x &&& (0xf : UInt8)).toNat, uint8_toNat_and_0xf_lt x⟩ : Fin 16).val.toUInt8 :=
+    fun x => by simp
+  rw [h a, h b]
+  exact uint8_nibbles_split _ _
 
 /-! ## Blocks of a layout -/
 
