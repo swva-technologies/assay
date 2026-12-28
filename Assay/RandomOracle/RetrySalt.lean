@@ -295,6 +295,7 @@ section Hidden
 
 variable {K : ℕ}
 
+/-- The all-zero salt, so that vectors of salts have a default entry. -/
 instance : Inhabited (SaltK k) := ⟨⟨⟨Array.replicate k 0⟩, by simp [ByteArray.size]⟩⟩
 
 variable (k K) in
@@ -930,6 +931,7 @@ def writeHiddenL (msg : ByteArray) (σs : List (SaltK k)) (ts : List R)
   (σs.zip ts).foldl (fun c p => c.cacheQuery (.inl (msg ++ p.1.val)) p.2) c
 
 omit [SampleableType R] [∀ t, SampleableType (hs₂.Range t)] in
+/-- The hidden writes at a vector of salts are the writes at its list of entries, in order. -/
 theorem writeHidden_eq_writeHiddenL (msg : ByteArray) (σ : HiddenSalts k K) (ts : List R)
     (c : (retrySpec R hs₂).QueryCache) :
     writeHidden msg σ ts c = writeHiddenL msg σ.toList ts c :=
