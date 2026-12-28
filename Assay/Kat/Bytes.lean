@@ -16,7 +16,8 @@ that read fields back out of a scheme's byte encodings: folding `++` from an acc
 reading a byte (`get!`) inside or after a prefix, the prefix or suffix of a concatenation, a slice of
 equal-length blocks as the concatenation of its blocks, cancelling a prefix or a suffix of
 known length, entries of concatenations and of built arrays, folds of steps that keep the size
-or an invariant, nibbles of a byte, and the blocks of a row-by-row layout.
+or an invariant, nibbles of a byte, the blocks of a row-by-row layout, slice updates
+(`pointwise`), and the offsets of an upper-triangular layout stored row by row (`triIndex`).
 -/
 
 @[expose] public section
@@ -321,5 +322,132 @@ theorem mul_add_inj {o i j i' j' : Nat} (hj : j < o) (hj' : j' < o)
 theorem mul_add_lt_mul {o d i j : Nat} (hi : i < d) (hj : j < o) : i * o + j < d * o := by
   have := block_end_le (m := o) hi
   omega
+
+/-! ## Slice updates -/
+
+/-- Replace `a[off + k]` by `g k a[off + k]` for `k < len`. -/
+@[inline] def pointwise (a : ByteArray) (off len : Nat) (g : Nat → UInt8 → UInt8) : ByteArray :=
+  Nat.fold len (fun k _ acc => acc.set! (off + k) (g k acc[off + k]!)) a
+
+/-- `pointwise` keeps the size. -/
+@[simp] theorem size_pointwise (a : ByteArray) (off len : Nat) (g : Nat → UInt8 → UInt8) :
+    (pointwise a off len g).size = a.size := by
+  induction len with
+  | zero => simp [pointwise]
+  | succ n ih => simp only [pointwise, Nat.fold_succ] at ih ⊢; simp [ih]
+
+/-- `pointwise` changes exactly its slice. -/
+theorem getElem!_pointwise (a : ByteArray) (off len : Nat) (g : Nat → UInt8 → UInt8)
+    (h : off + len ≤ a.size) (j : Nat) :
+    (pointwise a off len g)[j]! = if off ≤ j ∧ j < off + len then g (j - off) a[j]! else a[j]! := by
+  -- Induction on the length: step `n` writes entry `off + n`, untouched before.
+  induction len generalizing j with
+  | zero => simp only [pointwise, Nat.fold_zero]; split <;> first | rfl | omega
+  | succ n ih =>
+    have ih' := ih (by omega)
+    simp only [pointwise, Nat.fold_succ] at ih' ⊢
+    have hs :
+        off + n < (Nat.fold n (fun k _ acc => acc.set! (off + k) (g k acc[off + k]!)) a).size := by
+      have := size_pointwise a off n g; simp only [pointwise] at this; omega
+    rw [ByteArray.getElem!_set! _ _ _ _ hs, ih' (off + n), ih' j]
+    by_cases hj : off + n = j
+    · subst hj; simp
+    · simp only [hj, ite_false]
+      by_cases h1 : off ≤ j ∧ j < off + n
+      · simp [h1, show off ≤ j ∧ j < off + (n + 1) from ⟨h1.1, by omega⟩]
+      · have : ¬ (off ≤ j ∧ j < off + (n + 1)) := by omega
+        simp [h1, this]
+
+/-! ## Upper-triangular layouts -/
+
+/-- The number of entries of an upper-triangular `k × k` matrix. -/
+def triangle (k : Nat) : Nat := k * (k + 1) / 2
+
+/-- The offset of entry `(i, j)`, `i ≤ j`, of an upper-triangular `d × d` matrix stored row
+by row, counted in entries. -/
+@[inline] def triIndex (d i j : Nat) : Nat := i * d - i * (i - 1) / 2 + (j - i)
+
+/-- The offset of row `i` of an upper-triangular `d × d` matrix stored row by row: the rows
+before it hold `d, d - 1, …, d - i + 1` entries. -/
+def triRow (d : Nat) : Nat → Nat
+  | 0 => 0
+  | i + 1 => triRow d i + (d - i)
+
+/-- Twice the row offset: `2 · triRow d i = 2 i d - i (i - 1)`. -/
+theorem two_mul_triRow {d i : Nat} (h : i ≤ d) : 2 * triRow d i + i * (i - 1) = 2 * i * d := by
+  -- Each step adds `2 (d - i)` on the left and `2 i + 2 d - 2 i` on the right.
+  induction i with
+  | zero => simp [triRow]
+  | succ i ih =>
+    have ih := ih (by omega)
+    simp only [triRow, Nat.add_sub_cancel]
+    have e1 : (i + 1) * i = i * (i - 1) + 2 * i := by
+      cases i with
+      | zero => rfl
+      | succ k => simp only [Nat.add_sub_cancel, Nat.mul_succ, Nat.succ_mul]; omega
+    have e2 : 2 * (i + 1) * d = 2 * i * d + 2 * d := by
+      rw [Nat.mul_add, Nat.add_mul, Nat.mul_one]
+    rw [e1, e2]; omega
+
+/-- The product of consecutive numbers is even. -/
+theorem mul_pred_mod_two (i : Nat) : i * (i - 1) % 2 = 0 := by
+  rw [Nat.mul_mod]
+  rcases Nat.mod_two_eq_zero_or_one i with h | h
+  · simp [h]
+  · have : (i - 1) % 2 = 0 := by omega
+    simp [this]
+
+/-- The closed form `triIndex` is the row offset plus the column within the row. -/
+theorem triIndex_eq {d i j : Nat} (h : i ≤ d) : triIndex d i j = triRow d i + (j - i) := by
+  have h2 := two_mul_triRow (d := d) h
+  have heven := mul_pred_mod_two i
+  have hm : 2 * i * d = 2 * (i * d) := Nat.mul_assoc ..
+  unfold triIndex
+  omega
+
+/-- Row offsets increase. -/
+theorem triRow_mono {d a b : Nat} (h : a ≤ b) : triRow d a ≤ triRow d b := by
+  induction b with
+  | zero => simp at h; subst h; exact Nat.le_refl _
+  | succ b ih =>
+    rcases Nat.eq_or_lt_of_le h with rfl | h
+    · exact Nat.le_refl _
+    · simp only [triRow]; have := ih (by omega); omega
+
+/-- An entry of row `a` lies before row `a + 1`. -/
+theorem triIndex_lt_triRow_succ {d a b : Nat} (hab : a ≤ b) (hb : b < d) :
+    triIndex d a b < triRow d (a + 1) := by
+  rw [triIndex_eq (by omega)]; simp only [triRow]; omega
+
+/-- Distinct upper-triangular entries have distinct offsets. -/
+theorem triIndex_inj {d a b a' b' : Nat} (hab : a ≤ b) (hb : b < d) (hab' : a' ≤ b')
+    (hb' : b' < d) (h : triIndex d a b = triIndex d a' b') : a = a' ∧ b = b' := by
+  -- An earlier row ends before a later one starts; within a row the column decides.
+  have e1 := triIndex_eq (j := b) (show a ≤ d by omega)
+  have e2 := triIndex_eq (j := b') (show a' ≤ d by omega)
+  have l1 := triIndex_lt_triRow_succ hab hb
+  have l2 := triIndex_lt_triRow_succ hab' hb'
+  rcases Nat.lt_trichotomy a a' with h' | rfl | h'
+  · have := triRow_mono (d := d) (show a + 1 ≤ a' by omega); omega
+  · omega
+  · have := triRow_mono (d := d) (show a' + 1 ≤ a by omega); omega
+
+/-- The `d` rows hold `triangle d = d (d + 1) / 2` entries. -/
+theorem triRow_self (d : Nat) : triRow d d = triangle d := by
+  have h2 := two_mul_triRow (Nat.le_refl d)
+  have hm : 2 * d * d = 2 * (d * d) := Nat.mul_assoc ..
+  have e : d * (d + 1) = d * d + d := Nat.mul_succ ..
+  have hd : d * d = d * (d - 1) + d := by
+    cases d with
+    | zero => rfl
+    | succ k => simp only [Nat.add_sub_cancel, Nat.mul_succ]
+  unfold triangle
+  omega
+
+/-- Every upper-triangular entry lies within the `triangle d` entries. -/
+theorem triIndex_lt_triangle {d a b : Nat} (hab : a ≤ b) (hb : b < d) :
+    triIndex d a b < triangle d :=
+  Nat.lt_of_lt_of_le (triIndex_lt_triRow_succ hab hb)
+    (triRow_self d ▸ triRow_mono (by omega))
 
 end Assay.Kat.Bytes

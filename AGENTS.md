@@ -277,7 +277,7 @@ Assay/
   Problem/GaussianRenyi.lean        Shifting D_σ^n by c: divergence exp(‖c‖²/σ²); IND-CPA^D with √(K^qD - 1) for a near-Gaussian flood
   Kat.lean                          Import file of the known-answer-test harness (no Mathlib)
   Kat/Hex.lean                      Hexadecimal decoding and encoding, decode_encode
-  Kat/Bytes.lean                    ByteArray lemmas: folding ++, get! inside and after a prefix, suffixes, block slices, blocks of a concatenation (of arrays and of lists), slices of a concatenation, prefixes and suffixes of known length, cancelling parts of equal length; entries of concatenations and built arrays, folds keeping a size or an invariant, nibbles, blocks of a row-by-row layout
+  Kat/Bytes.lean                    ByteArray lemmas: folding ++, get! inside and after a prefix, suffixes, block slices, blocks of a concatenation (of arrays and of lists), slices of a concatenation, prefixes and suffixes of known length, cancelling parts of equal length; entries of concatenations and built arrays, folds keeping a size or an invariant, nibbles, blocks of a row-by-row layout; slice updates (pointwise); upper-triangular offsets (triIndex)
   Kat/Rsp.lean                      `.rsp` records, the signature-test fields, rendering
   Kat/Harness.lean                  NIST harness seeds and messages; randomness sources, draw_ofExpansion
   Kat/Scheme.lean                   SignatureScheme: sizes, randomness, keygen, sign, verify, rejection cases
