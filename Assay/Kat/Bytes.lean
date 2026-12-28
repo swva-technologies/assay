@@ -242,6 +242,11 @@ theorem ext_getElem! {a b : ByteArray} (hs : a.size = b.size)
   have := h j h1
   rwa [getElem!_pos (ByteArray.mk a) j h1, getElem!_pos (ByteArray.mk b) j (hs ▸ h1)] at this
 
+/-- An array of `n` equal bytes has `n` bytes. -/
+@[simp] theorem size_mk_replicate (n : Nat) (x : UInt8) :
+    (ByteArray.mk (Array.replicate n x)).size = n :=
+  Array.size_replicate
+
 /-- An array of zeros reads zero everywhere. -/
 theorem getElem!_replicate_zero (n j : Nat) : (ByteArray.mk (Array.replicate n 0))[j]! = 0 := by
   by_cases h : j < n
