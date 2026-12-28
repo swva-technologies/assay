@@ -49,7 +49,8 @@ variable {α β γ : Type}
 
 open Classical in
 /-- Precomposing with a bijection keeps the fibres' size. -/
-theorem EqualFibres.comp_equiv [Fintype α] [Fintype β] {f : β → γ} {K : ℕ} (h : EqualFibres f K) (e : α ≃ β) :
+theorem EqualFibres.comp_equiv [Fintype α] [Fintype β] {f : β → γ} {K : ℕ} (h : EqualFibres f K)
+    (e : α ≃ β) :
     EqualFibres (f ∘ e) K := by
   intro c
   rw [← h c]
@@ -70,7 +71,8 @@ theorem EqualFibres.equiv_comp [Fintype α] {f : α → β} {K : ℕ} (h : Equal
 
 open Classical in
 /-- The first projection of a product has fibres of `|β|` elements. -/
-theorem equalFibres_fst [Fintype α] [Fintype β] : EqualFibres (Prod.fst : α × β → α) (Fintype.card β) := by
+theorem equalFibres_fst [Fintype α] [Fintype β] :
+    EqualFibres (Prod.fst : α × β → α) (Fintype.card β) := by
   intro a
   rw [← Finset.card_univ (α := β)]
   refine (Finset.card_bij (fun x _ => x.2) (by simp) ?_ ?_)
@@ -136,7 +138,8 @@ theorem byteStringBitsEquiv_apply (n : ℕ) (b : {b : ByteArray // b.size = n}) 
     byteStringBitsEquiv n b i = (ofLE b.1).testBit i := rfl
 
 /-- **A map with fibres of one size keeps the uniform law.** -/
-theorem EqualFibres.prEvent_uniformSample_comp [Fintype α] [Fintype β] [SampleableType α] [Nonempty α] [SampleableType β]
+theorem EqualFibres.prEvent_uniformSample_comp [Fintype α] [Fintype β] [SampleableType α]
+    [Nonempty α] [SampleableType β]
     {f : α → β} {K : ℕ} (h : EqualFibres f K) (E : β → Prop) :
     Pr{let a ← ($ᵗ α : ProbComp α)}[E (f a)] = Pr{let b ← ($ᵗ β : ProbComp β)}[E b] := by
   classical

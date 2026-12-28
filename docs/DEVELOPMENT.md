@@ -680,6 +680,31 @@ steps, stated once.
   its answers (`caches_impl`), so runs against it replay from the final table, and a fresh answer
   lands in a set `T` with probability at most `|T| / (|B| - n)` (`prEvent_impl_mem_le`), which
   VCVio's hazard bound sums over a query-bounded run.
+- **Commuting handlers** (`RandomOracle/Commuting.lean`, `RandomOracle/IdealCipherCommutes.lean`).
+  A stateful handler commutes when two queries in either order give their answers and the final
+  state one joint law (`Commutes`). The lazy random oracle commutes, and so does the ideal cipher
+  once each key's edges are read as a partial injection (`commutes_implFn`; the list cipher maps
+  onto it, `map_step_run`). Against a commuting handler, extra computations run before each query
+  (`withExtraState`) leave the law of the output unchanged
+  (`Commutes.evalDist_run'_simulateQ_withExtraState`), so a reduction can fix values, such as the
+  cipher calls behind a commitment, before its adversary would.
+- **A trace of the fresh queries** (`RandomOracle/TracedRun.lean`). `traced impl rec` records the
+  queries that `rec` selects, with their answers and in order, beside the handler's state; it keeps
+  a handler caching and records at most the program's query bound. Read as a graph game
+  (`NodeFlag`: an answer whose node was already a node of an earlier query, or of its own), it is
+  won with probability at most `k q² ε` when each fresh answer lands in a set `W` of nodes with
+  probability at most `|W| · ε` (`prEvent_nodeFlag_le`), a hypothesis stated through an invariant
+  on the handler's own state, so that it covers the ideal cipher's non-uniform answers.
+- **A router beside a side oracle** (`RandomOracle/RoutingSide.lean`). The router of
+  `RandomOracle/Routing.lean` beside a stateful handler for a third family of oracles, with an
+  observer that writes each fresh hash answer into the side state, so that one trace holds the
+  answers of both; read back through its mirror and side state, its run is a run of the reference
+  handler (`evalDist_routeSideImpl_run`).
+- **Supporting lemmas.** `RandomOracle/LogTriple.lean` composes triples for programs that keep a
+  log while they query a stateful handler; `RandomOracle/EqualFibres.lean` shows that a parse with
+  fibres of one size keeps the uniform law; `MultiRound/Reparse.lean` gives a protocol raw
+  challenges, parsed by the verifier, and statements read through a map, with the same
+  round-by-round errors.
 
 A scheme fits the generic proof by giving its field, its blocks `ι` (the leaf labels read
 through its basis) and its constraint polynomials, and by proving that its reference
