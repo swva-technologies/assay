@@ -802,6 +802,40 @@ example {ι₁ ι₂ : Type} {hs₁ : OracleSpec.{0, 0} ι₁} {hs₂ : OracleSp
             z.1.1.1 = true ∧ ∃ t, z.1.1.2 t ≠ none ∧ z.1.2.1.1 t ≠ none] :=
   Assay.RandomOracle.signerGame_progSigner_le keygen sim main judge
 
+-- Salt-retry signing: the chosen-message game is the programming simulator's, up to repeated or
+-- known salts, hidden rejected digests and the core's simulation distance.
+example {R X : Type} [SampleableType R] {ι₂ : Type} [DecidableEq ι₂] {hs₂ : OracleSpec.{0, 0} ι₂}
+    [∀ t, SampleableType (hs₂.Range t)] {k K : ℕ} {S PK SK A : Type} (keygen : ProbComp (PK × SK))
+    (verify : PK → ByteArray → S →
+      OracleComp (unifSpec + Assay.RandomOracle.retrySpec R hs₂) Bool)
+    (init : PK → SK → ProbComp A) (attempt : PK → SK → A → R → Option (ProbComp X))
+    (enc : X → Assay.RandomOracle.SaltK k → S) (fail : S)
+    (draw : PK → ByteArray → ProbComp (S × Option (ByteArray × R))) {δ : ENNReal}
+    (hδ : ∀ pk sk, (pk, sk) ∈ support keygen → ∀ msg,
+      letI : MeasurableSpace (S × Option (ByteArray × R)) := ⊤
+      measureETVDist ((fun z => (z.1, z.2.2)) <$>
+        Assay.RandomOracle.retryCore (init pk sk) (attempt pk sk) enc fail K msg)
+        (draw pk msg) ≤ δ)
+    (main : PK → OracleComp (Assay.RandomOracle.CmaSpec R hs₂ S) (ByteArray × S)) {qS qH qV : ℕ}
+    (hS : ∀ pk, (main pk).IsQueryBoundP (fun t =>
+      Assay.RandomOracle.cmaSignQuery (Assay.RandomOracle.retrySpec R hs₂) ByteArray S t = true)
+        qS)
+    (hH : ∀ pk, (main pk).IsQueryBoundP (fun t =>
+      Assay.RandomOracle.cmaHashQuery (Assay.RandomOracle.retrySpec R hs₂) ByteArray S t = true)
+        qH)
+    (hV : ∀ pk msg sig, (verify pk msg sig).IsQueryBoundP (fun t => t.isRight = true) qV) :
+    𝒟[Assay.RandomOracle.cmaExperiment keygen verify
+        (Assay.RandomOracle.realSigner fun pk sk =>
+          Assay.RandomOracle.retrySign (init pk sk) (attempt pk sk) enc fail K) main] {true} ≤
+      𝒟[Assay.RandomOracle.cmaExperiment keygen verify
+          (fun pk _ => Assay.RandomOracle.progSigner
+            (Assay.RandomOracle.retrySim (hs₂ := hs₂) (draw pk))) main] {true} +
+        (qS * (K.choose 2 / Fintype.card (Assay.RandomOracle.SaltK k)) +
+          (qS * qH + qS.choose 2 * K) * (K / Fintype.card (Assay.RandomOracle.SaltK k))) +
+        qS * (K * ((qH + qV + qS) / Fintype.card (Assay.RandomOracle.SaltK k))) + qS * δ :=
+  Assay.RandomOracle.cmaExperiment_retrySign_le keygen verify init attempt enc fail draw hδ main
+    hS hH hV
+
 -- A collision among the selected queries of a lazy random oracle has probability at most q² ε.
 example {ι N : Type} {spec : OracleSpec.{0, 0} ι} [DecidableEq N] [DecidableEq ι]
     [∀ t, SampleableType (spec.Range t)]

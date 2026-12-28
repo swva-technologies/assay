@@ -245,6 +245,7 @@ Assay/
   RandomOracle/Salt.lean            A fresh uniform salt per signature: the salted oracle is private and fresh
   RandomOracle/SignerHop.lean       Signers close in total variation (cost per cache entry) give close experiments
   RandomOracle/Overlay.lean         A programming signer: the overlay forger, plus the judge hitting a programmed input
+  RandomOracle/RetrySalt.lean       Signing by retrying salts: the chosen-message game down to the programming simulator's
   RandomOracle/CacheCollision.lean  Collisions among selected random-oracle answers: at most q² ε
   RandomOracle/Sampling.lean        Uniform samples in a set of byte strings; total variation after a common prefix; the slices of a uniform string; a fixed mask keeps it uniform
   RandomOracle/ChallengeOracle.lean Multi-query challenge oracles; swapping a signer's sampled distribution costs one named reduction's advantage

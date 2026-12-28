@@ -621,7 +621,8 @@ steps, stated once.
   (`card_affineHash_collision_le`).
 - **Chosen-message game hops for a byte-level scheme** (`RandomOracle/ChosenMessage.lean`,
   `RandomOracle/Salt.lean`, `RandomOracle/SignerHop.lean`, `RandomOracle/Overlay.lean`,
-  `RandomOracle/CacheCollision.lean`, `RandomOracle/Sampling.lean`). The chosen-message experiment is one stateful run
+  `RandomOracle/CacheCollision.lean`, `RandomOracle/Sampling.lean`,
+  `RandomOracle/RetrySalt.lean`). The chosen-message experiment is one stateful run
   (`cmaExperiment`): hash queries from the random oracle's cache, signing queries by a signer on
   that cache (`unforgeableAdvantage_eq_cmaExperiment` for the scheme's own signer). Three hops
   bring a scheme's signer down to a simulator that never sees the secret key. A uniform salt per
@@ -633,7 +634,12 @@ steps, stated once.
   no-message game, plus the chance that the judge accepts after asking a programmed input
   (`signerGame_progSigner_le`). A scheme bounds that chance by a collision among the answers on
   the way to the programmed point (`prEvent_nodeCollision_le`, at most `q² ε`). The step from
-  the scheme's signer to the simulator (zero knowledge) is the scheme's to prove or assume. For
+  the scheme's signer to the simulator (zero knowledge) is the scheme's to prove or assume. A
+  signer that retries fresh salts until its core accepts, at most `K` times
+  (`retrySign`), reaches the programming simulator's experiment given only that its core is
+  close to the simulator per signature (`cmaExperiment_retrySign_le`): its salted digests look fresh unless a salt repeats or hits
+  the cache, its rejected digests become writes at hidden salts, and those matter only when a
+  query asks one (a split state with an answer tape and a flag). For
   that step, a challenge oracle answers each query at a public input `z` with a fresh sample of
   `D z` (`RandomOracle/ChallengeOracle.lean`: `chalGame`, `chalAdvantage`, multi-query and
   adaptive). A signer that draws one sample of `D z` per signature (`samplingSigner`) is swapped

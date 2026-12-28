@@ -30,6 +30,7 @@ public import Assay.RandomOracle.ChosenMessage
 public import Assay.RandomOracle.Salt
 public import Assay.RandomOracle.SignerHop
 public import Assay.RandomOracle.Overlay
+public import Assay.RandomOracle.RetrySalt
 public import Assay.RandomOracle.CacheCollision
 public import Assay.RandomOracle.Sampling
 public import Assay.RandomOracle.ChallengeOracle
