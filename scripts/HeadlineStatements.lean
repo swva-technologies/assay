@@ -836,6 +836,24 @@ example {R X : Type} [SampleableType R] {ι₂ : Type} [DecidableEq ι₂] {hs�
   Assay.RandomOracle.cmaExperiment_retrySign_le keygen verify init attempt enc fail draw hδ main
     hS hH hV
 
+-- A retrying core whose attempts return uniform solutions of `f a y = t`, for maps with
+-- nonempty fibres of one size, is within the chance that all `K` attempts fail of drawing an
+-- accepted attempt directly.
+example {R X A S Y : Type} [SampleableType R] [Fintype R] [DecidableEq R] [Fintype Y]
+    [SampleableType Y] {k : ℕ} (init : ProbComp A) (f : A → Y → R) (g : A → Y → X)
+    (F : A → ℕ) (hF : ∀ a y, (Finset.univ.filter fun y' => f a y' = f a y).card = F a)
+    (enc : X → Assay.RandomOracle.SaltK k → S) (fail : S) (K : ℕ) (msg : ByteArray) :
+    letI : MeasurableSpace (S × Option (ByteArray × R)) := ⊤
+    measureETVDist
+        ((fun z => (z.1, z.2.2)) <$> Assay.RandomOracle.retryCore init
+          (fun a => Assay.RandomOracle.preimageAttempt (f a) (g a)) enc fail K msg)
+        (init >>= fun a => Assay.RandomOracle.acceptedDraw (k := k)
+          ((fun y => (g a y, f a y)) <$> ($ᵗ Y : ProbComp Y)) enc msg) ≤
+      ∑' a, Pr{let y ← init}[y = a] *
+        ((Finset.univ.filter fun t => t ∉ Finset.univ.image (f a)).card /
+          (Fintype.card R : ℝ≥0∞)) ^ K :=
+  Assay.RandomOracle.measureETVDist_retryCore_preimage_le init f g F hF enc fail K msg
+
 -- A collision among the selected queries of a lazy random oracle has probability at most q² ε.
 example {ι N : Type} {spec : OracleSpec.{0, 0} ι} [DecidableEq N] [DecidableEq ι]
     [∀ t, SampleableType (spec.Range t)]

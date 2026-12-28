@@ -639,7 +639,12 @@ steps, stated once.
   (`retrySign`), reaches the programming simulator's experiment given only that its core is
   close to the simulator per signature (`cmaExperiment_retrySign_le`): its salted digests look fresh unless a salt repeats or hits
   the cache, its rejected digests become writes at hidden salts, and those matter only when a
-  query asks one (a split state with an answer tape and a flag). For
+  query asks one (a split state with an answer tape and a flag). The core's distance from the
+  simulator is bounded once each attempt accepts with some chance and then draws from a fixed
+  law: up to `K` attempts are within the chance that all `K` fail
+  (`RandomOracle/RetryAccept.lean`, `measureETVDist_retryCore_le`). An attempt that returns a
+  uniform solution of `f y = t`, for `f` with nonempty fibres of one size such as an affine map,
+  accepts on the image and then returns a uniform input (`attemptStep_preimageAttempt`). For
   that step, a challenge oracle answers each query at a public input `z` with a fresh sample of
   `D z` (`RandomOracle/ChallengeOracle.lean`: `chalGame`, `chalAdvantage`, multi-query and
   adaptive). A signer that draws one sample of `D z` per signature (`samplingSigner`) is swapped
