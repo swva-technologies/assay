@@ -9,6 +9,7 @@
 module
 
 public import Assay.Kat.Harness
+public import Assay.Kat.Rsp
 
 /-!
 # The signature-scheme interface
@@ -23,9 +24,10 @@ Key generation and signing draw from the test's `randombytes` stream in the orde
 reference does: key generation first, from the freshly seeded stream, then signing from the
 state key generation left. A scheme whose signing draws nothing ignores the state.
 
-Signatures are detached: `sign` returns the signature, and the runner compares the message
-followed by it with the test's signed message. `rejectionCases` lists modified inputs that
-verification must refuse, named for the error report.
+Signatures are detached: `sign` returns the signature, and the runner compares the message and
+it, joined in the scheme's `signedLayout` (the message first by default, as most NIST
+submissions lay out `sm`), with the test's signed message. `rejectionCases` lists modified
+inputs that verification must refuse, named for the error report.
 -/
 
 @[expose] public section
@@ -84,6 +86,8 @@ structure SignatureScheme where
   sign : (sk msg : ByteArray) → randomness.State → Option ByteArray
   /-- Verification of a detached signature. -/
   verify : (pk msg sig : ByteArray) → Bool
+  /-- How the scheme's signed messages hold the message and the signature. -/
+  signedLayout : Rsp.SignedLayout := .messageFirst
   /-- Modified inputs that verification must refuse, built from a test's public key, message
   and signature. -/
   rejectionCases : (pk msg sig : ByteArray) → List RejectionCase := fun _ _ _ => []

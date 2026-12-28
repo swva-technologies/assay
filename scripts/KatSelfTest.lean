@@ -19,16 +19,20 @@ Run with `lake exe assay_test` (CI does). Any failure raises an error.
 * **The runner on a toy scheme.** The test writes a three-test `.rsp` file for a toy scheme
   with `Assay.Kat.Rsp.render`, reads it back, and runs `Assay.Kat.Runner.checkScheme` on it. It then
   checks that the runner reports each kind of fault: wrong keys, a wrong signature, a verifier
-  that accepts everything, a seed that is not the harness's, and a wrong declared size.
+  that accepts everything, a seed that is not the harness's, and a wrong declared size; and
+  that the same tests with signed messages laid out signature first pass for the toy declared
+  that way (`signedLayout`), and are refused for the toy declared message first.
 * **The ACVP runner on a toy vector set.** The test writes a two-group vector set, checks the
   per-group selection (`testsPerGroup`, `first`, `only`) and the reading of a group's field
   through its tests, and checks that the runner reports a wrong expected value, a wrong test
   count, another algorithm's header, a file that is not JSON, an unknown parameter set, and a
   missing, mistyped or non-hexadecimal field.
 * **The differential runner.** The toy model, with the stream of `differential/toy/toy.c`,
-  agrees with itself and with that C version through `differential/nist_sign_driver.c`,
+  agrees with itself (also declared signature first) and with that C version through
+  `differential/nist_sign_driver.c`,
   compiled with AddressSanitizer and UBSan; the runner reports a wrong key, a wrong signature,
-  a model or a reference that accepts everything, a reference that crashes, one that reads a
+  a model or a reference that accepts everything, a reference in the other signed-message
+  layout, a reference that crashes, one that reads a
   byte past the signed message, one that leaks (reported by LeakSanitizer at exit), and an
   unknown parameter set. A rejection case that moves a byte between the message and the
   signature, leaving the signed message unchanged, is refused by both.
@@ -157,6 +161,14 @@ def runner : IO Unit := do
   writeToy dir (tests.modify 1 fun t => { t with seed := SignatureScheme.flipBit t.seed 0 })
   expectFailure "a seed that is not the harness's" "differs from the harness's draws" <|
     Runner.checkScheme cfg (Harness.draws 3) toy
+  -- The same tests with each signed message laid out signature first: the toy declared that
+  -- way passes, and the toy declared message first is refused.
+  let sigFirst := tests.map fun t =>
+    { t with sm := Rsp.SignedLayout.signatureFirst.join t.msg t.signature }
+  writeToy dir sigFirst
+  Runner.checkScheme cfg (Harness.draws 3) { toy with signedLayout := .signatureFirst }
+  expectFailure "a signed message in the other layout" "signed message does not hold it" <|
+    Runner.checkScheme cfg (Harness.draws 3) toy
   IO.println "runner: the toy scheme passes, and each fault is reported"
 
 /-- A two-group ACVP vector set of a toy algorithm whose "digest" is the byte sum of the
@@ -254,6 +266,14 @@ def differential : IO Unit := do
   check (counts.cases == 6 && 6 * 9 ≤ counts.verdicts && counts.verdicts ≤ 6 * (1 + 8 + 6) &&
       counts.malleable.isEmpty)
     s!"differential: counts {repr counts}"
+  -- The toy declared signature first, against itself: the same verdicts.
+  let sigFirst : SignatureScheme := { toyStream with signedLayout := .signatureFirst }
+  let countsSigFirst ← Differential.checkScheme cfg sigFirst
+    (Differential.Reference.ofScheme sigFirst)
+  check (countsSigFirst.verdicts == counts.verdicts && countsSigFirst.malleable.isEmpty)
+    s!"differential: signature-first counts {repr countsSigFirst}"
+  expectFailure "a reference in the other layout" "signed message mismatch" <|
+    discard <| Differential.checkScheme cfg sigFirst self
   expectFailure "a wrong public key" "case 0: public key mismatch" <|
     discard <| Differential.checkScheme cfg
       { toyStream with keygen := fun rng => (toyStream.keygen rng).map fun ((pk, sk), r) =>

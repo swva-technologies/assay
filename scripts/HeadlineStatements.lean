@@ -1203,6 +1203,12 @@ example (expand : ByteArray → ByteArray) (seed : ByteArray) (m n : Nat) :
     a = (expand seed).extract 0 m ∧ b = (expand seed).extract m (m + n) :=
   Assay.Kat.Harness.RandomBytes.draw_ofExpansion expand seed m n
 
+-- Known-answer-test harness: a signed message, in either layout, splits back into the message
+-- and the signature it was joined from.
+example (l : Assay.Kat.Rsp.SignedLayout) (msg sig : ByteArray) :
+    l.message (l.join msg sig) msg.size = msg ∧ l.signature (l.join msg sig) msg.size = sig :=
+  ⟨l.message_join msg sig, l.signature_join msg sig⟩
+
 end Kat
 
 section Vole
