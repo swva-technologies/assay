@@ -337,4 +337,36 @@ theorem draws_first_evalDistEq {Z β γ C1 C2 : Type} [SampleableType C1] [Sampl
     OracleComp.EvalDistEq.bind_bind_swap B W _).trans ?_
   exact OracleComp.EvalDistEq.bind_bind_swap GQ W _
 
+open Classical in
+/-- **A map with fibres of one size carries the uniform law to the uniform law**: every event of
+`f a`, for a uniform `a`, has its probability for a uniform value. -/
+theorem prEvent_uniformSample_comp_of_card_fiber {α β : Type} [SampleableType α] [Fintype α]
+    [Nonempty α] [SampleableType β] [Fintype β] (f : α → β) {K : ℕ}
+    (hK : ∀ b, (Finset.univ.filter fun a => f a = b).card = K) (E : β → Prop) :
+    Pr{let a ← ($ᵗ α : ProbComp α)}[E (f a)] = Pr{let b ← ($ᵗ β : ProbComp β)}[E b] := by
+  -- Count the preimage of an event fibre by fibre: `|E| K` out of `|β| K`.
+  rw [SampleableType.prEvent_uniformSample, SampleableType.prEvent_uniformSample]
+  have hfib : ∀ s : Finset β, (Finset.univ.filter fun a => f a ∈ s).card = s.card * K := by
+    intro s
+    rw [Finset.card_eq_sum_card_fiberwise (f := f) (t := s) (fun a ha => by simpa using ha)]
+    rw [Finset.sum_congr rfl fun b _ => ?_, Finset.sum_const, smul_eq_mul]
+    rw [← hK b]
+    congr 1
+    ext a
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+    constructor
+    · rintro ⟨-, h⟩; exact h
+    · rintro rfl; exact ⟨by assumption, rfl⟩
+  have hE := hfib (Finset.univ.filter E)
+  have hA := hfib Finset.univ
+  simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hE hA
+  rw [Finset.filter_true_of_mem (fun _ _ => trivial), Finset.card_univ] at hA
+  have hpos : 0 < K := by
+    rcases Nat.eq_zero_or_pos K with h | h
+    · rw [h, Nat.mul_zero] at hA
+      exact absurd hA Fintype.card_ne_zero
+    · exact h
+  rw [hE, hA, Finset.card_univ, Nat.cast_mul, Nat.cast_mul]
+  exact ENNReal.mul_div_mul_right _ _ (by exact_mod_cast hpos.ne') (ENNReal.natCast_ne_top K)
+
 end Assay.RandomOracle
