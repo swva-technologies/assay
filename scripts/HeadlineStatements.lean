@@ -2129,6 +2129,23 @@ example {M PK SK C G : Type} [DecidableEq M] {n Q : ℕ} [NeZero Q] {σ : ℝ}
   Assay.GaussianRenyi.IND_CPAD_Advantage_le_of_gaussian_renyi_of_close encAlg hom hσ flood
     hflood B adversary hq hε hε'
 
+-- Karney's Algorithm D with exact Bernoulli trials draws exactly from `D_{σ,μ}`.
+example {σ : ℝ} (hσ : 0 < σ) (μ : ℝ) :
+    Assay.Karney.karney σ μ = LatticeCrypto.discreteGaussianMeasure σ μ :=
+  Assay.Karney.karney_eq_discreteGaussianMeasure hσ μ
+
+-- The same with its trials by von Neumann's method on uniform reals.
+example {σ : ℝ} (hσ : 0 < σ) (μ : ℝ) :
+    Assay.Karney.karneyUniform σ μ = LatticeCrypto.discreteGaussianMeasure σ μ :=
+  Assay.Karney.karneyUniform_eq_discreteGaussianMeasure hσ μ
+
+-- Independent coordinates within `τ` of Karney's sampler: vectors within `n τ` of `D_σ^n`.
+example {σ : ℝ} (hσ : 0 < σ) (ν : MeasureTheory.Measure ℤ)
+    [MeasureTheory.IsProbabilityMeasure ν] {τ : ENNReal}
+    (hν : ν.statEDist (Assay.Karney.karney σ 0) ≤ τ) (n : ℕ) :
+    (Assay.Karney.iidVec ν n).statEDist (Assay.GaussianShift.gaussianVec σ n) ≤ n * τ :=
+  Assay.Karney.statEDist_iidVec_gaussianVec_le hσ ν hν n
+
 -- Automorphisms: `X ↦ X^g`, then a key switch back to `s`, gives the automorphism of the phase
 -- plus the noise `∑ d_r e_r - aut g s · δ`.
 example {R : Type} [CommRing R] {n g : ℕ} (hg : Odd g) {ι : Type} {t : Finset ι}

@@ -1176,6 +1176,24 @@ reductions between them. The deterministic definitions they use live in
   (`IND_CPAD_Advantage_le_of_gaussian_renyi_of_close`). The extra term is linear in
   `qD`, so `η` must be well below `1/qD`; for a cut-off at `t σ` it is at most about
   `n e^(-t²/2)`.
+- **Karney's sampler** (`Problem/Karney.lean`, `Problem/KarneyTrials.lean`): Karney's
+  Algorithm D (ACM TOMS 2016), the exact sampler OpenFHE uses for wide Gaussians, written
+  in Mathlib's measure monad. A round draws `k` geometric of ratio `e^(-1/2)`, accepts
+  with probability `e^(-k(k-1)/2)`, a sign `s` and `j < ⌈σ⌉`, and accepts
+  `x = (⌈σk + sμ⌉ - σk - sμ + j)/σ < 1` with probability `e^(-x(2k+x)/2)`; each integer
+  is the output of exactly one accepted choice (`accepts_output_iff`), so a round
+  outputs `i` with probability `(1 - e^(-1/2))/(2⌈σ⌉) · e^(-(i-μ)²/(2σ²))`
+  (`round_singleton`), and the loop, the sum over rejected rounds, is `D_{σ,μ}`
+  (`karney_eq_discreteGaussianMeasure`). The trials are von Neumann's: from state `x`,
+  draw uniform `z` and `r` while `z < y` and `r < f`; at least `m` passes happen with
+  probability `(f x)^m/m!` (`passes_eq`, by iterated interval integrals), so the parity
+  of the number of passes is a Bernoulli trial of probability `e^(-f x)`
+  (`runLaw_eq_bernoulli`), and the sampler on uniform reals is exact
+  (`karneyUniform_eq_discreteGaussianMeasure`). Implementations compute in floating
+  point; that gap is not modelled here, but a per-coordinate total-variation bound `τ`
+  against Algorithm D gives vectors within `n τ` of `D_σ^n`, since total variation adds
+  over independent coordinates (`statEDist_iidVec_gaussianVec_le`), which is the
+  hypothesis of the flooding bounds for floods close to the Gaussian.
 - **Random self-reducibility** (`Problem/GroupAction.lean`):
   `prEvent_gaRerandomise` and `prEvent_canonRerandomise`: for a fixed base
   point, a solver that succeeds with probability `ε` on random instances of
