@@ -1093,6 +1093,31 @@ reductions between them. The deterministic definitions they use live in
   integers gives `δ = B/(σ - 1/2) + 2ε` for noise of centred ℓ1 norm at most `B`
   (`IND_CPAD_Advantage_le_of_gaussian`). The true unit-shift distance is about
   `1/(√(2π) σ)`, so the bound is loose by a factor near 2.5.
+- **Flooding in Rényi divergence** (`Problem/RenyiTwo.lean`,
+  `Problem/GaussianRenyi.lean`): the order-two divergence `R(P‖Q) = ∑ P²/Q` on
+  the output masses of finite-support computations. Cauchy–Schwarz gives
+  `TV ≤ √(R - 1)/2`; binds multiply divergences, so a stateful run whose handlers
+  are within `K` on each of `q` charged queries, and equal elsewhere, is within
+  `K^q` (`renyiTwo_simulateQ_run_le_pow`). For the discrete Gaussian the
+  divergence is exact: `ρ(z - c)²/ρ(z) = exp(c²/σ²) ρ(z - 2c)`, and summing over
+  the integers gives `exp(c²/σ²)`, coordinate by coordinate `exp(‖c‖²/σ²)`.
+  Reading modulo `Q` merges masses, so by Sedrakyan's inequality on each residue
+  class the folded Gaussian (`foldedMass`) is within the same bound. A sampler on
+  `Fin n → ZMod Q` whose masses are within a factor `1 + ε` of the folded
+  Gaussian's both ways costs `(1 + ε)³` more (a pointwise condition, as for
+  samplers with relative-error guarantees, rather than a total-variation one).
+  The condition is on the residues because a `ProbComp` has finite support: no
+  sampler on the integers is within a relative error of `D_σ^n`, while a sampler
+  with full support modulo `Q` can be. A sampler truncated in the integers misses
+  residue classes, and its shift is then at infinite divergence from it; it needs
+  a total-variation step to a full-support sampler first. IND-CPA^D then costs
+  `√(((1 + ε)³ exp(B/σ²))^qD - 1) ≈ √(qD B/σ²)` for noise of squared centred
+  norm at most `B` (`IND_CPAD_Advantage_le_of_gaussian_renyi`): the queries and
+  the noise norm enter under the square root, as in Li, Micciancio, Schultz and
+  Sorrell's analysis (CRYPTO 2022), so `σ ≈ √(qD) 2^λ ‖e‖` suffices for
+  advantage `2^-λ`, against `qD 2^λ ‖e‖₁` from the total-variation bound. In bit
+  security, whose squared advantage is what that analysis targets,
+  `σ ≈ √(qD) 2^(λ/2) ‖e‖` suffices.
 - **Random self-reducibility** (`Problem/GroupAction.lean`):
   `prEvent_gaRerandomise` and `prEvent_canonRerandomise`: for a fixed base
   point, a solver that succeeds with probability `ε` on random instances of
