@@ -272,6 +272,41 @@ theorem nodeOut_not_mem_nodeIn_of_not_nodeFlag {l : Trace spec}
     · exact fun hmem => h.2 ⟨n, by simp [hn], Finset.mem_union_left _ hmem⟩
     · exact ih h.1 he
 
+/-- **Without a win, a later answer's node is neither an earlier query's node nor an earlier
+answer's node**: the trace, newest first, is pairwise related so. -/
+theorem pairwise_of_not_nodeFlag {l : Trace spec} (h : ¬ NodeFlag nodeIn nodeOut l) :
+    l.Pairwise fun e' e => ∀ n, nodeOut e'.1 e'.2 = some n →
+      n ∉ nodeIn e.1 ∧ nodeOut e.1 e.2 ≠ some n := by
+  induction l with
+  | nil => exact List.Pairwise.nil
+  | cons e' l ih =>
+    simp only [NodeFlag, not_or] at h
+    refine List.Pairwise.cons (fun e he n hn => ?_) (ih h.1)
+    have hmem := nodeOut_not_mem_of_not_nodeFlag nodeIn nodeOut
+      (l₂ := [e']) (l₁ := l) (by simpa [NodeFlag] using h) (List.mem_singleton_self _) hn
+    have hsub : nodeIn e.1 ∪ (nodeOut e.1 e.2).toFinset ⊆ nodesOf nodeIn nodeOut l := by
+      obtain ⟨l₁, l₂, rfl⟩ := List.append_of_mem he
+      rw [nodesOf_append]
+      refine Finset.Subset.trans ?_ Finset.subset_union_right
+      simp only [nodesOf]
+      exact Finset.subset_union_left
+    refine ⟨fun hin => hmem (hsub (by simp [hin])), fun hout => hmem (hsub (by simp [hout]))⟩
+
+/-- Two distinct entries of a list that is pairwise related are related one way or the other. -/
+theorem _root_.List.Pairwise.rel_or_rel_of_ne {α : Type} {R : α → α → Prop} {l : List α}
+    (hl : l.Pairwise R) {a b : α} (ha : a ∈ l) (hb : b ∈ l) (hab : a ≠ b) : R a b ∨ R b a := by
+  induction l with
+  | nil => simp at ha
+  | cons c l ih =>
+    rw [List.pairwise_cons] at hl
+    rcases List.mem_cons.1 ha with ha' | ha'
+    · rcases List.mem_cons.1 hb with hb' | hb'
+      · exact absurd (ha'.trans hb'.symm) hab
+      · exact Or.inl (ha' ▸ hl.1 b hb')
+    · rcases List.mem_cons.1 hb with hb' | hb'
+      · exact Or.inr (hb' ▸ hl.1 a ha')
+      · exact ih hl.2 ha' hb'
+
 end NodeFlag
 
 /-! ## The bound on the graph game -/

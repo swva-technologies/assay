@@ -341,12 +341,19 @@ theorem impl_run_of_lookup_eq_some (t : Table K B) (q : K × (B ⊕ B)) {u : B}
       rw [this]
     · next h => simp [lookup, h] at hq
 
+/-- The edge that a query and its answer make: input first. -/
+def edgeOf : (B ⊕ B) → B → B × B
+  | .inl x, y => (x, y)
+  | .inr y, x => (x, y)
+
 /-- **A fresh query of the ideal cipher is a draw followed by an update**: its table is a function
-of its answer, and has at most one more edge, at the queried key. -/
+of its answer, has at most one more edge, at the queried key, and gains no edge but the one the
+query and its answer make. -/
 theorem exists_impl_run_eq_map (t : Table K B) (q : K × (B ⊕ B)) (hq : lookup t q = none) :
     ∃ upd : B → Table K B,
       (impl K B q).run t = (fun u => (u, upd u)) <$> (Prod.fst <$> (impl K B q).run t) ∧
-      ∀ u k, ((upd u).1 k).length ≤ (t.1 k).length + 1 := by
+      (∀ u k, ((upd u).1 k).length ≤ (t.1 k).length + 1) ∧
+      ∀ u k e, e ∈ (upd u).1 k → e ∈ t.1 k ∨ (k = q.1 ∧ e = edgeOf q.2 u) := by
   -- The new edge joins the query to the answer; an answer that is not a fresh block keeps `t`.
   classical
   have hlen : ∀ k' x y hx hy k, ((t.addEdge k' x y hx hy).1 k).length ≤ (t.1 k).length + 1 := by
@@ -355,11 +362,20 @@ theorem exists_impl_run_eq_map (t : Table K B) (q : K × (B ⊕ B)) (hq : lookup
     · subst hk
       simp [Table.addEdge]
     · simp [Table.addEdge, Function.update_of_ne hk]
+  have hedge : ∀ k' x y hx hy k e, e ∈ (t.addEdge k' x y hx hy).1 k →
+      e ∈ t.1 k ∨ (k = k' ∧ e = (x, y)) := by
+    intro k' x y hx hy k e he
+    by_cases hk : k = k'
+    · subst hk
+      simp only [Table.addEdge, Function.update_self, List.mem_cons] at he
+      exact he.elim (fun h => Or.inr ⟨rfl, h⟩) Or.inl
+    · simp only [Table.addEdge, Function.update_of_ne hk] at he
+      exact Or.inl he
   rcases q with ⟨k, x | y⟩
   · change lookupFwd (t.1 k) x = none at hq
     have hx := (lookupFwd_eq_none_iff _ _).1 hq
     refine ⟨fun u => if hu : u ∉ (t.1 k).map Prod.snd then t.addEdge k x u hx hu else t, ?_,
-      fun u k' => ?_⟩
+      fun u k' => ?_, fun u k' e he => ?_⟩
     · change step t (k, .inl x) = _ <$> (Prod.fst <$> step t (k, .inl x))
       dsimp only [step]
       split
@@ -372,10 +388,14 @@ theorem exists_impl_run_eq_map (t : Table K B) (q : K × (B ⊕ B)) (hq : lookup
       split
       · exact hlen _ _ _ _ _ _
       · exact Nat.le_succ _
+    · dsimp only at he
+      split at he
+      · exact hedge _ _ _ _ _ _ _ he
+      · exact Or.inl he
   · change lookupInv (t.1 k) y = none at hq
     have hy := (lookupInv_eq_none_iff _ _).1 hq
     refine ⟨fun u => if hu : u ∉ (t.1 k).map Prod.fst then t.addEdge k u y hu hy else t, ?_,
-      fun u k' => ?_⟩
+      fun u k' => ?_, fun u k' e he => ?_⟩
     · change step t (k, .inr y) = _ <$> (Prod.fst <$> step t (k, .inr y))
       dsimp only [step]
       split
@@ -388,5 +408,55 @@ theorem exists_impl_run_eq_map (t : Table K B) (q : K × (B ⊕ B)) (hq : lookup
       split
       · exact hlen _ _ _ _ _ _
       · exact Nat.le_succ _
+    · dsimp only at he
+      split at he
+      · exact hedge _ _ _ _ _ _ _ he
+      · exact Or.inl he
+
+omit [Fintype B] [DecidableEq K] in
+/-- **A table's forward answers are its edges.** -/
+theorem lookup_inl_eq_some_iff (t : Table K B) (k : K) (x y : B) :
+    lookup t (k, .inl x) = some y ↔ (x, y) ∈ t.1 k := by
+  change (((t.1 k).find? fun e => e.1 = x).map Prod.snd) = some y ↔ _
+  constructor
+  · intro h
+    obtain ⟨e, he, rfl⟩ := Option.map_eq_some_iff.1 h
+    have hx := List.find?_some he
+    have hmem := List.mem_of_find?_eq_some he
+    simp only [decide_eq_true_eq] at hx
+    rw [← hx]
+    exact hmem
+  · intro h
+    rcases he : (t.1 k).find? (fun e => e.1 = x) with _ | e
+    · rw [List.find?_eq_none] at he
+      exact absurd (he _ h) (by simp)
+    · have hx := List.find?_some he
+      simp only [decide_eq_true_eq] at hx
+      have := List.inj_on_of_nodup_map (t.2 k).1 (List.mem_of_find?_eq_some he) h hx
+      rw [he, this]
+      rfl
+
+omit [Fintype B] [DecidableEq K] in
+/-- **A table's inverse answers are its edges.** -/
+theorem lookup_inr_eq_some_iff (t : Table K B) (k : K) (x y : B) :
+    lookup t (k, .inr y) = some x ↔ (x, y) ∈ t.1 k := by
+  change (((t.1 k).find? fun e => e.2 = y).map Prod.fst) = some x ↔ _
+  constructor
+  · intro h
+    obtain ⟨e, he, rfl⟩ := Option.map_eq_some_iff.1 h
+    have hy := List.find?_some he
+    have hmem := List.mem_of_find?_eq_some he
+    simp only [decide_eq_true_eq] at hy
+    rw [← hy]
+    exact hmem
+  · intro h
+    rcases he : (t.1 k).find? (fun e => e.2 = y) with _ | e
+    · rw [List.find?_eq_none] at he
+      exact absurd (he _ h) (by simp)
+    · have hy := List.find?_some he
+      simp only [decide_eq_true_eq] at hy
+      have := List.inj_on_of_nodup_map (t.2 k).2 (List.mem_of_find?_eq_some he) h hy
+      rw [he, this]
+      rfl
 
 end Assay.IdealCipher
