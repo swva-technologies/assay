@@ -37,6 +37,17 @@ schemes as their designers specified them. Each scheme is modelled in its own
 holds what they share. Scheme repositories are listed here once they are
 public.
 
+## Scheme repositories
+
+Each repository's `docs/API_SURFACE.md` gives every theorem's status (Proved, Proved under
+assumption, Statement only, Tested); cite results only with it.
+
+| Repository | Scheme | Checked against | Theorems |
+|------------|--------|-----------------|----------|
+| [assay-faest](https://github.com/swva-technologies/assay-faest) | FAEST, all twelve parameter sets | all 1,200 known-answer tests; differential tests against the reference under the sanitizers (Tested) | honest signatures verify; EUF-CMA of the byte-level signatures, with the hashes as random oracles, reduced to named key-recovery solvers, the PRG's advantages for named reductions and statistical terms (Proved given the CRT tables' gate count, which is Tested; no hardness assumed) |
+| [assay-slhdsa](https://github.com/swva-technologies/assay-slhdsa) | SLH-DSA (FIPS 205), all twelve parameter sets, on VCVio's `HashSig.SLHDSA` | all 1,248 NIST ACVP records; differential tests against slhdsa-c under the sanitizers (Tested) | honest signatures verify (Proved); SUF-CMA of the SHAKE sets in pure mode, VCVio's bound restated for the byte functions (Proved under assumption: the random-oracle model and the adversary's query budget) |
+| [assay-lms](https://github.com/swva-technologies/assay-lms) | LMS and HSS (RFC 8554, RFC 9858, SP 800-208), every LM-OTS and LMS type | the RFCs' test cases and the NIST ACVP LMS vectors; differential tests against cisco/hash-sigs under the sanitizers (Tested) | honest LM-OTS, LMS and HSS signatures verify; strong unforgeability of the executable LMS and HSS (one to eight levels) functions, bounded by the advantages of named reductions through VCVio's PRF-derived generalized XMSS (Proved; no assumption that the advantages are small) |
+
 > The project began as Orbcrypt, a symmetric cipher that turned out to be
 > broken ([retrospective](docs/CIPHER_RETROSPECTIVE.md)). Its code is gone;
 > the lattice layer below models other designers' encryption schemes in order
