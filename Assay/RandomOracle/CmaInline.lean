@@ -12,9 +12,9 @@ public import VCVio.OracleComp.QueryTracking.SubSpec
 /-!
 # A chosen-message game whose signer is a program
 
-When the signer answers each signing query by running a program `prog msg` of a world `wspec`
+When the signer answers each signing query by running a program `prog msg` of a world `progSpec`
 against a handler `W` on the game's state, the adversary's run is one program of the oracles
-`(unifSpec + hs) + wspec`, run against `impl + W`: each signing query is replaced by the program,
+`(unifSpec + hs) + progSpec`, run against `impl + W`: each signing query is replaced by the program,
 and the log of signing queries is kept by the program (`inlineSigner`,
 `run_simulateQ_cmaImplOn_inline`). Bounds for a single run of a handler, such as VCVio's hazard
 bound under a query budget, then apply to the whole game.
@@ -36,33 +36,34 @@ open OracleComp OracleSpec
 
 namespace Assay.RandomOracle
 
-variable {ι ι' : Type} {hs : OracleSpec ι} {wspec : OracleSpec ι'} {σ M S PK SK : Type}
+variable {ι ι' : Type} {hs : OracleSpec ι} {progSpec : OracleSpec ι'} {σ M S PK SK : Type}
 
 /-- **Signing queries replaced by the signer's program**, the queries logged in the state. -/
-def inlineSigner (prog : M → OracleComp wspec S) :
+def inlineSigner (prog : M → OracleComp progSpec S) :
     QueryImpl ((unifSpec + hs) + (M →ₒ S))
-      (StateT (QueryLog (M →ₒ S)) (OracleComp ((unifSpec + hs) + wspec))) where
+      (StateT (QueryLog (M →ₒ S)) (OracleComp ((unifSpec + hs) + progSpec))) where
   toFun
   | .inl t => liftM
-      (query (spec := (unifSpec + hs) + wspec) (.inl t) : OracleComp ((unifSpec + hs) + wspec) _)
+      (query (spec := (unifSpec + hs) + progSpec) (.inl t) :
+        OracleComp ((unifSpec + hs) + progSpec) _)
   | .inr msg => StateT.mk fun log =>
       (fun sig => (sig, log ++ [⟨msg, sig⟩])) <$>
-        (liftM (prog msg) : OracleComp ((unifSpec + hs) + wspec) S)
+        (liftM (prog msg) : OracleComp ((unifSpec + hs) + progSpec) S)
 
 /-- An oracle query of the adversary passes through the inlined signer unchanged. -/
-theorem inlineSigner_inl_run (prog : M → OracleComp wspec S) (t : (unifSpec + hs).Domain)
+theorem inlineSigner_inl_run (prog : M → OracleComp progSpec S) (t : (unifSpec + hs).Domain)
     (log : QueryLog (M →ₒ S)) :
     ((inlineSigner (hs := hs) prog) (.inl t)).run log =
-      (fun u => (u, log)) <$> (query (spec := (unifSpec + hs) + wspec) (.inl t) :
-        OracleComp ((unifSpec + hs) + wspec) _) := by
+      (fun u => (u, log)) <$> (query (spec := (unifSpec + hs) + progSpec) (.inl t) :
+        OracleComp ((unifSpec + hs) + progSpec) _) := by
   simp [inlineSigner]
 
 /-- A signing query runs the signer's program and logs the message with its signature. -/
-theorem inlineSigner_inr_run (prog : M → OracleComp wspec S) (msg : M)
+theorem inlineSigner_inr_run (prog : M → OracleComp progSpec S) (msg : M)
     (log : QueryLog (M →ₒ S)) :
     ((inlineSigner (hs := hs) prog) (.inr msg)).run log =
       (fun sig => (sig, log ++ [⟨msg, sig⟩])) <$>
-        (liftM (prog msg) : OracleComp ((unifSpec + hs) + wspec) S) := rfl
+        (liftM (prog msg) : OracleComp ((unifSpec + hs) + progSpec) S) := rfl
 
 /-- An oracle query of the game goes to `impl` on the handler state; the log is kept. -/
 theorem cmaImplOn_inl_run (impl : QueryImpl (unifSpec + hs) (StateT σ ProbComp))
@@ -79,7 +80,7 @@ theorem cmaImplOn_inr_run (impl : QueryImpl (unifSpec + hs) (StateT σ ProbComp)
 
 /-- **The game with a programmed signer is the run of the inlined adversary.** -/
 theorem run_simulateQ_cmaImplOn_inline (impl : QueryImpl (unifSpec + hs) (StateT σ ProbComp))
-    (W : QueryImpl wspec (StateT σ ProbComp)) (prog : M → OracleComp wspec S) {α : Type}
+    (W : QueryImpl progSpec (StateT σ ProbComp)) (prog : M → OracleComp progSpec S) {α : Type}
     (main : OracleComp ((unifSpec + hs) + (M →ₒ S)) α) (s : σ) (log : QueryLog (M →ₒ S)) :
     (simulateQ (cmaImplOn impl fun msg s => (simulateQ W (prog msg)).run s) main).run (s, log) =
       (fun z => (z.1.1, (z.2, z.1.2))) <$>
@@ -102,16 +103,17 @@ open scoped Classical in
 returning whether the forgery verifies on a message never signed. -/
 noncomputable def inlineGame (verify : PK → M → S → OracleComp (unifSpec + hs) Bool)
     (main : PK → OracleComp ((unifSpec + hs) + (M →ₒ S)) (M × S))
-    (prog : M → OracleComp wspec S) (pk : PK) : OracleComp ((unifSpec + hs) + wspec) Bool := do
+    (prog : M → OracleComp progSpec S) (pk : PK) :
+    OracleComp ((unifSpec + hs) + progSpec) Bool := do
   let z ← (simulateQ (inlineSigner prog) (main pk)).run []
-  let v ← (liftM (verify pk z.1.1 z.1.2) : OracleComp ((unifSpec + hs) + wspec) Bool)
+  let v ← (liftM (verify pk z.1.1 z.1.2) : OracleComp ((unifSpec + hs) + progSpec) Bool)
   pure (!z.2.wasQueried z.1.1 && v)
 
 /-- **The experiment with a programmed signer is a run of one program**, with the final state. -/
 theorem cmaFinalOn_inline (impl : QueryImpl (unifSpec + hs) (StateT σ ProbComp))
-    (W : QueryImpl wspec (StateT σ ProbComp)) (init : σ) (keygen : ProbComp (PK × SK))
+    (W : QueryImpl progSpec (StateT σ ProbComp)) (init : σ) (keygen : ProbComp (PK × SK))
     (verify : PK → M → S → OracleComp (unifSpec + hs) Bool)
-    (prog : PK → SK → M → OracleComp wspec S)
+    (prog : PK → SK → M → OracleComp progSpec S)
     (main : PK → OracleComp ((unifSpec + hs) + (M →ₒ S)) (M × S)) :
     cmaFinalOn impl init keygen verify (fun pk sk msg s => (simulateQ W (prog pk sk msg)).run s)
         main = (do
@@ -124,7 +126,7 @@ theorem cmaFinalOn_inline (impl : QueryImpl (unifSpec + hs) (StateT σ ProbComp)
 
 /-- **The inlined adversary's queries**: its own queries satisfying `P`, and at most `N` queries
 satisfying `Q` for each signing query. -/
-theorem isQueryBoundP_run_inlineSigner (prog : M → OracleComp wspec S)
+theorem isQueryBoundP_run_inlineSigner (prog : M → OracleComp progSpec S)
     {P : (unifSpec + hs).Domain → Bool} {Q : ι' → Bool} {N : ℕ}
     (hprog : ∀ msg, IsQueryBoundP (prog msg) (fun t => Q t = true) N) :
     ∀ {α : Type} (oa : OracleComp ((unifSpec + hs) + (M →ₒ S)) α) {q₁ qS : ℕ},
@@ -167,7 +169,7 @@ theorem isQueryBoundP_run_inlineSigner (prog : M → OracleComp wspec S)
 queries satisfying `Q` for each of its at most `qS` signing queries, and the verifier's. -/
 theorem isQueryBoundP_inlineGame (verify : PK → M → S → OracleComp (unifSpec + hs) Bool)
     (main : PK → OracleComp ((unifSpec + hs) + (M →ₒ S)) (M × S))
-    (prog : M → OracleComp wspec S) (pk : PK) {P : (unifSpec + hs).Domain → Bool}
+    (prog : M → OracleComp progSpec S) (pk : PK) {P : (unifSpec + hs).Domain → Bool}
     {Q : ι' → Bool} {q₁ qS N v : ℕ}
     (h₁ : IsQueryBoundP (main pk) (fun t => Sum.elim P (fun _ => false) t = true) q₁)
     (hmain : IsQueryBoundP (main pk) (fun t => t.isRight = true) qS)

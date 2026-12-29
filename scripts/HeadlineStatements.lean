@@ -2633,9 +2633,9 @@ example {K B : Type} [DecidableEq K] [DecidableEq B] [Inhabited K] [SampleableTy
 
 -- A chosen-message game whose signer runs a program is one run of the inlined program.
 open OracleComp OracleSpec in
-example {ι ι' σ M S α : Type} {hs : OracleSpec ι} {wspec : OracleSpec ι'}
+example {ι ι' σ M S α : Type} {hs : OracleSpec ι} {progSpec : OracleSpec ι'}
     (impl : QueryImpl (unifSpec + hs) (StateT σ ProbComp))
-    (W : QueryImpl wspec (StateT σ ProbComp)) (prog : M → OracleComp wspec S)
+    (W : QueryImpl progSpec (StateT σ ProbComp)) (prog : M → OracleComp progSpec S)
     (main : OracleComp ((unifSpec + hs) + (M →ₒ S)) α) (s : σ) (log : QueryLog (M →ₒ S)) :
     (simulateQ (Assay.RandomOracle.cmaImplOn impl fun msg s => (simulateQ W (prog msg)).run s)
         main).run (s, log) =
