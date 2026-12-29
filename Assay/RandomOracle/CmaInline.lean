@@ -49,6 +49,7 @@ def inlineSigner (prog : M → OracleComp wspec S) :
       (fun sig => (sig, log ++ [⟨msg, sig⟩])) <$>
         (liftM (prog msg) : OracleComp ((unifSpec + hs) + wspec) S)
 
+/-- An oracle query of the adversary passes through the inlined signer unchanged. -/
 theorem inlineSigner_inl_run (prog : M → OracleComp wspec S) (t : (unifSpec + hs).Domain)
     (log : QueryLog (M →ₒ S)) :
     ((inlineSigner (hs := hs) prog) (.inl t)).run log =
@@ -56,17 +57,20 @@ theorem inlineSigner_inl_run (prog : M → OracleComp wspec S) (t : (unifSpec + 
         OracleComp ((unifSpec + hs) + wspec) _) := by
   simp [inlineSigner]
 
+/-- A signing query runs the signer's program and logs the message with its signature. -/
 theorem inlineSigner_inr_run (prog : M → OracleComp wspec S) (msg : M)
     (log : QueryLog (M →ₒ S)) :
     ((inlineSigner (hs := hs) prog) (.inr msg)).run log =
       (fun sig => (sig, log ++ [⟨msg, sig⟩])) <$>
         (liftM (prog msg) : OracleComp ((unifSpec + hs) + wspec) S) := rfl
 
+/-- An oracle query of the game goes to `impl` on the handler state; the log is kept. -/
 theorem cmaImplOn_inl_run (impl : QueryImpl (unifSpec + hs) (StateT σ ProbComp))
     (signer : M → σ → ProbComp (S × σ)) (t : (unifSpec + hs).Domain) (s : CmaStateOn σ M S) :
     ((cmaImplOn impl signer) (.inl t)).run s = (fun z => (z.1, (z.2, s.2))) <$> (impl t).run s.1 :=
   rfl
 
+/-- A signing query of the game runs the signer on the handler state and logs the result. -/
 theorem cmaImplOn_inr_run (impl : QueryImpl (unifSpec + hs) (StateT σ ProbComp))
     (signer : M → σ → ProbComp (S × σ)) (msg : M) (s : CmaStateOn σ M S) :
     ((cmaImplOn impl signer) (.inr msg)).run s =

@@ -60,9 +60,12 @@ def recordDrawsImpl (base : (t : spec.Domain) → σ → ProbComp (spec.Range t 
 
 variable (base : (t : spec.Domain) → σ → ProbComp (spec.Range t × σ × List κ))
 
+/-- One query of `countImpl`: run `base` and append its labels to the record. -/
 theorem countImpl_run (t : spec.Domain) (s : σ × List κ) :
     (countImpl base t).run s = (fun z => (z.1, z.2.1, s.2 ++ z.2.2)) <$> base t s.1 := rfl
 
+/-- One query of `recordDrawsImpl`: run `base`, draw a value for each label and append the
+draws to the record. -/
 theorem recordDrawsImpl_run (D : κ → ProbComp K) (t : spec.Domain) (s : σ × List K) :
     (recordDrawsImpl base D t).run s = (do
       let z ← base t s.1
