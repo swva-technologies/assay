@@ -721,6 +721,10 @@ steps, stated once.
   answers two plaintexts at one key alike (`prEvent_fwdImpl_le_romImpl`), which `q` forward
   queries do with probability at most `q² / |B|` (`prEvent_fwdCollision_le`). A seed tree whose
   hidden keys nobody else queries then expands to independent uniform blocks.
+  Both hold beside any other stateful handler combined with the cipher by `parallelStateT`
+  (`RandomOracle/IdealCipherBeside.lean`), as in an experiment that also answers random oracles:
+  the other handler's queries are answered alike and leave the tables alone, and the random
+  function's collisions are bounded by VCVio's hazard bound (`prEvent_beside_fwdCollision_le`).
 - **Queries that commute in pairs** (`RandomOracle/CommutingOn.lean`). A handler commutes on a
   relation `C` when every related pair of queries commutes (`CommutesOn`); two computations whose
   queries lie in `P` and `Q`, with `C` on `P × Q`, then commute in distribution

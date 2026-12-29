@@ -50,6 +50,7 @@ public import Assay.RandomOracle.IdealCipher
 public import Assay.RandomOracle.IdealCipherCommutes
 public import Assay.RandomOracle.IdealCipherSplit
 public import Assay.RandomOracle.IdealCipherSwitch
+public import Assay.RandomOracle.IdealCipherBeside
 public import Assay.RandomOracle.TracedRun
 public import Assay.RandomOracle.RunGrowth
 public import Assay.RandomOracle.LogTriple
