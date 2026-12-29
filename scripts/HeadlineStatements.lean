@@ -2571,3 +2571,75 @@ example {ι σ K B α : Type} {spec' : OracleSpec ι} [DecidableEq K] [Decidable
       Pr{let z ← (simulateQ (O.parallelStateT (Assay.IdealCipher.fwdSpec K B).randomOracle)
           oa).run (a, ∅)}[E z.1] + (q : ENNReal) ^ 2 * (Fintype.card B : ENNReal)⁻¹ :=
   Assay.IdealCipher.prEvent_beside_fwdOnlyImpl_le O oa a E hq
+
+-- Two chosen-message games on different handlers, coupled query by query until the first one's
+-- state turns bad: the second wins at most as often as the first, plus the bad event.
+open OracleComp OracleSpec OracleComp.ProgramLogic.Relational in
+example {ι σ₁ σ₂ M PK SK S : Type} {hs : OracleSpec ι}
+    (impl₁ : QueryImpl (unifSpec + hs) (StateT σ₁ ProbComp))
+    (impl₂ : QueryImpl (unifSpec + hs) (StateT σ₂ ProbComp)) (init₁ : σ₁) (init₂ : σ₂)
+    (keygen : ProbComp (PK × SK)) (verify : PK → M → S → OracleComp (unifSpec + hs) Bool)
+    (signer₁ : PK → SK → M → σ₁ → ProbComp (S × σ₁))
+    (signer₂ : PK → SK → M → σ₂ → ProbComp (S × σ₂))
+    (main : PK → OracleComp ((unifSpec + hs) + (M →ₒ S)) (M × S))
+    (R : σ₁ → σ₂ → Prop) (bad : σ₁ → Prop) (hinit : R init₁ init₂)
+    (himpl : ∀ t s₁ s₂, R s₁ s₂ → ¬bad s₁ → RelTriple ((impl₁ t).run s₁) ((impl₂ t).run s₂)
+      (fun p₁ p₂ => bad p₁.2 ∨ (p₁.1 = p₂.1 ∧ R p₁.2 p₂.2)))
+    (hsign : ∀ pk sk msg s₁ s₂, R s₁ s₂ → ¬bad s₁ →
+      RelTriple (signer₁ pk sk msg s₁) (signer₂ pk sk msg s₂)
+        (fun p₁ p₂ => bad p₁.2 ∨ (p₁.1 = p₂.1 ∧ R p₁.2 p₂.2)))
+    (hmonoImpl : ∀ t s, bad s → ∀ z ∈ support ((impl₁ t).run s), bad z.2)
+    (hmonoSign : ∀ pk sk msg s, bad s → ∀ z ∈ support (signer₁ pk sk msg s), bad z.2) :
+    Pr{let b ← Assay.RandomOracle.cmaExperimentOn impl₂ init₂ keygen verify signer₂ main}[
+        b = true] ≤
+      Pr{let b ← Assay.RandomOracle.cmaExperimentOn impl₁ init₁ keygen verify signer₁ main}[
+          b = true] +
+        Pr{let z ← Assay.RandomOracle.cmaFinalOn impl₁ init₁ keygen verify signer₁ main}[
+          bad z.2] :=
+  Assay.RandomOracle.prEvent_cmaExperimentOn_le_add_bad impl₁ impl₂ init₁ init₂ keygen verify
+    signer₁ signer₂ main R bad hinit himpl hsign hmonoImpl hmonoSign
+
+-- Draws that are recorded and never read can be made after the run.
+open OracleComp in
+example {ι σ κ K α : Type} {spec : OracleSpec ι}
+    (base : (t : spec.Domain) → σ → ProbComp (spec.Range t × σ × List κ))
+    (D : κ → ProbComp K) (oa : OracleComp spec α) (s : σ) (l : List K) :
+    (simulateQ (Assay.RandomOracle.recordDrawsImpl base D) oa).run (s, l) =ᵈ (do
+      let z ← (simulateQ (Assay.RandomOracle.countImpl base) oa).run (s, [])
+      let ks ← z.2.2.mapM D
+      pure (z.1, z.2.1, l ++ ks)) :=
+  Assay.RandomOracle.run_simulateQ_recordDrawsImpl_evalDistEq base D oa s l
+
+-- Two of `n` independent draws, each hitting a point with probability at most `δ`, are equal
+-- with probability at most `C(n, 2) · δ`.
+example {κ K : Type} (D : κ → ProbComp K) {δ : ENNReal}
+    (h : ∀ i y, Pr{let k ← D i}[k = y] ≤ δ) (L : List κ) :
+    Pr{let ks ← L.mapM D}[¬ ks.Nodup] ≤ L.length.choose 2 * δ :=
+  Assay.RandomOracle.prEvent_mapM_not_nodup_le D h L
+
+-- Keys answered by handle and by value agree query by query until two keys coincide or a handle
+-- is misused.
+open OracleComp OracleComp.ProgramLogic.Relational in
+example {K B : Type} [DecidableEq K] [DecidableEq B] [Inhabited K] [SampleableType K]
+    [SampleableType B] (f : B → K) (t : (Assay.RandomOracle.handleSpec B).Domain)
+    (u : Assay.RandomOracle.HandleState B × List K)
+    (s : List K × (Assay.IdealCipher.fwdSpec K B).QueryCache)
+    (hR : Assay.RandomOracle.HandleAgree u s) (hb : ¬ Assay.RandomOracle.HandleBad u) :
+    RelTriple ((Assay.RandomOracle.handleImpl f t).run u)
+      ((Assay.RandomOracle.valueImpl f t).run s)
+      (fun p q => Assay.RandomOracle.HandleBad p.2 ∨
+        (p.1 = q.1 ∧ Assay.RandomOracle.HandleAgree p.2 q.2)) :=
+  Assay.RandomOracle.relTriple_handleImpl_valueImpl f t u s hR hb
+
+-- A chosen-message game whose signer runs a program is one run of the inlined program.
+open OracleComp OracleSpec in
+example {ι ι' σ M S α : Type} {hs : OracleSpec ι} {progSpec : OracleSpec ι'}
+    (impl : QueryImpl (unifSpec + hs) (StateT σ ProbComp))
+    (W : QueryImpl progSpec (StateT σ ProbComp)) (prog : M → OracleComp progSpec S)
+    (main : OracleComp ((unifSpec + hs) + (M →ₒ S)) α) (s : σ) (log : QueryLog (M →ₒ S)) :
+    (simulateQ (Assay.RandomOracle.cmaImplOn impl fun msg s => (simulateQ W (prog msg)).run s)
+        main).run (s, log) =
+      (fun z => (z.1.1, (z.2, z.1.2))) <$>
+        (simulateQ (impl + W)
+          ((simulateQ (Assay.RandomOracle.inlineSigner prog) main).run log)).run s :=
+  Assay.RandomOracle.run_simulateQ_cmaImplOn_inline impl W prog main s log
