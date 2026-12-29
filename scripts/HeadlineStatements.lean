@@ -2558,3 +2558,16 @@ example {K B α : Type} [DecidableEq K] [DecidableEq B] [Fintype B] [SampleableT
       Pr{let z ← (simulateQ (Assay.IdealCipher.fwdSpec K B).romImpl oa).run ∅}[E z.1] +
         (q : ENNReal) ^ 2 * (Fintype.card B : ENNReal)⁻¹ :=
   Assay.IdealCipher.prEvent_fwdImpl_le oa E hq
+
+-- Beside another stateful handler, forward queries to a fresh ideal cipher are a random function,
+-- up to `q² / |B|`.
+open OracleComp OracleSpec in
+example {ι σ K B α : Type} {spec' : OracleSpec ι} [DecidableEq K] [DecidableEq B] [Fintype B]
+    [SampleableType B] (O : QueryImpl spec' (StateT σ ProbComp))
+    (oa : OracleComp (spec' + Assay.IdealCipher.fwdSpec K B) α) (a : σ) (E : α → Prop) {q : ℕ}
+    (hq : IsQueryBoundP oa (fun t ↦ t.isRight = true) q) :
+    Pr{let z ← (simulateQ (O.parallelStateT (Assay.IdealCipher.fwdOnlyImpl K B)) oa).run
+        (a, Assay.IdealCipher.Table.empty)}[E z.1] ≤
+      Pr{let z ← (simulateQ (O.parallelStateT (Assay.IdealCipher.fwdSpec K B).randomOracle)
+          oa).run (a, ∅)}[E z.1] + (q : ENNReal) ^ 2 * (Fintype.card B : ENNReal)⁻¹ :=
+  Assay.IdealCipher.prEvent_beside_fwdOnlyImpl_le O oa a E hq
