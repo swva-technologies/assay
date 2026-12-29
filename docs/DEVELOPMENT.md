@@ -725,6 +725,22 @@ steps, stated once.
   (`RandomOracle/IdealCipherBeside.lean`), as in an experiment that also answers random oracles:
   the other handler's queries are answered alike and leave the tables alone, and the random
   function's collisions are bounded by VCVio's hazard bound (`prEvent_beside_fwdCollision_le`).
+- **Games coupled until a bad state, inlined signers and keys behind handles**
+  (`RandomOracle/CmaUntilBad.lean`, `RandomOracle/CmaInline.lean`,
+  `RandomOracle/WriteOnlyDraws.lean`, `RandomOracle/KeyHandles.lean`). Two chosen-message games
+  on handlers with different states, coupled query by query by a relation until the first state
+  turns bad, win alike up to the bad event (`prEvent_cmaExperimentOn_le_add_bad`). A signer that
+  runs a program against a handler on the game's state can be inlined, so the whole game is one
+  run with one query budget (`run_simulateQ_cmaImplOn_inline`, `isQueryBoundP_inlineGame`), and
+  single-run bounds such as VCVio's hazard bound apply to it. A signer that keys a random function
+  with secret keys can ask for them by handle (`handleSpec`): answered by value the handles read
+  their keys, answered by handle the keys are drawn and only recorded, and the two agree until two
+  keys coincide or a handle is misused (`relTriple_handleImpl_valueImpl`). Recorded draws that
+  nothing reads can be made after the run (`run_simulateQ_recordDrawsImpl_evalDistEq`), where
+  their collisions and hits on a fixed set are bounded directly (`prEvent_mapM_not_nodup_le`,
+  `prEvent_mapM_exists_mem_le`). The random function by key stands for a fresh ideal cipher's
+  forward queries until it answers two points of one key alike
+  (`relTriple_valueImpl_valueIdealImpl`, `prEvent_fwdCollision_le_of_step`).
 - **Queries that commute in pairs** (`RandomOracle/CommutingOn.lean`). A handler commutes on a
   relation `C` when every related pair of queries commutes (`CommutesOn`); two computations whose
   queries lie in `P` and `Q`, with `C` on `P × Q`, then commute in distribution

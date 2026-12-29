@@ -271,6 +271,10 @@ Assay/
   RandomOracle/IdealCipherSplit.lean The ideal cipher with two groups of queries on two tables, up to a key in both
   RandomOracle/IdealCipherSwitch.lean Forward queries of the ideal cipher against a random function, up to q² / |B|
   RandomOracle/IdealCipherBeside.lean The split and the switch beside another stateful handler; collisions by the hazard bound
+  RandomOracle/CmaUntilBad.lean     Two chosen-message games on different handlers, identical until a bad state
+  RandomOracle/CmaInline.lean       A chosen-message game whose signer is a program: one run, one query budget
+  RandomOracle/WriteOnlyDraws.lean  Draws recorded and never read are made after the run; their collision bounds
+  RandomOracle/KeyHandles.lean      Secret keys behind handles: by value, against an ideal cipher, and drawn by handle
   RandomOracle/Commuting.lean       Handlers whose queries commute: extra computations keep the output's law; their query cost
   RandomOracle/CommutingOn.lean     Queries that commute in pairs; maps of states carrying queries; resampled points, cache writes
   RandomOracle/RoutingSide.lean     A router beside a stateful side oracle (an ideal cipher) is a run of the reference handler
