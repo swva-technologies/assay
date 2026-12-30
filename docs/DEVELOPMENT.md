@@ -740,7 +740,12 @@ steps, stated once.
   their collisions and hits on a fixed set are bounded directly (`prEvent_mapM_not_nodup_le`,
   `prEvent_mapM_exists_mem_le`). The random function by key stands for a fresh ideal cipher's
   forward queries until it answers two points of one key alike
-  (`relTriple_valueImpl_valueIdealImpl`, `prEvent_fwdCollision_le_of_step`).
+  (`relTriple_valueImpl_valueIdealImpl`, `prEvent_fwdCollision_le_of_step`). A program whose
+  random-oracle queries all lie in a region with no cached entry, such as a signer asking the
+  function only at handles it has just created, runs as from the empty cache, its entries added to
+  the initial cache afterwards (`run_simulateQ_randomOracle_eq_map_empty`, also beside another
+  handler, `RandomOracle/FreshRegion.lean`): its answers are a fresh random function, independent
+  of every earlier query.
 - **Queries that commute in pairs** (`RandomOracle/CommutingOn.lean`). A handler commutes on a
   relation `C` when every related pair of queries commutes (`CommutesOn`); two computations whose
   queries lie in `P` and `Q`, with `C` on `P × Q`, then commute in distribution

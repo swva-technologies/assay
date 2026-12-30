@@ -275,6 +275,7 @@ Assay/
   RandomOracle/CmaInline.lean       A chosen-message game whose signer is a program: one run, one query budget
   RandomOracle/WriteOnlyDraws.lean  Draws recorded and never read are made after the run; their collision bounds
   RandomOracle/KeyHandles.lean      Secret keys behind handles: by value, against an ideal cipher, and drawn by handle
+  RandomOracle/FreshRegion.lean     A lazy random oracle on a region nobody asked runs as from the empty cache
   RandomOracle/Commuting.lean       Handlers whose queries commute: extra computations keep the output's law; their query cost
   RandomOracle/CommutingOn.lean     Queries that commute in pairs; maps of states carrying queries; resampled points, cache writes
   RandomOracle/RoutingSide.lean     A router beside a stateful side oracle (an ideal cipher) is a run of the reference handler

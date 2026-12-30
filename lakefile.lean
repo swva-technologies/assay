@@ -10,7 +10,7 @@ import Lake
 open Lake DSL
 
 package "assay" where
-  version := v!"0.6.0"
+  version := v!"0.17.16"
   leanOptions := #[
     ⟨`autoImplicit, false⟩,           -- Enforce explicit universe/variable declarations
     ⟨`linter.unusedVariables, true⟩,

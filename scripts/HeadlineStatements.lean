@@ -2643,3 +2643,15 @@ example {ι ι' σ M S α : Type} {hs : OracleSpec ι} {progSpec : OracleSpec ι
         (simulateQ (impl + W)
           ((simulateQ (Assay.RandomOracle.inlineSigner prog) main).run log)).run s :=
   Assay.RandomOracle.run_simulateQ_cmaImplOn_inline impl W prog main s log
+
+-- A program whose queries all lie in a region with no cached entry runs against the lazy random
+-- oracle as from the empty cache, its entries added to the initial cache.
+open OracleComp OracleSpec in
+example {ι α : Type} [DecidableEq ι] {spec : OracleSpec ι}
+    [∀ t : spec.Domain, SampleableType (spec.Range t)] (P : ι → Prop) [DecidablePred P]
+    {oa : OracleComp spec α} (h : oa.AllQueriesSatisfy P) (cache : spec.QueryCache)
+    (hfresh : ∀ t, P t → cache t = none) :
+    (simulateQ spec.randomOracle oa).run cache =
+      Prod.map id (Assay.RandomOracle.overRegion P cache) <$>
+        (simulateQ spec.randomOracle oa).run ∅ :=
+  Assay.RandomOracle.run_simulateQ_randomOracle_eq_map_empty P h cache hfresh
