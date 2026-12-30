@@ -28,7 +28,7 @@ stateful handler, for a program whose queries to the random oracle lie in `P`
   another stateful handler.
 -/
 
-public section
+@[expose] public section
 
 open OracleComp OracleSpec
 
