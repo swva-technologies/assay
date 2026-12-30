@@ -15,6 +15,7 @@
 
 <p align="center">
   <a href="https://github.com/swva-technologies/assay/actions/workflows/lean4-build.yml"><img src="https://github.com/swva-technologies/assay/actions/workflows/lean4-build.yml/badge.svg?branch=main" alt="CI" /></a>
+  <img src="https://img.shields.io/badge/version-0.17.16-informational" alt="Version 0.17.16" />
   <img src="https://img.shields.io/badge/Lean-v4.36.0-blueviolet" alt="Lean 4" />
   <img src="https://img.shields.io/badge/sorry%20%2F%20axioms-0-brightgreen" alt="Zero sorry, zero axioms" />
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="License" /></a>
